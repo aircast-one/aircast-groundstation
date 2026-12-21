@@ -290,7 +290,7 @@ pub fn settled(number: String) -> String {
     }
 }
 
-pub fn qml_fixed(value: f64, decimals: i32) -> String {
+pub fn to_fixed(value: f64, decimals: i32) -> String {
     let doubled = value * 2f64.powi(decimals + 1);
     let tie = doubled.fract() == 0.0 && doubled % 2.0 != 0.0;
     let nudged = if tie {
@@ -342,22 +342,22 @@ mod measure_tests {
     }
 
     #[test]
-    fn qml_fixed_rounds_like_javascript_to_fixed() {
+    fn to_fixed_rounds_like_javascript() {
         assert_eq!(
-            super::qml_fixed(0.25, 1),
+            super::to_fixed(0.25, 1),
             "0.3",
             "an exact tie goes up like toFixed, not to even like Rust"
         );
-        assert_eq!(super::qml_fixed(-0.25, 1), "-0.3");
-        assert_eq!(super::qml_fixed(2.5, 0), "3");
+        assert_eq!(super::to_fixed(-0.25, 1), "-0.3");
+        assert_eq!(super::to_fixed(2.5, 0), "3");
         assert_eq!(
-            super::qml_fixed(1.15, 1),
+            super::to_fixed(1.15, 1),
             "1.1",
             "1.15 is stored just below the tie, and toFixed sees the stored value"
         );
-        assert_eq!(super::qml_fixed(-0.04, 1), "-0.0");
-        assert_eq!(super::qml_fixed(-0.0, 1), "0.0");
-        assert_eq!(super::qml_fixed(449.36, 1), "449.4");
+        assert_eq!(super::to_fixed(-0.04, 1), "-0.0");
+        assert_eq!(super::to_fixed(-0.0, 1), "0.0");
+        assert_eq!(super::to_fixed(449.36, 1), "449.4");
     }
 
     #[test]

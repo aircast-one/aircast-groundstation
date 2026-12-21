@@ -193,7 +193,7 @@ mod tests {
         assert_eq!(
             core[2],
             json!(["corridor", 47.4, 8.5, -1]),
-            "the core plan inserts through its own mission.insert, so a template never reaches the absent Qt controller"
+            "the core plan inserts through its own mission.insert, so a template never reaches the absent QGC controller"
         );
         assert!(
             core_steps("Bogus", 47.4, 8.5).is_empty(),

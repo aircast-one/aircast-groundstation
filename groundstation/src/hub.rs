@@ -9066,7 +9066,7 @@ impl Hub {
             }
             _ => return None,
         };
-        Some(crate::sensorcal::qt_shape(&snapshot, &needs))
+        Some(crate::sensorcal::controller_shape(&snapshot, &needs))
     }
 
     pub fn radio_json(&mut self) -> Option<Value> {
@@ -10525,7 +10525,7 @@ mod tests {
         assert_eq!(
             released,
             vec![(0, u16::MAX); 3],
-            "Qt repeats the release three ticks and then forgets the channels"
+            "QGC repeats the release three ticks and then forgets the channels"
         );
         assert!(vehicle.rc_override.is_empty() && vehicle.rc_due.is_none());
         assert!(
@@ -12577,7 +12577,7 @@ mod tests {
         assert_eq!(
             next_timer_due(1_000, 5_500),
             6_500,
-            "an overdue QTimer fires once and restarts from now"
+            "an overdue timer fires once and restarts from now"
         );
     }
 
@@ -12711,7 +12711,7 @@ mod tests {
         hub.check_links(10 * LINK_SILENT_MS, &LinkKinds::default());
         assert!(
             !hub.active().unwrap().connection_lost,
-            "Qt's check returns early while the check is off"
+            "QGC's check returns early while the check is off"
         );
         hub.set_link_flag("communicationLostEnabled", true);
         hub.check_links(
@@ -13722,7 +13722,7 @@ mod tests {
     }
 
     #[test]
-    fn camera_trigger_points_follow_qt_and_arming_clears_them() {
+    fn camera_trigger_points_follow_qgc_and_arming_clears_them() {
         use mavlink::dialects::ardupilotmega::{
             CAMERA_FEEDBACK_DATA, CAMERA_IMAGE_CAPTURED_DATA, MavBool,
         };
@@ -15216,7 +15216,7 @@ mod tests {
                 hub.snapshot()["vehicle"]["connectionLost"].as_bool()
             ),
             (Some(true), Some(true)),
-            "a silent vehicle is kept and flagged, as the Qt head keeps it until its link closes"
+            "a silent vehicle is kept and flagged, as the QGC head keeps it until its link closes"
         );
         assert_eq!(
             hub.snapshot()["heard"],
@@ -15980,7 +15980,7 @@ mod tests {
         assert_eq!(
             hub.guided_snapshot(None)["available"],
             false,
-            "a vehicle goes with its link, as it does in the Qt head"
+            "a vehicle goes with its link, as it does in the QGC head"
         );
         assert!(
             hub.guided(None, &json!({ "action": "land" }), 3_500)
@@ -18481,7 +18481,7 @@ mod tests {
         );
         assert!(
             hub.active().unwrap().ftp_seq > 0,
-            "the ftp sequence carries across downloads as it does in the Qt manager"
+            "the ftp sequence carries across downloads as it does in the QGC manager"
         );
     }
 
@@ -18823,7 +18823,7 @@ mod tests {
             .unwrap();
         assert!(
             matches!(decode(&started[0].1), MavMessage::MISSION_COUNT(c) if c.count == 3),
-            "ArduPilot is sent the planned home as item zero, as Qt's PlanManager sends it"
+            "ArduPilot is sent the planned home as item zero, as QGC's PlanManager sends it"
         );
         assert!(
             hub.mission_request(None, &json!({ "action": "load" }), 10_000)
@@ -19605,7 +19605,7 @@ mod tests {
                 30_000
             )
             .is_empty(),
-            "the first broadcast waits one second, as the Qt timer does"
+            "the first broadcast waits one second, as the QGC timer does"
         );
         let remote = hub.remote_snapshot(None)["remoteId"].clone();
         assert_eq!(
@@ -19834,7 +19834,7 @@ mod tests {
         hub.on_frame(origin(4), &autopilot, &denied, 2_100_000, 2_100);
         assert!(
             !std::path::Path::new(&denied_file).exists(),
-            "a denied log is deleted as the Qt manager deletes it"
+            "a denied log is deleted as the QGC manager deletes it"
         );
         assert_eq!(hub.snapshot()["vehicle"]["log"]["denied"], true);
         assert!(
@@ -20517,7 +20517,7 @@ mod tests {
         assert_eq!(
             messages.len(),
             1,
-            "after the timeout the operator sees what did arrive, as the Qt handler shows it"
+            "after the timeout the operator sees what did arrive, as the QGC handler shows it"
         );
         assert!(
             messages[0]["text"]

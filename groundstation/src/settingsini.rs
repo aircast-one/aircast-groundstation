@@ -386,7 +386,7 @@ mod tests {
         assert_eq!(
             unescape_key(&escape_key("Survey 🚁")),
             "Survey 🚁",
-            "past U+FFFF a key is two UTF-16 units, as QSettings writes it"
+            "past U+FFFF a key is two UTF-16 units, as QGC writes it"
         );
         assert_eq!(escape_key("🚁"), "%UD83D%UDE81");
         assert_eq!(
@@ -451,7 +451,7 @@ mod tests {
         let spelled = write(&once);
         assert!(
             spelled.contains("[General]"),
-            "keys with no group belong to General, which QSettings writes without a prefix and reads back the same way"
+            "keys with no group belong to General, which QGC writes without a prefix and reads back the same way"
         );
         assert!(spelled.contains("[LinkConfigurations]"));
         assert!(
@@ -460,7 +460,7 @@ mod tests {
         );
         assert!(
             spelled.contains("@Invalid()"),
-            "an invalid setting is a value QSettings writes, not an absence"
+            "an invalid setting is a value QGC writes, not an absence"
         );
     }
 
@@ -509,9 +509,9 @@ mod tests {
     }
 
     #[test]
-    fn a_settings_file_qt_actually_wrote_survives_the_round_trip() {
-        let written_by_qt = include_str!("../tests/fixtures/qgc-settings.ini");
-        let once = read(written_by_qt);
+    fn a_settings_file_qgc_actually_wrote_survives_the_round_trip() {
+        let written_by_qgc = include_str!("../tests/fixtures/qgc-settings.ini");
+        let once = read(written_by_qgc);
         assert!(
             once.len() > 100,
             "the fixture parsed to {} keys, which is too few to be the whole file",
@@ -520,7 +520,7 @@ mod tests {
         assert_eq!(
             read(&write(&once)),
             once,
-            "a hand-written sample agrees with whatever the parser happens to do; this one was produced by QSettings and is the only input here that can disagree with it"
+            "a hand-written sample agrees with whatever the parser happens to do; this one was produced by QGC and is the only input here that can disagree with it"
         );
         assert_eq!(
             once["LinkConfigurations/Link0/name"],
@@ -530,7 +530,7 @@ mod tests {
         assert_eq!(
             once["FlyView/rcControls"],
             Setting::Text("[]".into()),
-            "an empty JSON list is a two-character string and not a list, because QSettings never quoted or comma-separated it"
+            "an empty JSON list is a two-character string and not a list, because QGC never quoted or comma-separated it"
         );
         assert_eq!(
             once["Video/rtspUrl"],
@@ -581,7 +581,7 @@ mod tests {
         assert_eq!(
             read(&write(&named)).keys().collect::<Vec<_>>(),
             vec!["x"],
-            "QSettings writes ungrouped keys under [General] and reads them back without the prefix, so General/x and x are the same setting - a head storing one and reading the other gets the value it wrote, and this is the format's rule rather than ours"
+            "QGC writes ungrouped keys under [General] and reads them back without the prefix, so General/x and x are the same setting - a head storing one and reading the other gets the value it wrote, and this is the format's rule rather than ours"
         );
     }
 
@@ -619,23 +619,23 @@ mod tests {
     }
 
     #[test]
-    fn the_rewritten_fixture_is_what_this_writer_produces_from_the_one_qt_wrote() {
-        let written_by_qt = include_str!("../tests/fixtures/qgc-settings.ini");
+    fn the_rewritten_fixture_is_what_this_writer_produces_from_the_one_qgc_wrote() {
+        let written_by_qgc = include_str!("../tests/fixtures/qgc-settings.ini");
         let recorded = include_str!("../tests/fixtures/qgc-settings-rewritten.ini");
         assert_eq!(
-            write(&read(written_by_qt)),
+            write(&read(written_by_qgc)),
             recorded,
-            "QGCCoreCTest::_qtSeesTheSameSettingsAfterTheCoreRewritesThem opens that fixture with a real QSettings and compares every key against the original - but it reads a recorded file, so the core does not rewrite anything at test time and a writer change leaves the check green against an artifact of some earlier run. This is the assertion that makes the fixture stale the moment the writer moves, which is when it has to be regenerated and put back in front of Qt"
+            "operators have settings files in this format, so a writer change here has to be made deliberately"
         );
     }
 
     #[test]
-    fn the_writer_produces_the_golden_file_a_real_qsettings_is_tested_against() {
+    fn the_writer_produces_the_golden_file() {
         let golden = include_str!("../tests/fixtures/writer-golden.ini");
         assert_eq!(
             write(&golden_map()),
             golden,
-            "this file is the contract between this writer and the C++ test that opens it with a real QSettings; neither side regenerates it, so a change here has to be made deliberately and re-checked against Qt"
+            "this file pins the settings format existing installs already hold, so a change here has to be made deliberately"
         );
         assert_eq!(
             read(golden),

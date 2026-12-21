@@ -348,7 +348,7 @@ mod tests {
         assert_eq!(
             caster_certificate(false, &[SELF_SIGNED], "other.test", JANUARY_2027),
             Err(bad_certificate(CertificateError::NotValidForName)),
-            "other faults win over the hint, as Qt reports them fatal first"
+            "other faults win over the hint, as QGC reports them fatal first"
         );
         assert_eq!(
             tls_failure(std::io::Error::new(

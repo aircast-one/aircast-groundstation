@@ -3,13 +3,6 @@ use serde_json::{Value, json};
 use crate::read::{flag, object};
 use crate::router::Backend;
 
-// A mission item is placed by writing a QGeoCoordinate property: coordinate, a takeoff's
-// launchCoordinate, a landing pattern's landingCoordinate or finalApproachCoordinate. The heads send
-// latitude and longitude with altitude 0, and the bridge turns a missing altitude into 0 as well.
-// SimpleMissionItem::setCoordinate takes only the latitude and longitude, but MissionSettingsItem
-// stores the whole coordinate - and TakeoffMissionItem hands it its coordinate whenever the launch
-// is at the takeoff, and its launchCoordinate always - so placing a takeoff zeroed the planned home
-// altitude. The written coordinate keeps the altitude the property already holds.
 const POSITION_ITEMS: &str = "plan.missionController.visualItems.";
 const MEMBERS: [&str; 4] = [
     "coordinate",

@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(
             parse("<font style=\"<#I>\">[1:2:3.4 ] Notice: heads up</font><br/>")[0].level,
             "warning",
-            "a notice buckets as a warning, as the Qt handler colours it"
+            "a notice buckets as a warning, as the QGC handler colours it"
         );
     }
 

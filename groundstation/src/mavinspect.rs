@@ -418,7 +418,7 @@ fn message_json(system: &System, message: &Message) -> Value {
 }
 
 fn list_json(elements: Vec<Value>) -> Value {
-    json!({ "kind": "object", "class": "QmlObjectListModel", "objectName": "", "children": [], "facts": [], "dirty": false, "count": elements.len(), "elements": elements })
+    json!({ "kind": "object", "class": "ObjectListModel", "objectName": "", "children": [], "facts": [], "dirty": false, "count": elements.len(), "elements": elements })
 }
 
 fn field_json(message: &Message, field: &Value) -> Value {

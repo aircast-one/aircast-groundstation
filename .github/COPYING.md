@@ -4,13 +4,13 @@ QGroundControl is dual-licensed under **Apache 2.0** and **GPL v3**. You may cho
 
 ## Apache License 2.0
 
-Permissive license that allows QGroundControl to be built and used in any environment, including proprietary applications and mobile app stores. **Requires a commercial Qt license.**
+Permissive license that allows QGroundControl to be built and used in any environment, including proprietary applications and mobile app stores.
 
 Full text: [LICENSE-APACHE](../LICENSE-APACHE) · <http://www.apache.org/licenses/LICENSE-2.0>
 
 ## GNU General Public License v3
 
-Strong copyleft license. Compatible with the open-source build of Qt.
+Strong copyleft license.
 
 Full text: [LICENSE-GPL](../LICENSE-GPL) · <http://www.gnu.org/licenses/gpl-3.0.en.html>
 

@@ -1884,7 +1884,7 @@ mod tests {
     }
 
     #[test]
-    fn the_toolbar_indicator_reads_like_joystick_indicator_qml() {
+    fn the_toolbar_indicator_reads_like_joystick_indicator() {
         let pad = Device {
             name: "Xbox".into(),
             axes: 6,
@@ -1952,7 +1952,7 @@ mod tests {
     }
 
     #[test]
-    fn the_setup_summary_reads_like_joystick_component_summary_qml() {
+    fn the_setup_summary_reads_like_joystick_component_summary() {
         let text = |rows: Vec<SummaryRow>| {
             rows.into_iter()
                 .map(|r| format!("{}={}", r.label, r.value))

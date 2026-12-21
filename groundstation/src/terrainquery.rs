@@ -335,7 +335,7 @@ mod tests {
     }
 
     #[test]
-    fn the_url_spells_the_tile_corners_as_qt_formats_a_double() {
+    fn the_url_spells_the_tile_corners_as_qgc_formats_a_double() {
         assert_eq!(
             tile_xy(47.633389756176875, -122.09076300000001),
             (5790, 13763)
@@ -347,12 +347,12 @@ mod tests {
         assert_eq!(
             url(32916, 5463),
             "https://terrain-ce.suite.auterion.com/api/v1/carpet?points=-35.37,149.16,-35.36,149.17",
-            "y * 0.01 - 90 is -35.370000000000005 in binary; QString::arg prints six significant digits"
+            "y * 0.01 - 90 is -35.370000000000005 in binary; QGC prints six significant digits"
         );
     }
 
     #[test]
-    fn the_elevation_under_home_is_the_altitude_qt_gave_the_planned_home() {
+    fn the_elevation_under_home_is_the_altitude_qgc_gave_the_planned_home() {
         let asked = std::cell::RefCell::new(Vec::new());
         let seattle = elevation(
             47.633389756176875,
@@ -366,7 +366,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             seattle, 35.0,
-            "Qt re-saved SectionTest.plan with home at 35"
+            "QGC re-saved SectionTest.plan with home at 35"
         );
         let canberra = elevation(
             -35.363262399999996,

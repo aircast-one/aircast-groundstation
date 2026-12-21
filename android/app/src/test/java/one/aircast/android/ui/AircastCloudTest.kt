@@ -9,7 +9,7 @@ import org.junit.Test
 
 class AircastCloudTest {
     @Test
-    fun `fields validate like aircast cloud settings qml`() {
+    fun `fields validate like aircast cloud settings screen`() {
         assertTrue(cloudApiBaseValid("https://api.aircast.one"))
         assertTrue(cloudApiBaseValid(" http://10.0.0.2:8080 "))
         assertFalse(cloudApiBaseValid("api.aircast.one"))

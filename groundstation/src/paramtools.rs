@@ -175,7 +175,7 @@ mod tests {
                 ready: true
             })[4],
             "Reset to vehicle's configuration defaults",
-            "ParameterEditor.qml shows it for every non-ArduPilot vehicle"
+            "ParameterEditor shows it for every non-ArduPilot vehicle"
         );
         assert_eq!(
             labels(&Fake {
@@ -184,7 +184,7 @@ mod tests {
                 ready: true
             })[5],
             "Clear all RC to Param",
-            "ParameterEditor.qml shows it for PX4 only"
+            "ParameterEditor shows it for PX4 only"
         );
         assert!(
             labels(&Fake {

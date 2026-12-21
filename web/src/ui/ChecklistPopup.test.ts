@@ -46,7 +46,7 @@ describe('ChecklistPopupTest', () => {
     ).toBe(true);
   });
 
-  it('the popup is due only when every flag Qt reads is set', () => {
+  it('the popup is due only when every flag QGC reads is set', () => {
     expect(checklistPopupIsDue(true, true, true, false)).toBe(true);
     expect(checklistPopupIsDue(false, true, true, false), 'no vehicle, nothing to check').toBe(false);
     expect(checklistPopupIsDue(true, false, true, false), 'the operator turned the checklist off').toBe(false);

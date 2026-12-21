@@ -67,7 +67,7 @@ const VEHICLE_FACTS: [&str; 32] = [
     "hobbs",
 ];
 
-pub fn qt_azimuth(from: (f64, f64), to: (f64, f64)) -> f64 {
+pub fn great_circle_azimuth(from: (f64, f64), to: (f64, f64)) -> f64 {
     let (lat1, lat2) = (from.0.to_radians(), to.0.to_radians());
     let dlon = (to.1 - from.1).to_radians();
     let y = dlon.sin() * lat2.cos();
@@ -117,9 +117,10 @@ fn heading_to_next_wp(
         .map(|item| (item.params[4], item.params[5]));
     match coordinate.zip(next) {
         Some((here, target))
-            if target.1 != 0.0 && crate::terrain::qt_distance((here.0, here.1), target) > 5.0 =>
+            if target.1 != 0.0
+                && crate::terrain::haversine_distance((here.0, here.1), target) > 5.0 =>
         {
-            qt_azimuth((here.0, here.1), target)
+            great_circle_azimuth((here.0, here.1), target)
         }
         _ => f64::NAN,
     }
@@ -132,12 +133,12 @@ fn home_facts(
     match coordinate.zip(home) {
         None => (f64::NAN, f64::NAN, f64::NAN),
         Some((here, home)) => {
-            let distance = crate::terrain::qt_distance((here.0, here.1), (home.0, home.1));
+            let distance = crate::terrain::haversine_distance((here.0, here.1), (home.0, home.1));
             match distance > 1.0 {
                 true => (
                     distance,
-                    qt_azimuth((here.0, here.1), (home.0, home.1)),
-                    qt_azimuth((home.0, home.1), (here.0, here.1)),
+                    great_circle_azimuth((here.0, here.1), (home.0, home.1)),
+                    great_circle_azimuth((home.0, home.1), (here.0, here.1)),
                 ),
                 false => (distance, f64::NAN, f64::NAN),
             }
@@ -675,7 +676,7 @@ fn arming_checks() -> Option<Value> {
     let vehicle = hub.active()?;
     let problems = |listed: &[(String, String, &str)]| {
         let elements: Vec<Value> = listed.iter().map(|(message, description, severity)| json!({ "kind": "object", "class": "HealthAndArmingCheckProblem", "message": message, "description": description, "severity": severity })).collect();
-        json!({ "kind": "object", "class": "QmlObjectListModel", "count": elements.len(), "elements": elements })
+        json!({ "kind": "object", "class": "ObjectListModel", "count": elements.len(), "elements": elements })
     };
     Some(match &vehicle.events.report {
         None => {
@@ -851,11 +852,11 @@ fn gcs_relation(vehicle: Option<(f64, f64, f64)>) -> (Option<f64>, Option<f64>) 
     let gcs = crate::gcsposition::lock().coordinate();
     match (vehicle, gcs) {
         (Some((latitude, longitude, _)), (Some(gcs_latitude), Some(gcs_longitude), _)) => (
-            Some(crate::terrain::qt_distance(
+            Some(crate::terrain::haversine_distance(
                 (latitude, longitude),
                 (gcs_latitude, gcs_longitude),
             )),
-            Some(qt_azimuth(
+            Some(great_circle_azimuth(
                 (gcs_latitude, gcs_longitude),
                 (latitude, longitude),
             )),
@@ -2617,7 +2618,7 @@ fn described_parameter(
         [("minString", &meta.min), ("maxString", &meta.max)]
             .into_iter()
             .filter_map(|(key, bound)| Some((key, bound.as_ref()?.as_f64()?)))
-            .for_each(|(key, bound)| described[key] = json!(crate::control::qt_shortest(bound)));
+            .for_each(|(key, bound)| described[key] = json!(crate::control::shortest(bound)));
     }
     Some(described)
 }
@@ -3072,7 +3073,7 @@ impl<B: Backend> Backend for Facade<B> {
             .unwrap_or_else(|| crate::router::point_of(&self.value(path)))
     }
     fn value(&self, path: &str) -> Value {
-        if path == "core.qtReads" {
+        if path == "core.unserved" {
             return tally();
         }
         if let Some(answer) = crate::noticeboard::get(path) {
@@ -3871,7 +3872,7 @@ mod tests {
         );
         assert!(
             missing.is_empty(),
-            "with no Qt host a fall-through turns the whole vehicle null: {missing:?}"
+            "with no host a fall-through turns the whole vehicle null: {missing:?}"
         );
         let git_hash = vehicle
             .firmware()
@@ -4313,7 +4314,7 @@ mod tests {
         let here = Some((-35.3633, 149.1652, 584.0));
         assert!(
             (heading_to_next_wp(here, &items, 1)
-                - qt_azimuth((-35.3633, 149.1652), (-35.36, 149.17)))
+                - great_circle_azimuth((-35.3633, 149.1652), (-35.36, 149.17)))
             .abs()
                 < 1e-9
         );
@@ -4369,7 +4370,7 @@ mod tests {
         assert_eq!(
             motor_count(12, sub_frame(None, true)),
             Some(6),
-            "a sub with no FRAME_CONFIG, as PX4 sends, reads frame 0 the way Qt's missing parameter does"
+            "a sub with no FRAME_CONFIG, as PX4 sends, reads frame 0 the way QGC's missing parameter does"
         );
         let unknown = firmware_fields(3, None);
         assert_eq!(
@@ -4817,7 +4818,7 @@ mod tests {
             Some(
                 json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null })
             ),
-            "with no Qt host a direct read of an unknown position is the invalid coordinate QGCBridgeCore spells"
+            "with no host a direct read of an unknown position is the invalid coordinate the bridge spells"
         );
         let placed = Known {
             coordinate: Some((1.0, 2.0, 3.0)),

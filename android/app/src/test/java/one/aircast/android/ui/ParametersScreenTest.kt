@@ -82,7 +82,7 @@ class ParameterSubtitleTest {
 
 
     @Test
-    fun `parameters fall into categories and groups the way the Qt editor builds its tree`() {
+    fun `parameters fall into categories and groups the way the QGC editor builds its tree`() {
         val placement = mapOf(
             "A_ONE" to ("Advanced" to "Misc"),
             "A_TWO" to ("Advanced" to "Attitude"),

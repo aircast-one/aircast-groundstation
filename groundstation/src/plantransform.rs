@@ -871,7 +871,7 @@ mod tests {
     #[test]
     fn complex_items_move_with_their_entry_and_landings_only_when_asked() {
         let corridor: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/corridor-inserted-by-qt.json"
+            "../tests/fixtures/corridor-inserted-by-qgc.json"
         ))
         .unwrap();
         let landing: Value =

@@ -962,7 +962,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mission_coordinate_is_truncated_toward_zero_as_qt_passes_it_to_an_int32() {
+    fn a_mission_coordinate_is_truncated_toward_zero_as_qgc_passes_it_to_an_int32() {
         let item = crate::plantransfer::Item {
             seq: 1,
             frame: 3,
@@ -986,7 +986,7 @@ mod tests {
         assert_eq!(
             (sent.x, sent.y),
             (476331199, -353619362),
-            "PlanManager hands param5 * 1e7 to mission_item_int_pack's int32_t, so 476331199.6 goes out as ...199, never rounded to ...200 (captured from Qt against SITL)"
+            "PlanManager hands param5 * 1e7 to mission_item_int_pack's int32_t, so 476331199.6 goes out as ...199, never rounded to ...200 (captured from QGC against SITL)"
         );
     }
 

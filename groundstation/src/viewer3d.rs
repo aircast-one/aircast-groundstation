@@ -659,7 +659,7 @@ mod tests {
             unit.buildings
                 .iter()
                 .any(|b| b.extruded_height(3.0) == Some(6.0)),
-            "QString::toFloat reads '12 m' as 0, so the building falls back to two storeys"
+            "QGC reads '12 m' as 0, so the building falls back to two storeys"
         );
     }
 

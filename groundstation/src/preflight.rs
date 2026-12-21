@@ -642,7 +642,7 @@ mod tests {
             .unwrap_or("");
         assert!(
             !served.contains("preFlightChecklistUrl"),
-            "QGC's own gate also requires corePlugin.options.preFlightChecklistUrl to be non-empty, and that is a statement about whether the QT head ships a checklist QML - a native head draws its own and can never load that qrc. Serving it here would let a build where one head cannot draw the checks disable a preference the operator never got to withdraw, on the same build where FlyViewSettings.qml hides the control they would withdraw it with"
+            "QGC's own gate also requires corePlugin.options.preFlightChecklistUrl to be non-empty, and that is a statement about whether the desktop head ships its own checklist - a native head draws its own and can never load that qrc. Serving it here would let a build where one head cannot draw the checks disable a preference the operator never got to withdraw, on the same build where FlyViewSettings hides the control they would withdraw it with"
         );
     }
 }

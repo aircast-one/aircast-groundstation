@@ -631,7 +631,7 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_log_action_never_reaches_qt_and_an_accepted_one_carries_its_folder() {
+    fn a_refused_log_action_never_reaches_qgc_and_an_accepted_one_carries_its_folder() {
         use std::cell::RefCell;
         struct Recording {
             selected: u64,
@@ -748,7 +748,7 @@ mod tests {
         assert_eq!(
             logs_view(&Saving("", ""), &[])["savePathReason"],
             "notChosen",
-            "AppSettings::logSavePath returns an empty QString both when nothing was ever chosen and when the chosen directory has gone, and an operator acts on those differently: pick a folder, versus the folder you picked is missing"
+            "AppSettings::logSavePath returns an empty string both when nothing was ever chosen and when the chosen directory has gone, and an operator acts on those differently: pick a folder, versus the folder you picked is missing"
         );
         assert_eq!(
             logs_view(&Saving("", "/Volumes/Card/QGC"), &[])["savePathReason"],

@@ -303,7 +303,7 @@ fn spelled(value: &Value, decimals: i64, whole: bool) -> String {
         other => other.as_f64().map_or_else(String::new, |n| match whole {
             true if n.abs() > I64_RANGE => format!("{n}"),
             true => format!("{}", n as i64),
-            false => unsigned_zero(fixed_as_qt(n, usize::try_from(decimals).unwrap_or(0))),
+            false => unsigned_zero(fixed_exact(n, usize::try_from(decimals).unwrap_or(0))),
         }),
     }
 }
@@ -315,7 +315,7 @@ const HUGE_KEPT: usize = 64;
 static HUGE: LazyLock<Mutex<HashMap<(u64, usize), String>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-pub fn fixed_as_qt(n: f64, decimals: usize) -> String {
+pub fn fixed_exact(n: f64, decimals: usize) -> String {
     match exact_tie(n, decimals) {
         true => {
             let scale = 10f64.powi(i32::try_from(decimals).unwrap_or(0));
@@ -1597,7 +1597,7 @@ impl<B: Backend> Backend for Owner<B> {
 
 #[cfg(test)]
 mod tests {
-    const QT_RUNTIME: [(&str, &[&str]); 5] = [
+    const RUNTIME_FIELDS: [(&str, &[&str]); 5] = [
         (
             "appSettings.androidDontSaveToSDCard",
             &["userVisible", "visible"],
@@ -1625,7 +1625,7 @@ mod tests {
         ),
     ];
 
-    const QT_RUNTIME_WHOLE: [&str; 1] = ["videoSettings.videoSource"];
+    const RUNTIME_WHOLE: [&str; 1] = ["videoSettings.videoSource"];
 
     #[test]
     fn every_setting_a_group_declares_is_listed_so_its_page_can_show_it() {
@@ -1770,10 +1770,10 @@ mod tests {
 
     #[test]
     fn a_camera_can_be_any_stream_kind_or_preset_qgc_lists_and_never_disabled() {
-        let qt: serde_json::Map<String, Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qt.json"))
+        let qgc: serde_json::Map<String, Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
                 .unwrap();
-        let listed: Vec<String> = qt["settings.videoSettings.videoSource"]["enumStrings"]
+        let listed: Vec<String> = qgc["settings.videoSettings.videoSource"]["enumStrings"]
             .as_array()
             .unwrap()
             .iter()
@@ -1794,15 +1794,15 @@ mod tests {
     }
 
     #[test]
-    fn the_platform_rules_answer_what_qt_answered_on_macos() {
-        let qt: serde_json::Map<String, Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qt.json"))
+    fn the_platform_rules_answer_what_qgc_answered_on_macos() {
+        let qgc: serde_json::Map<String, Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
                 .unwrap();
         let local = |path: &str| {
             let at = address(path).unwrap();
             let hidden = hidden_on_this_platform(at.group, &at.fact);
             let meta = platform_meta(at.group, &at.fact, at.meta.clone());
-            let mut fact = fact_json(&meta, &qt[path]["rawValue"], None);
+            let mut fact = fact_json(&meta, &qgc[path]["rawValue"], None);
             if hidden {
                 fact["userVisible"] = json!(false);
                 fact["visible"] = json!(false);
@@ -1821,8 +1821,8 @@ mod tests {
                     local(path)["visible"].clone()
                 ),
                 (
-                    qt[*path]["userVisible"].clone(),
-                    qt[*path]["visible"].clone()
+                    qgc[*path]["userVisible"].clone(),
+                    qgc[*path]["visible"].clone()
                 ),
                 "{path}"
             );
@@ -1834,11 +1834,11 @@ mod tests {
                 palette["valueEqualsDefault"].clone()
             ),
             (
-                qt["settings.appSettings.indoorPalette"]["defaultValue"].clone(),
-                qt["settings.appSettings.indoorPalette"]["valueEqualsDefault"].clone()
+                qgc["settings.appSettings.indoorPalette"]["defaultValue"].clone(),
+                qgc["settings.appSettings.indoorPalette"]["valueEqualsDefault"].clone()
             )
         );
-        let languages: Vec<Value> = qt["settings.appSettings.qLocaleLanguage"]["enumValues"]
+        let languages: Vec<Value> = qgc["settings.appSettings.qLocaleLanguage"]["enumValues"]
             .as_array()
             .unwrap()
             .clone();
@@ -1883,42 +1883,42 @@ mod tests {
                 .skip(8)
                 .all(|label| label.ends_with(" (Test Only)"))
         );
-        assert_eq!(listed[3].value, json!(75), "QLocale::English");
+        assert_eq!(listed[3].value, json!(75), "English");
     }
 
     #[test]
-    fn a_number_is_written_as_qt_arg_f_writes_it_from_its_exact_binary_value() {
+    fn a_number_is_written_as_qgc_arg_f_writes_it_from_its_exact_binary_value() {
         assert_eq!(
-            fixed_as_qt(584.05, 1),
+            fixed_exact(584.05, 1),
             "584.0",
-            "584.05 is 584.0499... in binary, so it rounds down, as QString::arg does"
+            "584.05 is 584.0499... in binary, so it rounds down, as QGC does"
         );
-        assert_eq!(fixed_as_qt(0.15, 1), "0.1");
-        assert_eq!(fixed_as_qt(1.005, 2), "1.00");
+        assert_eq!(fixed_exact(0.15, 1), "0.1");
+        assert_eq!(fixed_exact(1.005, 2), "1.00");
         assert_eq!(
-            fixed_as_qt(0.125, 2),
+            fixed_exact(0.125, 2),
             "0.13",
             "an exact tie rounds away from zero, where Rust's formatter would round to even"
         );
-        assert_eq!(fixed_as_qt(2.5, 0), "3");
-        assert_eq!(fixed_as_qt(-2.5, 0), "-3");
-        assert_eq!(fixed_as_qt(0.5, 0), "1");
-        assert_eq!(fixed_as_qt(12.34, 1), "12.3");
-        assert_eq!(fixed_as_qt(1_048_576.5, 0), "1048577");
-        assert_eq!(fixed_as_qt(0.125_000_001, 2), "0.13");
-        assert_eq!(fixed_as_qt(0.124_999_999, 2), "0.12");
-        assert_eq!(fixed_as_qt(f64::NAN, 1), "NaN");
+        assert_eq!(fixed_exact(2.5, 0), "3");
+        assert_eq!(fixed_exact(-2.5, 0), "-3");
+        assert_eq!(fixed_exact(0.5, 0), "1");
+        assert_eq!(fixed_exact(12.34, 1), "12.3");
+        assert_eq!(fixed_exact(1_048_576.5, 0), "1048577");
+        assert_eq!(fixed_exact(0.125_000_001, 2), "0.13");
+        assert_eq!(fixed_exact(0.124_999_999, 2), "0.12");
+        assert_eq!(fixed_exact(f64::NAN, 1), "NaN");
         assert_eq!(
-            fixed_as_qt(f32::MAX.into(), 2),
+            fixed_exact(f32::MAX.into(), 2),
             format!("{:.2}", f64::from(f32::MAX))
         );
-        assert_eq!(fixed_as_qt(f64::MIN, 1), format!("{:.1}", f64::MIN));
+        assert_eq!(fixed_exact(f64::MIN, 1), format!("{:.1}", f64::MIN));
         assert_eq!(
-            fixed_as_qt(f64::MIN, 1),
+            fixed_exact(f64::MIN, 1),
             format!("{:.1}", f64::MIN),
             "a type limit reads the same once remembered"
         );
-        assert_eq!(fixed_as_qt(5e-324, 0), "0");
+        assert_eq!(fixed_exact(5e-324, 0), "0");
     }
 
     use super::*;
@@ -2215,7 +2215,7 @@ mod tests {
         assert_eq!(
             child_save_path("/no/such/qgc/root", "Logs"),
             "",
-            "Qt answers an empty path when the root folder is missing"
+            "QGC answers an empty path when the root folder is missing"
         );
         assert_eq!(child_save_path("", "Logs"), "");
     }
@@ -2280,7 +2280,7 @@ mod tests {
     }
 
     #[test]
-    fn a_uint64_limit_is_the_double_qt_holds_it_in() {
+    fn a_uint64_limit_is_the_double_qgc_holds_it_in() {
         let meta = crate::factmeta::from_file(
             r#"{"QGC.MetaData.Facts":[{"name":"status","type":"uint64"}]}"#,
         )
@@ -2298,7 +2298,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_value_is_read_as_the_fact_type_qt_converts_it_to() {
+    fn a_stored_value_is_read_as_the_fact_type_qgc_converts_it_to() {
         assert_eq!(typed(&ValueType::Bool, &json!("true")), Some(json!(true)));
         assert_eq!(
             typed(&ValueType::Uint32, &json!(false)),
@@ -2315,16 +2315,16 @@ mod tests {
         assert_eq!(
             spelled(&json!(17.25), 1, false),
             "17.3",
-            "Qt rounds a written half away from zero"
+            "QGC rounds a written half away from zero"
         );
     }
 
     #[test]
     fn every_setting_fact_is_described_as_the_bridge_describes_it() {
-        let qt: serde_json::Map<String, Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qt.json"))
+        let qgc: serde_json::Map<String, Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
                 .unwrap();
-        let differing: Vec<String> = qt
+        let differing: Vec<String> = qgc
             .iter()
             .filter_map(|(path, expected)| {
                 let Some((group, fact)) = locate(path) else {
@@ -2335,7 +2335,7 @@ mod tests {
                 };
                 if path
                     .strip_prefix("settings.")
-                    .is_some_and(|short| QT_RUNTIME_WHOLE.contains(&short))
+                    .is_some_and(|short| RUNTIME_WHOLE.contains(&short))
                 {
                     return None;
                 }
@@ -2347,7 +2347,7 @@ mod tests {
                 let expected = by_value(expected);
                 let host = path
                     .strip_prefix("settings.")
-                    .and_then(|short| QT_RUNTIME.iter().find(|(name, _)| *name == short))
+                    .and_then(|short| RUNTIME_FIELDS.iter().find(|(name, _)| *name == short))
                     .map_or(&[][..], |(_, keys)| *keys);
                 let keys: Vec<String> = expected
                     .as_object()
@@ -2363,7 +2363,7 @@ mod tests {
             differing.is_empty(),
             "{} of {} differ:\n{}",
             differing.len(),
-            qt.len(),
+            qgc.len(),
             differing.join("\n")
         );
     }
@@ -2482,16 +2482,16 @@ mod tests {
     }
 
     #[test]
-    fn every_field_the_fixture_took_from_qt_s_runtime_really_differs_from_the_metadata() {
-        let qt: serde_json::Map<String, Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qt.json"))
+    fn every_field_the_fixture_took_from_qgc_s_runtime_really_differs_from_the_metadata() {
+        let qgc: serde_json::Map<String, Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
                 .unwrap();
-        QT_RUNTIME.iter().for_each(|(short, keys)| {
+        RUNTIME_FIELDS.iter().for_each(|(short, keys)| {
             let path = format!("settings.{short}");
             let (group, fact) = locate(&path).unwrap();
             let meta = metadata(group, fact).unwrap();
-            let mine = by_value(&fact_json(&meta, &qt[&path]["rawValue"], crate::units::for_fact(&meta, crate::units::metric)));
-            let expected = by_value(&qt[&path]);
+            let mine = by_value(&fact_json(&meta, &qgc[&path]["rawValue"], crate::units::for_fact(&meta, crate::units::metric)));
+            let expected = by_value(&qgc[&path]);
             assert!(keys.iter().any(|k| mine.get(*k) != expected.get(*k)), "{path} is listed as runtime but the metadata already answers it - take it off the list");
         });
     }

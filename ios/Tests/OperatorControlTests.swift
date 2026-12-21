@@ -70,7 +70,7 @@ final class OperatorControlTests: XCTestCase {
         XCTAssertEqual(acquireLabel(controlStation(elsewhere(takeover: false))), "Send request")
     }
 
-    func testAPendingRequestKeepsTheButtonButDisablesItLikeTheQml() throws {
+    func testAPendingRequestKeepsTheButtonButDisablesItLikeQgc() throws {
         let pending = try XCTUnwrap(controlStation(elsewhere(takeover: false, request: false)))
         XCTAssertEqual(acquireLabel(pending), "Send request")
         XCTAssertFalse(acquireEnabled(pending, false))
@@ -86,7 +86,7 @@ final class OperatorControlTests: XCTestCase {
         XCTAssertEqual(
             requestTimeoutSeconds(try XCTUnwrap(controlStation(elsewhere(takeover: true))), 10),
             0,
-            "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QML does with it too"
+            "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QGC does with it too"
         )
         XCTAssertEqual(requestTimeoutSeconds(try XCTUnwrap(controlStation(elsewhere(takeover: false))), 10), 10)
     }

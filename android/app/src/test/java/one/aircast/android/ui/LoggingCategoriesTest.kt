@@ -24,7 +24,7 @@ class LoggingCategoriesTest {
     fun `searching matches anywhere in the full name, ignoring case`() {
         val read = logCategories(served)!!
         assertEquals(listOf("groundstation::hub"), filteredCategories(read.categories, "HUB").map { it.name })
-        assertEquals("QSortFilterProxyModel::setFilterFixedString matches the text as typed", emptyList<String>(), filteredCategories(read.categories, "  ").map { it.name })
+        assertEquals("the filter matches the text as typed", emptyList<String>(), filteredCategories(read.categories, "  ").map { it.name })
     }
 
     @Test

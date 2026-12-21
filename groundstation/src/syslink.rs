@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(
             address_words(""),
             Some((0, 0)),
-            "QString::toULongLong reads an empty field as zero"
+            "QGC reads an empty field as zero"
         );
     }
 }

@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use regex::Regex;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::control::decode;
@@ -14,71 +14,8 @@ pub const DEPS: &[&str] = &[
     "vehicle.multiRotor",
 ];
 
-const DEFAULT_CHART_SECONDS: f64 = 8.0;
-const PAGES: &[(&str, &str)] = &[
-    (
-        "PX4TuningComponentCopterAll.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterAll.qml"),
-    ),
-    (
-        "PX4TuningComponentPlaneAll.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAll.qml"),
-    ),
-    (
-        "PX4TuningComponentSpacecraftAll.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAll.qml"),
-    ),
-    (
-        "PX4TuningComponentVTOL.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentVTOL.qml"),
-    ),
-    (
-        "PX4TuningComponentCopterRate.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterRate.qml"),
-    ),
-    (
-        "PX4TuningComponentCopterAttitude.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterAttitude.qml"),
-    ),
-    (
-        "PX4TuningComponentCopterVelocity.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterVelocity.qml"),
-    ),
-    (
-        "PX4TuningComponentCopterPosition.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterPosition.qml"),
-    ),
-    (
-        "PX4TuningComponentPlaneRate.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneRate.qml"),
-    ),
-    (
-        "PX4TuningComponentPlaneAttitude.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAttitude.qml"),
-    ),
-    (
-        "PX4TuningComponentSpacecraftRate.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftRate.qml"),
-    ),
-    (
-        "PX4TuningComponentSpacecraftAttitude.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAttitude.qml"),
-    ),
-    (
-        "PX4TuningComponentSpacecraftVelocity.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftVelocity.qml"),
-    ),
-    (
-        "PX4TuningComponentSpacecraftPosition.qml",
-        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftPosition.qml"),
-    ),
-    (
-        APM_ADVANCED,
-        include_str!("../assets/AutoPilotPlugins/APM/APMAdvancedTuningCopterComponent.qml"),
-    ),
-];
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Param {
     pub title: String,
     pub description: String,
@@ -88,13 +25,15 @@ pub struct Param {
     pub step: f64,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Plot {
     pub name: String,
     pub path: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Axis {
     pub name: String,
     pub plot_title: String,
@@ -102,7 +41,8 @@ pub struct Axis {
     pub params: Vec<Param>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Page {
     pub tab: String,
     pub title: String,
@@ -123,186 +63,33 @@ const TUNING_MODES: [&str; 4] = [
     "ModeAltitudeAndAirspeed",
 ];
 
-fn regex(pattern: &str) -> Regex {
-    Regex::new(pattern).unwrap_or_else(|error| panic!("tuning pattern {pattern}: {error}"))
+#[derive(Debug, Deserialize)]
+struct Px4Pages {
+    copter: Vec<Page>,
+    plane: Vec<Page>,
+    spacecraft: Vec<Page>,
 }
 
-static TAB: LazyLock<Regex> = LazyLock::new(|| {
-    regex(r#"ListElement\s*\{\s*buttonText:\s*qsTr\("([^"]+)"\)\s*tuningPage:\s*"([^"]+)"\s*\}"#)
+static PX4_PAGES: LazyLock<Px4Pages> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../assets/AutoPilotPlugins/PX4/PX4Tuning.json"
+    ))
+    .expect("PX4Tuning.json holds the PX4 tuning pages")
 });
-static ELEMENT: LazyLock<Regex> = LazyLock::new(|| regex(r"(?s)ListElement\s*\{(.*?)\}"));
-static AXIS_ORDER: LazyLock<Regex> = LazyLock::new(|| regex(r"axis:\s*\[([^\]]*)\]"));
-static UNIT: LazyLock<Regex> = LazyLock::new(|| regex(r#"unit:\s*(?:qsTr\()?"([^"]*)""#));
-static PLAIN_TITLE: LazyLock<Regex> = LazyLock::new(|| regex(r#"\btitle:\s*"([^"]+)""#));
-static TITLE: LazyLock<Regex> =
-    LazyLock::new(|| regex(r#"PIDTuning\s*\{[^}]*?title:\s*qsTr\("([^"]+)"\)"#));
-static PLOT: LazyLock<Regex> = LazyLock::new(|| {
-    regex(
-        r#"\{\s*name:\s*"([^"]+)",\s*value:\s*globals\.activeVehicle\.([A-Za-z0-9_.]+)\.value\s*\}"#,
-    )
-});
-static MODE: LazyLock<Regex> = LazyLock::new(|| regex(r"tuningMode:\s*Vehicle\.(Mode\w+)"));
-static SECONDS: LazyLock<Regex> = LazyLock::new(|| regex(r"chartDisplaySec:\s*([0-9.]+)"));
-static EXTRA: LazyLock<Regex> =
-    LazyLock::new(|| regex(r#"getParameterFact\(-1,\s*"([A-Z0-9_]+)""#));
-
-fn source(file: &str) -> Option<&'static str> {
-    PAGES
-        .iter()
-        .find(|(name, _)| *name == file)
-        .map(|(_, text)| *text)
-}
-
-fn uncommented(text: &str) -> String {
-    text.lines()
-        .filter(|line| !line.trim_start().starts_with("//"))
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-fn quoted(block: &str, key: &str) -> String {
-    regex(&format!(r#"{key}:\s*qsTr\("((?:[^"\\]|\\.)*)"\)"#))
-        .captures(block)
-        .map(|c| c[1].replace("\\\"", "\""))
-        .unwrap_or_default()
-}
-
-fn number(block: &str, key: &str) -> Option<f64> {
-    regex(&format!(r"\b{key}:\s*(-?[0-9.]+)"))
-        .captures(block)
-        .and_then(|c| c[1].parse().ok())
-}
-
-fn axis_block<'a>(text: &'a str, name: &str) -> Option<&'a str> {
-    let header = format!("property var {name}: QtObject");
-    let start = text.find(&header)? + header.len();
-    let rest = &text[start..];
-    let end = rest
-        .find(": QtObject")
-        .and_then(|next| rest[..next].rfind("property var "))
-        .unwrap_or(rest.len());
-    Some(&rest[..end])
-}
-
-fn page_of(tab: &str, file: &str) -> Option<Page> {
-    let text = uncommented(source(file)?);
-    let order: Vec<String> = AXIS_ORDER.captures(&text)?[1]
-        .split(',')
-        .map(|name| name.trim().to_string())
-        .filter(|name| !name.is_empty())
-        .collect();
-    let axes = order
-        .iter()
-        .filter_map(|name| {
-            let block = axis_block(&text, name)?;
-            let params = ELEMENT
-                .captures_iter(block)
-                .filter_map(|element| {
-                    let body = &element[1];
-                    let param = regex(r#"param:\s*"([^"]+)""#).captures(body)?[1].to_string();
-                    Some(Param {
-                        title: quoted(body, "title"),
-                        description: quoted(body, "description"),
-                        param,
-                        min: number(body, "min")?,
-                        max: number(body, "max")?,
-                        step: number(body, "step")?,
-                    })
-                })
-                .collect();
-            let plot = PLOT
-                .captures_iter(block)
-                .map(|c| Plot {
-                    name: c[1].to_string(),
-                    path: format!("vehicle.{}", &c[2]),
-                })
-                .collect();
-            Some(Axis {
-                name: quoted(block, "property string name"),
-                plot_title: quoted(block, "property string plotTitle"),
-                plot,
-                params,
-            })
-        })
-        .collect();
-    Some(Page {
-        tab: tab.to_string(),
-        title: TITLE
-            .captures(&text)
-            .or_else(|| PLAIN_TITLE.captures(&text))
-            .map(|c| c[1].to_string())
-            .unwrap_or_default(),
-        unit: UNIT
-            .captures(&text)
-            .map(|c| c[1].to_string())
-            .unwrap_or_default(),
-        extras: EXTRA
-            .captures_iter(&text)
-            .map(|c| c[1].to_string())
-            .collect(),
-        auto_mode_change: regex(r"showAutoModeChange:\s*true").is_match(&text),
-        auto_tuning: regex(r"showAutoTuning:\s*true").is_match(&text),
-        tuning_mode: MODE
-            .captures(&text)
-            .and_then(|c| TUNING_MODES.iter().position(|m| *m == &c[1]))
-            .map_or(0, |i| i as i64),
-        chart_seconds: SECONDS
-            .captures(&text)
-            .and_then(|c| c[1].parse().ok())
-            .unwrap_or(DEFAULT_CHART_SECONDS),
-        axes,
-    })
-}
-
-pub fn pages(file: &str) -> Vec<Page> {
-    let text = source(file).map(uncommented).unwrap_or_default();
-    TAB.captures_iter(&text)
-        .flat_map(|tab| {
-            let (name, page) = (tab[1].to_string(), tab[2].to_string());
-            match page.ends_with("All.qml") {
-                true => pages(&page),
-                false => page_of(&name, &page).into_iter().collect(),
-            }
-        })
-        .collect()
-}
-
-const CONTAINERS: [&str; 4] = [
-    "PX4TuningComponentCopterAll.qml",
-    "PX4TuningComponentPlaneAll.qml",
-    "PX4TuningComponentSpacecraftAll.qml",
-    "PX4TuningComponentVTOL.qml",
-];
-
-const APM_ADVANCED: &str = "APMAdvancedTuningCopterComponent.qml";
 
 static APM_ADVANCED_PAGES: LazyLock<Vec<Page>> = LazyLock::new(|| {
-    page_of("", APM_ADVANCED)
-        .map(|page| Page {
-            tab: page.title.clone(),
-            ..page
-        })
-        .into_iter()
-        .collect()
+    serde_json::from_str(include_str!(
+        "../assets/AutoPilotPlugins/APM/APMAdvancedTuning.json"
+    ))
+    .expect("APMAdvancedTuning.json holds the ArduPilot tuning page")
 });
 
-static PARSED: LazyLock<Vec<(&'static str, Vec<Page>)>> =
-    LazyLock::new(|| CONTAINERS.iter().map(|file| (*file, pages(file))).collect());
-
-fn parsed(container: &str) -> &'static [Page] {
-    PARSED
-        .iter()
-        .find(|(file, _)| *file == container)
-        .map_or(&[], |(_, pages)| pages.as_slice())
-}
-
-pub fn container_for(vehicle_type: i64) -> Option<&'static str> {
+fn px4_pages(vehicle_type: i64) -> &'static [Page] {
     match vehicle_type {
-        1 => Some("PX4TuningComponentPlaneAll.qml"),
-        2 | 3 | 4 | 13 | 14 | 15 => Some("PX4TuningComponentCopterAll.qml"),
-        19..=25 => Some("PX4TuningComponentVTOL.qml"),
-        45 => Some("PX4TuningComponentSpacecraftAll.qml"),
-        _ => None,
+        1 => &PX4_PAGES.plane,
+        2 | 3 | 4 | 13 | 14 | 15 | 19..=25 => &PX4_PAGES.copter,
+        45 => &PX4_PAGES.spacecraft,
+        _ => &[],
     }
 }
 
@@ -332,7 +119,7 @@ fn vehicle_pages(backend: &dyn Backend) -> &'static [Page] {
         crate::read::flag(&vehicle, "px4Firmware"),
         crate::read::flag(&vehicle, "apmFirmware") && crate::read::flag(&vehicle, "multiRotor"),
     ) {
-        (true, _) => container_for(vehicle_type).map_or(&[], parsed),
+        (true, _) => px4_pages(vehicle_type),
         (false, true) => APM_ADVANCED_PAGES.as_slice(),
         _ => &[],
     }
@@ -421,8 +208,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_copter_pages_read_out_of_qgcs_own_qml() {
-        let copter = pages("PX4TuningComponentCopterAll.qml");
+    fn the_copter_pages_load_every_tab_axis_and_slider() {
+        let copter = px4_pages(2);
         assert_eq!(
             copter.iter().map(|p| p.tab.as_str()).collect::<Vec<_>>(),
             [
@@ -496,21 +283,21 @@ mod tests {
     fn every_vehicle_class_resolves_to_a_tab_set_and_vtol_uses_the_copter_tabs() {
         [1, 2, 22, 45]
             .iter()
-            .for_each(|t| assert!(!pages(container_for(*t).unwrap()).is_empty(), "type {t}"));
+            .for_each(|t| assert!(!px4_pages(*t).is_empty(), "type {t}"));
         assert_eq!(
-            pages("PX4TuningComponentVTOL.qml"),
-            pages("PX4TuningComponentCopterAll.qml"),
-            "VTOL's only live tab is the copter set; the fixed-wing one is commented out"
+            px4_pages(22),
+            px4_pages(2),
+            "VTOL tunes with the copter set"
         );
         assert_eq!(
-            pages("PX4TuningComponentPlaneAll.qml")[1]
+            px4_pages(1)[1]
                 .axes
                 .iter()
                 .map(|a| a.name.as_str())
                 .collect::<Vec<_>>(),
             ["Roll", "Pitch"]
         );
-        assert_eq!(container_for(10), None);
+        assert!(px4_pages(10).is_empty());
         let named: Vec<&str> = [1u8, 2, 22, 45]
             .iter()
             .map(|t| crate::vehiclefacade::mav_type_text(*t))
@@ -529,7 +316,7 @@ mod tests {
     fn ardupilot_advanced_tuning_is_one_rate_page_of_three_axes() {
         let page = APM_ADVANCED_PAGES
             .first()
-            .expect("the APM advanced tuning QML parses");
+            .expect("the ArduPilot advanced tuning page loads");
         assert_eq!(
             (page.tab.as_str(), page.unit.as_str(), page.chart_seconds),
             ("Rate", "deg/s", 3.0)

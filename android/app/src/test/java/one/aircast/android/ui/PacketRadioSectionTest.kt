@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PacketRadioSectionTest {
     @Test
-    fun `link quality reads like packet radio settings qml`() {
+    fun `link quality reads like packet radio settings screen`() {
         val status = packetRadioStatus(JSONObject("""{"class":"PacketRadio","statusText":"Receiving on ALFA","linkActive":true,"haveSignal":true,
             "antennaRssiRaw":[60,70],"antennaSnr":[20,25],"linkScore":1800,"packetLoss":2,"videoPackets":1234,"adapters":["ALFA [1]"]}"""))!!
         assertEquals("60  |  70", status.signal)

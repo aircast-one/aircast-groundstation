@@ -59,8 +59,8 @@ const ANDROID_BAUD_RATES: [u32; 30] = [
     3000000, 3500000, 4000000,
 ];
 
-pub fn android_parity(qt_parity: i64) -> i64 {
-    match qt_parity {
+pub fn android_parity(parity: i64) -> i64 {
+    match parity {
         2 => 2,
         3 => 1,
         4 => 4,
@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(
             [0, 2, 3, 4, 5].map(android_parity),
             [0, 2, 1, 4, 3],
-            "QSerialPort parity to AndroidSerial parity, as _parityToAndroidParity maps it"
+            "link parity to AndroidSerial parity, as _parityToAndroidParity maps it"
         );
     }
 }

@@ -1226,7 +1226,7 @@ mod tests {
     }
 
     #[test]
-    fn summary_lookups_follow_each_summary_qml_and_its_controller() {
+    fn summary_lookups_follow_each_summary_qgc_and_its_controller() {
         let none: HashMap<&str, Value> = HashMap::new();
         let bare = lookup(&none);
         assert_eq!(
@@ -1376,7 +1376,7 @@ mod tests {
     }
 
     #[test]
-    fn radio_and_airframe_rows_read_like_the_summary_qml() {
+    fn radio_and_airframe_rows_read_like_the_summary_qgc() {
         let map = HashMap::from([
             ("RCMAP_ROLL", fact(1.0, "1", "", "")),
             ("RCMAP_PITCH", fact(0.0, "0", "", "")),
@@ -1754,7 +1754,7 @@ mod tests {
         assert_eq!(
             rows("APMFailsafesComponent", &lookup(&map), &boat),
             None,
-            "its summaryQmlSource is an empty QUrl"
+            "its summary source is empty"
         );
         assert!(
             crate::setup::apm_safety_supported("Submarine")

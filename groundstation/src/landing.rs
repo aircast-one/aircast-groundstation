@@ -12,7 +12,7 @@ pub const DEPS: &[&str] = &[
 ];
 
 const FIELDS: &str =
-    "isSimpleItem,landingCoordinate,slopeStartCoordinate,finalApproachCoordinate,mapVisualQML";
+    "isSimpleItem,landingCoordinate,slopeStartCoordinate,finalApproachCoordinate,vtol";
 
 fn place(item: &Value, key: &str) -> Option<Value> {
     let at = item.get(key)?;
@@ -124,7 +124,7 @@ pub fn landing_view(backend: &dyn Backend, args: &[String]) -> Value {
         "landingHeadingDegrees": fact("landingHeading"),
         "landingDistanceMetres": fact("landingDistance"),
         "heights": heights,
-        "glideSlopeShown": item.get("mapVisualQML").and_then(Value::as_str) != Some("VTOLLandingPatternMapVisual.qml"),
+        "glideSlopeShown": item.get("vtol").and_then(Value::as_bool) != Some(true),
     })
 }
 

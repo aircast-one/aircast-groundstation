@@ -78,7 +78,7 @@ class FactKeyboardTest {
     @Test
     fun `a fraction typed into a whole-number setting is refused, not silently truncated`() {
         assertEquals(
-            "FactTextField validates the typed text, and QString(\"3.7\").toInt fails, so " +
+            "FactTextField validates the typed text, and \"3.7\" is no whole number, so " +
                 "FactMetaData::convertAndValidateCooked answers Invalid number",
             "Invalid number",
             truncationRefusal(fact("0", whole = true), "3.7"),

@@ -9,7 +9,7 @@ class BridgeCallsTest {
         assertEquals(
             "the altitude is a Double now rather than the literal 0, because RallyPoint::" +
                 "setCoordinate writes it into a Fact and a dragged rally point needs its own " +
-                "height back. 0.0 and 0 are the same number to QGeoCoordinate",
+                "height back. 0.0 and 0 are the same number to a coordinate",
             """{"latitude":41.5,"longitude":44.25,"altitude":0.0}""",
             coordinateJson(41.5, 44.25),
         )

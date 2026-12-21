@@ -218,12 +218,12 @@ pub(crate) fn coordinate(value: &Value, altitude: bool) -> Result<(), String> {
         .map_or(Ok(()), |v| {
             Err(format!(
                 "Coordinate array may only contain double values, found: {}",
-                qt_json_type(v)
+                json_type(v)
             ))
         })
 }
 
-pub(crate) fn qt_json_type(value: &Value) -> u8 {
+pub(crate) fn json_type(value: &Value) -> u8 {
     match value {
         Value::Null => 0,
         Value::Bool(_) => 1,
@@ -3374,25 +3374,28 @@ mod tests {
         by_value(plan)
     }
 
-    fn resaves_as_qt(original: &str, resaved_by_qt: &str) {
+    fn resaves_as_qgc(original: &str, resaved_by_qgc: &str) {
         let doc = load(original, 2).unwrap();
-        let qt: Value = serde_json::from_str(resaved_by_qt).unwrap();
-        assert_eq!(without_home_altitude(save(&doc)), without_home_altitude(qt));
-    }
-
-    #[test]
-    fn an_old_format_plan_is_written_back_the_way_qt_upgrades_it() {
-        resaves_as_qt(
-            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
-            include_str!("../tests/fixtures/sectiontest-resaved-by-qt.plan"),
+        let qgc: Value = serde_json::from_str(resaved_by_qgc).unwrap();
+        assert_eq!(
+            without_home_altitude(save(&doc)),
+            without_home_altitude(qgc)
         );
     }
 
     #[test]
-    fn a_survey_plan_is_written_back_the_way_qt_writes_it() {
-        resaves_as_qt(
+    fn an_old_format_plan_is_written_back_the_way_qgc_upgrades_it() {
+        resaves_as_qgc(
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/sectiontest-resaved-by-qgc.plan"),
+        );
+    }
+
+    #[test]
+    fn a_survey_plan_is_written_back_the_way_qgc_writes_it() {
+        resaves_as_qgc(
             include_str!("../tests/fixtures/survey-upload.plan"),
-            include_str!("../tests/fixtures/survey-resaved-by-qt.plan"),
+            include_str!("../tests/fixtures/survey-resaved-by-qgc.plan"),
         );
     }
 
@@ -3454,7 +3457,7 @@ mod tests {
         .unwrap()
     }
 
-    const QT_DEFAULTS: EditDefaults = EditDefaults {
+    const EDIT_DEFAULTS: EditDefaults = EditDefaults {
         mission_item_altitude: 75.0,
         map_center: None,
         vtol_transition_distance: VTOL_TRANSITION_DISTANCE_DEFAULT,
@@ -3478,25 +3481,25 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let (servo, added) = command_at(&doc, 2, 183, &QT_DEFAULTS).unwrap();
+        let (servo, added) = command_at(&doc, 2, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (commands(&servo), added),
             (vec![22, 16, 93, 183, 16, 20], Some(4)),
             "Set servo picked on waypoint 2 keeps the waypoint and lands after the hold already attached to it, before the next waypoint"
         );
-        let (last, added) = command_at(&doc, 4, 183, &QT_DEFAULTS).unwrap();
+        let (last, added) = command_at(&doc, 4, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (commands(&last), added),
             (vec![22, 16, 93, 16, 183, 20], Some(5)),
             "on the last waypoint it lands before the return, which is not one of the waypoint's actions"
         );
-        let (loiter, added) = command_at(&doc, 2, 19, &QT_DEFAULTS).unwrap();
+        let (loiter, added) = command_at(&doc, 2, 19, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (commands(&loiter), added),
             (vec![22, 19, 93, 16, 20], None),
             "another command with a position still replaces the waypoint"
         );
-        let (delay, added) = command_at(&doc, 3, 183, &QT_DEFAULTS).unwrap();
+        let (delay, added) = command_at(&doc, 3, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (commands(&delay), added),
             (vec![22, 16, 183, 16, 20], None),
@@ -3505,7 +3508,7 @@ mod tests {
     }
 
     #[test]
-    fn whole_numbers_written_as_floats_load_as_qt_reads_them_with_to_int() {
+    fn whole_numbers_written_as_floats_load_as_qgc_reads_them_with_to_int() {
         let text = r#"{"fileType":"Plan","version":1,"groundStation":"QGroundControl","mission":{"version":2,"firmwareType":12.0,"vehicleType":2,"cruiseSpeed":15,"hoverSpeed":5,"plannedHomePosition":[47.0,8.0,500],"items":[{"type":"SimpleItem","autoContinue":true,"command":16.0,"doJumpId":1.0,"frame":3.0,"params":[0,0,0,null,47.001,8.0,50]}]},"geoFence":{"version":2,"polygons":[],"circles":[]},"rallyPoints":{"version":2,"points":[]}}"#;
         let doc = load(text, 2).expect("16.0 is a command");
         assert_eq!(
@@ -3515,7 +3518,7 @@ mod tests {
         assert_eq!(
             whole(&json!(16.5)),
             Some(0),
-            "QJsonValue::toInt gives the default for a fractional double"
+            "an integer read gives the default for a fractional double"
         );
     }
 
@@ -3572,7 +3575,7 @@ mod tests {
         };
         let hinted = EditDefaults {
             map_center: Some((47.39, 8.54)),
-            ..QT_DEFAULTS
+            ..EDIT_DEFAULTS
         };
         let moved =
             |defaults: &EditDefaults| match &set_command(&doc, 1, CMD_NAV_WAYPOINT, defaults)
@@ -3588,7 +3591,7 @@ mod tests {
             "SimpleMissionItem::_setDefaultsForCommand uses _mapCenterHint"
         );
         assert_eq!(
-            moved(&QT_DEFAULTS),
+            moved(&EDIT_DEFAULTS),
             (Some(0.0), Some(0.0)),
             "without a hint it keeps the zeros it had"
         );
@@ -3613,34 +3616,34 @@ mod tests {
         );
     }
 
-    fn matches_qt(doc: &Document, qt: &str) {
-        let qt: Value = serde_json::from_str(qt).unwrap();
-        assert_eq!(without_home_altitude(save(doc)), without_home_altitude(qt));
+    fn matches_qgc(doc: &Document, qgc: &str) {
+        let qgc: Value = serde_json::from_str(qgc).unwrap();
+        assert_eq!(without_home_altitude(save(doc)), without_home_altitude(qgc));
     }
 
     #[test]
-    fn an_appended_waypoint_takes_the_default_altitude_because_qt_never_looks_back_on_append() {
-        matches_qt(
-            &insert_waypoint(&section(), 47.634, -122.089, -1, &QT_DEFAULTS),
-            include_str!("../tests/fixtures/edit-A-by-qt.plan"),
+    fn an_appended_waypoint_takes_the_default_altitude_because_qgc_never_looks_back_on_append() {
+        matches_qgc(
+            &insert_waypoint(&section(), 47.634, -122.089, -1, &EDIT_DEFAULTS),
+            include_str!("../tests/fixtures/edit-A-by-qgc.plan"),
         );
     }
 
     #[test]
-    fn an_inserted_waypoint_takes_the_route_altitude_the_pilot_set_where_qt_copies_the_one_before_it()
+    fn an_inserted_waypoint_takes_the_route_altitude_the_pilot_set_where_qgc_copies_the_one_before_it()
      {
-        let placed = insert_waypoint(&section(), 47.6335, -122.0885, 3, &QT_DEFAULTS);
+        let placed = insert_waypoint(&section(), 47.6335, -122.0885, 3, &EDIT_DEFAULTS);
         let Some(Item::Simple(inserted)) = placed.items.get(2) else {
             panic!("the waypoint goes in at visual index 3")
         };
         assert_eq!(
             inserted.altitude.as_ref().map(|a| a.altitude),
-            Some(QT_DEFAULTS.mission_item_altitude),
-            "the route settings promise new waypoints the route altitude, so a new waypoint no longer copies the 20 m before it as Qt does"
+            Some(EDIT_DEFAULTS.mission_item_altitude),
+            "the route settings promise new waypoints the route altitude, so a new waypoint no longer copies the 20 m before it as QGC does"
         );
-        matches_qt(
+        matches_qgc(
             &set_altitude(&placed, 3, 20.0).unwrap(),
-            include_str!("../tests/fixtures/edit-B-by-qt.plan"),
+            include_str!("../tests/fixtures/edit-B-by-qgc.plan"),
         );
     }
 
@@ -3666,7 +3669,7 @@ mod tests {
                 .collect(),
             ..section()
         };
-        let placed = insert_waypoint(&amsl, 47.6335, -122.0885, 3, &QT_DEFAULTS);
+        let placed = insert_waypoint(&amsl, 47.6335, -122.0885, 3, &EDIT_DEFAULTS);
         let Some(Item::Simple(inserted)) = placed.items.get(2) else {
             panic!("the waypoint goes in at visual index 3")
         };
@@ -3679,9 +3682,9 @@ mod tests {
 
     #[test]
     fn a_removed_item_renumbers_those_after_it() {
-        matches_qt(
+        matches_qgc(
             &remove(&section(), 2).unwrap(),
-            include_str!("../tests/fixtures/edit-C-by-qt.plan"),
+            include_str!("../tests/fixtures/edit-C-by-qgc.plan"),
         );
         assert!(
             remove(&section(), 0).is_err(),
@@ -3697,8 +3700,11 @@ mod tests {
             items: Vec::new(),
             ..section()
         };
-        let placed = insert_waypoint(&empty, 47.64, -122.1, -1, &QT_DEFAULTS);
-        matches_qt(&placed, include_str!("../tests/fixtures/edit-D-by-qt.plan"));
+        let placed = insert_waypoint(&empty, 47.64, -122.1, -1, &EDIT_DEFAULTS);
+        matches_qgc(
+            &placed,
+            include_str!("../tests/fixtures/edit-D-by-qgc.plan"),
+        );
         let home = placed.home.unwrap();
         assert!((home[0] - 47.64026979617687).abs() < 1e-12 && home[1] == -122.1 && home[2] == 0.0);
     }
@@ -3725,7 +3731,7 @@ mod tests {
             ..doc
         };
         let end = amsl.items.len() as i64 + 1;
-        let placed = insert_simple(&amsl, CMD_NAV_TAKEOFF, 47.63, -122.08, end, &QT_DEFAULTS);
+        let placed = insert_simple(&amsl, CMD_NAV_TAKEOFF, 47.63, -122.08, end, &EDIT_DEFAULTS);
         let Some(Item::Simple(takeoff)) = placed.items.last() else {
             panic!("a takeoff is a simple item")
         };
@@ -3737,26 +3743,26 @@ mod tests {
     }
 
     #[test]
-    fn landing_a_multirotor_appends_a_return_to_launch_as_qt_does() {
-        matches_qt(
-            &insert_land(&section(), 47.6325, -122.0870, -1, &QT_DEFAULTS).unwrap(),
-            include_str!("../tests/fixtures/edit-F-by-qt.plan"),
+    fn landing_a_multirotor_appends_a_return_to_launch_as_qgc_does() {
+        matches_qgc(
+            &insert_land(&section(), 47.6325, -122.0870, -1, &EDIT_DEFAULTS).unwrap(),
+            include_str!("../tests/fixtures/edit-F-by-qgc.plan"),
         );
         let plane = Document {
             vehicle_type: 1,
             ..section()
         };
         assert!(
-            insert_land(&plane, 47.6325, -122.0870, -1, &QT_DEFAULTS).is_err(),
+            insert_land(&plane, 47.6325, -122.0870, -1, &EDIT_DEFAULTS).is_err(),
             "a fixed-wing landing is a pattern, not a simple item"
         );
     }
 
     #[test]
     fn an_altitude_edit_moves_param_seven_with_it() {
-        matches_qt(
+        matches_qgc(
             &set_altitude(&section(), 2, 33.0).unwrap(),
-            include_str!("../tests/fixtures/edit-G-by-qt.plan"),
+            include_str!("../tests/fixtures/edit-G-by-qgc.plan"),
         );
         assert!(
             set_altitude(&section(), 9, 33.0).is_none(),
@@ -3766,9 +3772,9 @@ mod tests {
 
     #[test]
     fn changing_a_command_resets_its_parameters_and_altitude_but_keeps_the_position() {
-        matches_qt(
-            &set_command(&section(), 2, 19, &QT_DEFAULTS).unwrap(),
-            include_str!("../tests/fixtures/edit-H-by-qt.plan"),
+        matches_qgc(
+            &set_command(&section(), 2, 19, &EDIT_DEFAULTS).unwrap(),
+            include_str!("../tests/fixtures/edit-H-by-qgc.plan"),
         );
     }
 
@@ -3802,9 +3808,9 @@ mod tests {
     #[test]
     fn a_takeoff_sits_on_the_launch_position_at_the_default_altitude() {
         let without_takeoff = remove(&section(), 1).unwrap();
-        matches_qt(
-            &insert_takeoff(&without_takeoff, 1, &QT_DEFAULTS).unwrap(),
-            include_str!("../tests/fixtures/edit-takeoff-by-qt.plan"),
+        matches_qgc(
+            &insert_takeoff(&without_takeoff, 1, &EDIT_DEFAULTS).unwrap(),
+            include_str!("../tests/fixtures/edit-takeoff-by-qgc.plan"),
         );
         assert!(
             insert_takeoff(
@@ -3813,7 +3819,7 @@ mod tests {
                     ..without_takeoff.clone()
                 },
                 1,
-                &QT_DEFAULTS
+                &EDIT_DEFAULTS
             )
             .is_err()
         );
@@ -3823,19 +3829,19 @@ mod tests {
                 ..without_takeoff.clone()
             },
             1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         )
         .unwrap();
         let Item::Simple(climb) = &plane.items[0] else {
             panic!("takeoff")
         };
         let launch = without_takeoff.home.unwrap();
-        let out = crate::terrain::qt_distance(
+        let out = crate::terrain::haversine_distance(
             (launch[0], launch[1]),
             (climb.params[4].unwrap(), climb.params[5].unwrap()),
         );
         assert!(
-            (out - climb_out_distance(QT_DEFAULTS.mission_item_altitude, true, 0.0)).abs() < 0.5,
+            (out - climb_out_distance(EDIT_DEFAULTS.mission_item_altitude, true, 0.0)).abs() < 0.5,
             "a plane's takeoff sits on a 30 degree climb-out due north of launch, as TakeoffMissionItem::_setLaunchCoordinate puts it: {out}"
         );
         assert!(climb.params[4].unwrap() > launch[0]);
@@ -3854,7 +3860,7 @@ mod tests {
                 ..without_takeoff.clone()
             },
             1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         )
         .unwrap();
         let Item::Simple(takeoff) = &vtol.items[0] else {
@@ -3877,7 +3883,7 @@ mod tests {
 
     #[test]
     fn moving_the_launch_moves_home_and_places_only_an_unplaced_takeoff() {
-        let placed = insert_takeoff(&remove(&section(), 1).unwrap(), 1, &QT_DEFAULTS).unwrap();
+        let placed = insert_takeoff(&remove(&section(), 1).unwrap(), 1, &EDIT_DEFAULTS).unwrap();
         let Item::Simple(takeoff) = &placed.items[0] else {
             panic!("takeoff")
         };
@@ -3963,7 +3969,7 @@ mod tests {
             firmware_type: 12,
             ..section()
         };
-        let placed = insert_roi(&px4, 47.63, -122.09, -1, &QT_DEFAULTS);
+        let placed = insert_roi(&px4, 47.63, -122.09, -1, &EDIT_DEFAULTS);
         assert!(
             matches!(placed.items.last(), Some(Item::Simple(s)) if s.command == CMD_DO_SET_ROI_LOCATION)
         );
@@ -3971,7 +3977,7 @@ mod tests {
             firmware_type: 3,
             ..section()
         };
-        let placed = insert_roi(&apm, 47.63, -122.09, 2, &QT_DEFAULTS);
+        let placed = insert_roi(&apm, 47.63, -122.09, 2, &EDIT_DEFAULTS);
         let Some(Item::Simple(roi)) = placed.items.get(1) else {
             panic!("the region of interest goes where it was asked")
         };
@@ -3992,7 +3998,7 @@ mod tests {
             firmware_type: 3,
             ..section()
         };
-        let placed = insert_simple(&apm, 211, 0.0, 0.0, 2, &QT_DEFAULTS);
+        let placed = insert_simple(&apm, 211, 0.0, 0.0, 2, &EDIT_DEFAULTS);
         let Some(Item::Simple(drop)) = placed.items.get(1) else {
             panic!("the drop goes where it was asked")
         };
@@ -4026,7 +4032,7 @@ mod tests {
             items: Vec::new(),
             ..section()
         };
-        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &QT_DEFAULTS);
+        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &EDIT_DEFAULTS);
         let waypoints = (0..4).fold(takeoff, |doc, n| {
             insert_simple(
                 &doc,
@@ -4034,11 +4040,11 @@ mod tests {
                 47.631 + f64::from(n) * 0.001,
                 -122.08,
                 -1,
-                &QT_DEFAULTS,
+                &EDIT_DEFAULTS,
             )
         });
         let dropped = [6, 5, 4, 3].iter().fold(waypoints, |doc, at| {
-            insert_drop(&doc, *at, &QT_DEFAULTS, &servos)
+            insert_drop(&doc, *at, &EDIT_DEFAULTS, &servos)
                 .expect("a waypoint stands before each drop")
         });
         let set_servos: Vec<(f64, f64)> = dropped
@@ -4077,7 +4083,7 @@ mod tests {
             "with one gripper a DO_SET_SERVO is no drop"
         );
         assert_eq!(
-            insert_drop(&dropped, -1, &QT_DEFAULTS, &servos).unwrap_err(),
+            insert_drop(&dropped, -1, &EDIT_DEFAULTS, &servos).unwrap_err(),
             EVERY_BAY_DROPS
         );
         let saved = load(&save(&dropped).to_string(), 2).expect("a saved plan loads");
@@ -4104,14 +4110,21 @@ mod tests {
             items: Vec::new(),
             ..section()
         };
-        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &QT_DEFAULTS);
+        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &EDIT_DEFAULTS);
         let waypoints = insert_simple(
-            &insert_simple(&takeoff, CMD_NAV_WAYPOINT, 47.631, -122.08, 2, &QT_DEFAULTS),
+            &insert_simple(
+                &takeoff,
+                CMD_NAV_WAYPOINT,
+                47.631,
+                -122.08,
+                2,
+                &EDIT_DEFAULTS,
+            ),
             CMD_NAV_WAYPOINT,
             47.632,
             -122.08,
             3,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         );
         assert_eq!(
             drop_after(&waypoints, 2, &[]),
@@ -4123,7 +4136,7 @@ mod tests {
             None,
             "the takeoff offers none"
         );
-        let dropped = insert_simple(&waypoints, 211, 0.0, 0.0, 3, &QT_DEFAULTS);
+        let dropped = insert_simple(&waypoints, 211, 0.0, 0.0, 3, &EDIT_DEFAULTS);
         assert_eq!(
             drop_after(&dropped, 2, &[]),
             Some(Some(3)),
@@ -4172,13 +4185,13 @@ mod tests {
             47.63,
             -122.08,
             1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         );
         assert!(
             !drop_has_a_place(&takeoff_only, 1),
             "straight after takeoff the drop would fall over the launch point"
         );
-        let dropped = insert_simple(&takeoff_only, 211, 0.0, 0.0, 2, &QT_DEFAULTS);
+        let dropped = insert_simple(&takeoff_only, 211, 0.0, 0.0, 2, &EDIT_DEFAULTS);
         assert!(
             !drop_has_a_place(&dropped, 2),
             "a second drop looks past the first to the takeoff"
@@ -4198,14 +4211,14 @@ mod tests {
             items: Vec::new(),
             ..section()
         };
-        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &QT_DEFAULTS);
+        let takeoff = insert_simple(&copter, CMD_NAV_TAKEOFF, 47.63, -122.08, 1, &EDIT_DEFAULTS);
         let waypoint = insert_simple(
             &takeoff,
             CMD_NAV_WAYPOINT,
             47.631,
             -122.08,
             -1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         );
         let aimed = [
             ("specifyGimbal", json!(true)),
@@ -4229,7 +4242,7 @@ mod tests {
                 })
                 .collect()
         };
-        let planned = place_drop(&aimed, 2, Some(10.0), &QT_DEFAULTS, &servos).unwrap();
+        let planned = place_drop(&aimed, 2, Some(10.0), &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
             flown(&planned)
                 .iter()
@@ -4258,7 +4271,7 @@ mod tests {
             "servo 4 to its release PWM"
         );
         assert_eq!(drop_wait(&planned, 2, 4), 10.0);
-        let quicker = place_drop(&planned, 2, Some(0.0), &QT_DEFAULTS, &servos).unwrap();
+        let quicker = place_drop(&planned, 2, Some(0.0), &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
             flown(&quicker)
                 .iter()
@@ -4316,9 +4329,9 @@ mod tests {
     fn a_servo_is_the_drop_where_it_first_opens_a_payload_bay_and_any_other_servo_is_a_plain_set_servo()
      {
         let nine = [bay(9, 1900.0)];
-        let first = place_drop(&route(2, ""), 2, Some(5.0), &QT_DEFAULTS, &nine).unwrap();
+        let first = place_drop(&route(2, ""), 2, Some(5.0), &EDIT_DEFAULTS, &nine).unwrap();
         let four = [bay(4, 1500.0)];
-        let both = place_drop(&first, 5, None, &QT_DEFAULTS, &four).unwrap();
+        let both = place_drop(&first, 5, None, &EDIT_DEFAULTS, &four).unwrap();
         assert_eq!(
             flown_commands(&both)
                 .iter()
@@ -4391,7 +4404,7 @@ mod tests {
             (Some(Some(4)), Some(Some(6))),
             "and each is its waypoint's drop"
         );
-        let gripper = place_drop(&route(2, ""), 2, None, &QT_DEFAULTS, &[]).unwrap();
+        let gripper = place_drop(&route(2, ""), 2, None, &EDIT_DEFAULTS, &[]).unwrap();
         assert_eq!(drop_release(&gripper, 3, &[]), None);
         assert_eq!(
             set_drop_servo(&gripper, 2, Some(4.0), None, &[]).unwrap_err(),
@@ -4404,27 +4417,27 @@ mod tests {
         let servos = [bay(4, 1500.0)];
         let plan = route(2, "");
         assert_eq!(
-            place_drop(&plan, 1, None, &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&plan, 1, None, &EDIT_DEFAULTS, &servos).unwrap_err(),
             NOT_A_WAYPOINT,
             "the takeoff takes no drop"
         );
         assert_eq!(
-            place_drop(&plan, 9, None, &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&plan, 9, None, &EDIT_DEFAULTS, &servos).unwrap_err(),
             NOT_A_WAYPOINT
         );
         assert_eq!(remove_drop(&plan, 2, &servos).unwrap_err(), NO_DROP_HERE);
-        let dropped = place_drop(&plan, 2, None, &QT_DEFAULTS, &servos).unwrap();
+        let dropped = place_drop(&plan, 2, None, &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
-            place_drop(&dropped, 4, None, &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&dropped, 4, None, &EDIT_DEFAULTS, &servos).unwrap_err(),
             EVERY_BAY_DROPS,
             "one bay drops once, and the second waypoint is told so"
         );
         assert_eq!(
-            place_drop(&dropped, 2, Some(601.0), &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&dropped, 2, Some(601.0), &EDIT_DEFAULTS, &servos).unwrap_err(),
             WAIT_OUT_OF_RANGE
         );
         assert_eq!(
-            place_drop(&dropped, 2, Some(-1.0), &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&dropped, 2, Some(-1.0), &EDIT_DEFAULTS, &servos).unwrap_err(),
             WAIT_OUT_OF_RANGE
         );
         assert_eq!(
@@ -4449,13 +4462,13 @@ mod tests {
             },
             "a drop with no wait leaves only the hold the waypoint took for it"
         );
-        let lit = insert_simple(&dropped, CMD_DO_CHANGE_SPEED, 0.0, 0.0, 3, &QT_DEFAULTS);
+        let lit = insert_simple(&dropped, CMD_DO_CHANGE_SPEED, 0.0, 0.0, 3, &EDIT_DEFAULTS);
         assert_eq!(
             drop_after(&lit, 2, &servos),
             Some(Some(4)),
             "another command between the waypoint and its drop does not hide the drop"
         );
-        let waited = place_drop(&lit, 2, Some(8.0), &QT_DEFAULTS, &servos).unwrap();
+        let waited = place_drop(&lit, 2, Some(8.0), &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
             flown_commands(&waited)[2..5]
                 .iter()
@@ -4470,7 +4483,7 @@ mod tests {
             "removing the drop leaves the other command and takes the wait"
         );
         let by_hand = set_param(
-            &insert_simple(&dropped, CMD_NAV_DELAY, 0.0, 0.0, 3, &QT_DEFAULTS),
+            &insert_simple(&dropped, CMD_NAV_DELAY, 0.0, 0.0, 3, &EDIT_DEFAULTS),
             3,
             1,
             12.0,
@@ -4486,9 +4499,9 @@ mod tests {
             plan.items.len()
         );
         let plane = route(1, "");
-        let flown_through = place_drop(&plane, 2, None, &QT_DEFAULTS, &servos).unwrap();
+        let flown_through = place_drop(&plane, 2, None, &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
-            place_drop(&flown_through, 2, Some(5.0), &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&flown_through, 2, Some(5.0), &EDIT_DEFAULTS, &servos).unwrap_err(),
             WAIT_NEEDS_A_HOVER,
             "a plane cannot wait over the point, and is told so instead of losing the wait"
         );
@@ -4498,7 +4511,7 @@ mod tests {
     #[test]
     fn a_waypoint_takes_its_wait_and_drop_along_when_it_moves_and_when_it_is_deleted() {
         let servos = [bay(4, 1500.0)];
-        let plan = place_drop(&route(2, ""), 3, Some(10.0), &QT_DEFAULTS, &servos).unwrap();
+        let plan = place_drop(&route(2, ""), 3, Some(10.0), &EDIT_DEFAULTS, &servos).unwrap();
         let heights = |doc: &Document| -> Vec<(i64, Option<f64>)> {
             doc.items
                 .iter()
@@ -4628,7 +4641,7 @@ mod tests {
     #[test]
     fn a_command_picked_on_a_waypoint_goes_before_a_jump_and_replaces_a_landing() {
         let looped = plan_with(2, &[22, 16, 16, 177, 16, 21]);
-        let (with_servo, added) = command_at(&looped, 3, 183, &QT_DEFAULTS).unwrap();
+        let (with_servo, added) = command_at(&looped, 3, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (
                 added,
@@ -4640,7 +4653,7 @@ mod tests {
             (Some(4), vec![16, 183, 177]),
             "the servo runs on every lap, so it sits before the jump back, not after the last lap"
         );
-        let (again, added) = command_at(&with_servo, 3, 178, &QT_DEFAULTS).unwrap();
+        let (again, added) = command_at(&with_servo, 3, 178, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (
                 added,
@@ -4652,7 +4665,7 @@ mod tests {
             (Some(5), vec![16, 183, 178, 177]),
             "a second command follows the first, still before the jump"
         );
-        let (landed, added) = command_at(&looped, 6, 183, &QT_DEFAULTS).unwrap();
+        let (landed, added) = command_at(&looped, 6, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (
                 added,
@@ -4670,7 +4683,7 @@ mod tests {
     fn a_command_picked_on_a_takeoff_a_waypoint_before_a_pattern_or_a_vtol_waypoint_lands_where_it_runs()
      {
         let copter = plan_with(2, &[22, 16, 16]);
-        let (on_takeoff, added) = command_at(&copter, 1, 183, &QT_DEFAULTS).unwrap();
+        let (on_takeoff, added) = command_at(&copter, 1, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (
                 added,
@@ -4696,7 +4709,7 @@ mod tests {
                 .collect(),
             ..copter.clone()
         };
-        let (with_servo, added) = command_at(&surveyed, 2, 183, &QT_DEFAULTS).unwrap();
+        let (with_servo, added) = command_at(&surveyed, 2, 183, &EDIT_DEFAULTS).unwrap();
         assert_eq!(added, Some(3));
         assert!(
             matches!(&with_servo.items[2], Item::Simple(servo) if servo.command == 183)
@@ -4704,7 +4717,7 @@ mod tests {
             "the command sits after its waypoint and ahead of the pattern, which stays whole"
         );
         let vtol = plan_with(20, &[84, 16, 16, 20]);
-        let (hovering, added) = command_at(&vtol, 2, 3000, &QT_DEFAULTS).unwrap();
+        let (hovering, added) = command_at(&vtol, 2, 3000, &EDIT_DEFAULTS).unwrap();
         assert_eq!(
             (
                 added,
@@ -4717,7 +4730,7 @@ mod tests {
             "a VTOL plan takes the command at the waypoint under the tree that waypoint flies with"
         );
         assert_eq!(
-            command_at(&vtol, 2, 16, &QT_DEFAULTS).map(|(_, added)| added),
+            command_at(&vtol, 2, 16, &EDIT_DEFAULTS).map(|(_, added)| added),
             Some(None),
             "the command already there changes nothing"
         );
@@ -4766,7 +4779,7 @@ mod tests {
                 set_camera(&doc, 4, property, value)
             })
             .unwrap();
-        let dropping = place_drop(&aimed, 4, None, &QT_DEFAULTS, &servos).unwrap();
+        let dropping = place_drop(&aimed, 4, None, &EDIT_DEFAULTS, &servos).unwrap();
         let sent = |doc: &Document| -> Vec<(i64, Option<f64>)> {
             as_flown(doc)
                 .items
@@ -4800,14 +4813,14 @@ mod tests {
             Some(&(CMD_NAV_DELAY, Some(SHORTEST_DELAY_SECONDS))),
             "a tilt and a photo alone need it too"
         );
-        let waited = place_drop(&aimed, 4, Some(10.0), &QT_DEFAULTS, &servos).unwrap();
+        let waited = place_drop(&aimed, 4, Some(10.0), &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
             sent(&waited)[3..],
             [(CMD_NAV_DELAY, Some(10.0)), (SERVO, Some(4.0))],
             "after a wait the drop is the one command left, and that one is started before the mission ends"
         );
         assert_eq!(
-            sent(&place_drop(&route(2, ""), 4, None, &QT_DEFAULTS, &servos).unwrap()).last(),
+            sent(&place_drop(&route(2, ""), 4, None, &EDIT_DEFAULTS, &servos).unwrap()).last(),
             Some(&(SERVO, Some(4.0))),
             "a drop alone on the last waypoint runs as it is"
         );
@@ -4817,7 +4830,7 @@ mod tests {
             0.0,
             0.0,
             -1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         );
         let unchanged = |doc: &Document| save(&as_flown(doc)) == save(doc);
         assert!(
@@ -4839,9 +4852,9 @@ mod tests {
     #[test]
     fn a_delay_that_would_end_at_once_is_held_a_second_so_the_commands_queued_before_it_all_run() {
         let servos = [bay(4, 1500.0)];
-        let dropped = place_drop(&route(2, ""), 2, None, &QT_DEFAULTS, &servos).unwrap();
+        let dropped = place_drop(&route(2, ""), 2, None, &EDIT_DEFAULTS, &servos).unwrap();
         assert_eq!(
-            place_drop(&dropped, 2, Some(0.5), &QT_DEFAULTS, &servos).unwrap_err(),
+            place_drop(&dropped, 2, Some(0.5), &EDIT_DEFAULTS, &servos).unwrap_err(),
             WAIT_TOO_SHORT,
             "ArduPilot drops the commands still queued when the next navigation command completes, so a drop's wait is a second or none"
         );
@@ -4853,7 +4866,7 @@ mod tests {
             .unwrap();
         let by_hand = |seconds: f64| {
             set_param(
-                &insert_simple(&aimed, CMD_NAV_DELAY, 0.0, 0.0, 3, &QT_DEFAULTS),
+                &insert_simple(&aimed, CMD_NAV_DELAY, 0.0, 0.0, 3, &EDIT_DEFAULTS),
                 3,
                 1,
                 seconds,
@@ -4871,7 +4884,7 @@ mod tests {
         );
         assert_eq!(delay_sent(&by_hand(5.0)), (CMD_NAV_DELAY, Some(5.0)));
         let bare = set_param(
-            &insert_simple(&route(2, ""), CMD_NAV_DELAY, 0.0, 0.0, 3, &QT_DEFAULTS),
+            &insert_simple(&route(2, ""), CMD_NAV_DELAY, 0.0, 0.0, 3, &EDIT_DEFAULTS),
             3,
             1,
             0.2,
@@ -4920,7 +4933,7 @@ mod tests {
             set_camera(&doc, 2, property, value)
         })
         .unwrap();
-        let dropping = place_drop(&aimed, 2, None, &QT_DEFAULTS, servos).unwrap();
+        let dropping = place_drop(&aimed, 2, None, &EDIT_DEFAULTS, servos).unwrap();
         set_param(&dropping, 2, 1, 10.0).unwrap()
     }
 
@@ -4961,7 +4974,7 @@ mod tests {
             ]
         );
         let closing = set_param(
-            &insert_simple(&ordered, SERVO, 0.0, 0.0, 7, &QT_DEFAULTS),
+            &insert_simple(&ordered, SERVO, 0.0, 0.0, 7, &EDIT_DEFAULTS),
             7,
             1,
             4.0,
@@ -5145,7 +5158,7 @@ mod tests {
             0.0,
             0.0,
             -1,
-            &QT_DEFAULTS,
+            &EDIT_DEFAULTS,
         );
         let last = jumping.items.len();
         let to_third = set_param(&jumping, last, 1, 6.0).unwrap();
@@ -5516,7 +5529,7 @@ mod tests {
             Item::Complex { .. } => None,
         };
         let dropped = hold_before_drop(
-            &insert_simple(&copter, 211, 0.0, 0.0, at as i64 + 2, &QT_DEFAULTS),
+            &insert_simple(&copter, 211, 0.0, 0.0, at as i64 + 2, &EDIT_DEFAULTS),
             at + 1,
             2.0,
         );
@@ -5528,7 +5541,7 @@ mod tests {
         let held = set_param(&copter, at + 1, 1, 5.0).unwrap();
         assert_eq!(
             hold(&hold_before_drop(
-                &insert_simple(&held, 211, 0.0, 0.0, at as i64 + 2, &QT_DEFAULTS),
+                &insert_simple(&held, 211, 0.0, 0.0, at as i64 + 2, &EDIT_DEFAULTS),
                 at + 1,
                 2.0
             )),
@@ -5541,7 +5554,7 @@ mod tests {
         };
         assert_eq!(
             hold(&hold_before_drop(
-                &insert_simple(&plane, 211, 0.0, 0.0, at as i64 + 2, &QT_DEFAULTS),
+                &insert_simple(&plane, 211, 0.0, 0.0, at as i64 + 2, &EDIT_DEFAULTS),
                 at + 1,
                 2.0
             )),
@@ -5994,7 +6007,7 @@ mod tests {
     #[test]
     fn a_new_item_takes_the_altitude_mode_of_the_positioned_item_before_it() {
         let absolute = set_global_altitude_mode(&section(), crate::altitudemodes::ABSOLUTE);
-        let with_absolute = insert_waypoint(&absolute, 47.634, -122.089, -1, &QT_DEFAULTS);
+        let with_absolute = insert_waypoint(&absolute, 47.634, -122.089, -1, &EDIT_DEFAULTS);
         let mixed = set_global_altitude_mode(&with_absolute, crate::altitudemodes::MIXED);
         let last = mixed.items.len() as i64;
         assert_eq!(
@@ -6014,9 +6027,9 @@ mod tests {
             firmware_type: 3,
             ..section()
         };
-        let first = insert_waypoint(&apm, 47.1, 8.1, -1, &QT_DEFAULTS);
-        let roi = insert_roi(&first, 47.9, 8.9, -1, &QT_DEFAULTS);
-        let second = insert_waypoint(&roi, 47.2, 8.2, -1, &QT_DEFAULTS);
+        let first = insert_waypoint(&apm, 47.1, 8.1, -1, &EDIT_DEFAULTS);
+        let roi = insert_roi(&first, 47.9, 8.9, -1, &EDIT_DEFAULTS);
+        let second = insert_waypoint(&roi, 47.2, 8.2, -1, &EDIT_DEFAULTS);
         let last = second.items.len() as i64;
         assert_eq!(
             previous_coordinate(&second, last),
@@ -6067,9 +6080,10 @@ mod tests {
 
     #[test]
     fn a_survey_numbers_its_items_from_the_sequence_it_lands_on() {
-        let fixture: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/survey-inserted-by-qt.json"))
-                .unwrap();
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/survey-inserted-by-qgc.json"
+        ))
+        .unwrap();
         let placed = insert_complex(
             &section(),
             "survey",
@@ -6094,17 +6108,17 @@ mod tests {
     #[test]
     fn the_plan_altitude_mode_changes_new_items_and_leaves_existing_ones() {
         let absolute = set_global_altitude_mode(&section(), crate::altitudemodes::ABSOLUTE);
-        matches_qt(
+        matches_qgc(
             &absolute,
-            include_str!("../tests/fixtures/edit-absolute-by-qt.plan"),
+            include_str!("../tests/fixtures/edit-absolute-by-qgc.plan"),
         );
-        matches_qt(
-            &insert_waypoint(&absolute, 47.634, -122.089, -1, &QT_DEFAULTS),
-            include_str!("../tests/fixtures/edit-absolute-then-waypoint-by-qt.plan"),
+        matches_qgc(
+            &insert_waypoint(&absolute, 47.634, -122.089, -1, &EDIT_DEFAULTS),
+            include_str!("../tests/fixtures/edit-absolute-then-waypoint-by-qgc.plan"),
         );
     }
 
-    fn qt_view(text: &str) -> Vec<Value> {
+    fn qgc_view(text: &str) -> Vec<Value> {
         serde_json::from_str::<Value>(text).unwrap()["items"]
             .as_array()
             .unwrap()
@@ -6121,24 +6135,24 @@ mod tests {
     }
 
     #[test]
-    fn section_commands_fold_into_the_item_before_them_as_qt_shows_them() {
-        let qt = qt_view(include_str!(
-            "../tests/fixtures/missionitems-sectiontest-by-qt.json"
+    fn section_commands_fold_into_the_item_before_them_as_qgc_shows_them() {
+        let qgc = qgc_view(include_str!(
+            "../tests/fixtures/missionitems-sectiontest-by-qgc.json"
         ));
         assert_eq!(
             folded_counts(&section()),
-            qt.iter()
+            qgc.iter()
                 .map(|i| i["foldedCommands"].as_i64().unwrap())
                 .collect::<Vec<_>>(),
-            "the mount control after the second waypoint is that waypoint's camera section, so Qt shows five rows where the file holds six items"
+            "the mount control after the second waypoint is that waypoint's camera section, so QGC shows five rows where the file holds six items"
         );
         let survey = load(include_str!("../tests/fixtures/survey-upload.plan"), 2).unwrap();
-        let qt = qt_view(include_str!(
-            "../tests/fixtures/missionitems-survey-by-qt.json"
+        let qgc = qgc_view(include_str!(
+            "../tests/fixtures/missionitems-survey-by-qgc.json"
         ));
         assert_eq!(
             folded_counts(&survey),
-            qt.iter()
+            qgc.iter()
                 .map(|i| i["foldedCommands"].as_i64().unwrap())
                 .collect::<Vec<_>>()
         );
@@ -6256,7 +6270,7 @@ mod tests {
     }
 
     #[test]
-    fn version_one_fences_and_rally_points_are_dropped_as_qt_drops_them() {
+    fn version_one_fences_and_rally_points_are_dropped_as_qgc_drops_them() {
         let doc = load(
             include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
@@ -6416,7 +6430,7 @@ mod tests {
     fn a_jump_keeps_its_target_when_items_are_inserted_or_removed_before_it() {
         let doc = jumping();
         assert_eq!(
-            jump_lands_on(&insert_waypoint(&doc, 47.0005, 8.0, 2, &QT_DEFAULTS)),
+            jump_lands_on(&insert_waypoint(&doc, 47.0005, 8.0, 2, &EDIT_DEFAULTS)),
             (Some(8.0), Some(47.002), 0)
         );
         assert_eq!(

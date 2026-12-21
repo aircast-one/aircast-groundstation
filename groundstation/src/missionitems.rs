@@ -1429,7 +1429,7 @@ fn item(read: &Value, index: i64, vertical: &Unit, horizontal: &Unit, speed: &Un
         "altitudeFrameText": altitude_frame(read, vertical).and_then(frame_word),
         "specifiesCoordinate": flag(read, "specifiesCoordinate"),
         "altitudeChange": number(read, "altDifference"),
-        "altitudeChangeText": number(read, "altDifference").map(|change| format!("{} {}", crate::read::qml_fixed(vertical.show(change), 1), vertical.name)),
+        "altitudeChangeText": number(read, "altDifference").map(|change| format!("{} {}", crate::read::to_fixed(vertical.show(change), 1), vertical.name)),
         "azimuth": number(read, "azimuth"),
         "azimuthText": number(read, "azimuth").map(bearing_text),
         "heading": number(read, "missionVehicleYaw"),
@@ -1437,7 +1437,7 @@ fn item(read: &Value, index: i64, vertical: &Unit, horizontal: &Unit, speed: &Un
         "gimbalYaw": number(read, "missionGimbalYaw").filter(|yaw| yaw.is_finite()),
         "gimbalPitch": number(read, "missionGimbalPitch").filter(|pitch| pitch.is_finite()),
         "distance": number(read, "distance"),
-        "distanceText": number(read, "distance").map(|metres| format!("{} {}", crate::read::qml_fixed(horizontal.show(metres), 1), horizontal.name)),
+        "distanceText": number(read, "distance").map(|metres| format!("{} {}", crate::read::to_fixed(horizontal.show(metres), 1), horizontal.name)),
         "gradientText": match integer(read, "command") == Some(VTOL_TAKEOFF) && number(read, "distance").is_some_and(|d| d > 0.0) {
             true => Some("0 deg".to_string()),
             false => gradient_text(number(read, "altDifference"), number(read, "distance")),
@@ -1494,7 +1494,7 @@ pub fn gradient_text(alt_difference: Option<f64>, distance: Option<f64>) -> Opti
     let (rise, run) = (alt_difference?, distance.filter(|d| *d > 0.0)?);
     Some(format!(
         "{} deg",
-        crate::read::qml_fixed((rise / run).atan().to_degrees(), 0)
+        crate::read::to_fixed((rise / run).atan().to_degrees(), 0)
     ))
 }
 
@@ -2013,11 +2013,11 @@ mod from_the_document {
         assert_eq!(row(false), (json!("0.0 m to 60.0 m"), json!("AMSL")));
     }
 
-    fn agrees(plan: &str, terrain_under_home: f64, qt: &str) {
-        agrees_with(plan, terrain_under_home, serde_json::from_str(qt).unwrap());
+    fn agrees(plan: &str, terrain_under_home: f64, qgc: &str) {
+        agrees_with(plan, terrain_under_home, serde_json::from_str(qgc).unwrap());
     }
 
-    fn agrees_with(plan: &str, terrain_under_home: f64, qt: Value) {
+    fn agrees_with(plan: &str, terrain_under_home: f64, qgc: Value) {
         let loaded = crate::plandoc::load(plan, 2).unwrap();
         let doc = crate::plandoc::Document {
             home: loaded.home.map(|h| [h[0], h[1], terrain_under_home]),
@@ -2025,15 +2025,15 @@ mod from_the_document {
         };
         let (vertical, speed) = metres();
         let mine = by_value(document_view(&doc, 0, &vertical, &vertical, &speed, false).unwrap());
-        let qt = by_value(qt);
+        let qgc = by_value(qgc);
         let rows = |v: &Value| v["items"].as_array().unwrap().clone();
-        assert_eq!(rows(&mine).len(), rows(&qt).len());
-        rows(&mine).iter().zip(rows(&qt)).for_each(|(core, qt)| {
+        assert_eq!(rows(&mine).len(), rows(&qgc).len());
+        rows(&mine).iter().zip(rows(&qgc)).for_each(|(core, qgc)| {
             let launch_height = |key: &str, stated: &Value| {
-                (key == "altitudeText" && qt["index"].as_f64() == Some(0.0))
+                (key == "altitudeText" && qgc["index"].as_f64() == Some(0.0))
                     .then(|| json!(format!("Ground {}", stated.as_str().unwrap_or_default())))
             };
-            let differing: Vec<String> = qt
+            let differing: Vec<String> = qgc
                 .as_object()
                 .unwrap()
                 .iter()
@@ -2042,7 +2042,7 @@ mod from_the_document {
                 })
                 .map(|(k, v)| {
                     format!(
-                        "{k}: core {} qt {v}",
+                        "{k}: core {} qgc {v}",
                         core.get(k.as_str()).unwrap_or(&Value::Null)
                     )
                 })
@@ -2050,7 +2050,7 @@ mod from_the_document {
             assert!(
                 differing.is_empty(),
                 "row {}: {}",
-                qt["index"],
+                qgc["index"],
                 differing.join("; ")
             );
         });
@@ -2058,15 +2058,15 @@ mod from_the_document {
 
     #[test]
     fn an_ardupilot_takeoff_has_no_position_yet_still_links_the_first_leg_to_home() {
-        let qt: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/missionitems-ardupilot-takeoff-by-qt.json"
+        let qgc: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/missionitems-ardupilot-takeoff-by-qgc.json"
         ))
         .unwrap();
-        let home_altitude = qt["items"][0]["altitudeMetres"].as_f64().unwrap();
+        let home_altitude = qgc["items"][0]["altitudeMetres"].as_f64().unwrap();
         agrees(
             include_str!("../tests/fixtures/ardupilot-takeoff-without-coordinate.plan"),
             home_altitude,
-            include_str!("../tests/fixtures/missionitems-ardupilot-takeoff-by-qt.json"),
+            include_str!("../tests/fixtures/missionitems-ardupilot-takeoff-by-qgc.json"),
         );
     }
 
@@ -2152,7 +2152,7 @@ mod from_the_document {
         );
     }
 
-    fn status_matches(plan: &str, home_altitude: f64, qt: &str) {
+    fn status_matches(plan: &str, home_altitude: f64, qgc: &str) {
         let loaded = crate::plandoc::load(plan, 2).unwrap();
         let doc = crate::plandoc::Document {
             home: loaded.home.map(|h| [h[0], h[1], home_altitude]),
@@ -2168,56 +2168,56 @@ mod from_the_document {
             },
         )
         .unwrap();
-        let qt: Value = serde_json::from_str(qt).unwrap();
-        let close = |mine: f64, key: &str| (mine - qt[key].as_f64().unwrap()).abs() < 1e-6;
+        let qgc: Value = serde_json::from_str(qgc).unwrap();
+        let close = |mine: f64, key: &str| (mine - qgc[key].as_f64().unwrap()).abs() < 1e-6;
         assert!(
             close(status.total_distance, "distanceMetres"),
-            "distance {} qt {}",
+            "distance {} qgc {}",
             status.total_distance,
-            qt["distanceMetres"]
+            qgc["distanceMetres"]
         );
         assert!(
             close(status.total_time, "timeSeconds"),
-            "time {} qt {}",
+            "time {} qgc {}",
             status.total_time,
-            qt["timeSeconds"]
+            qgc["timeSeconds"]
         );
         assert!(
             close(status.max_telemetry, "maxTelemetryMetres"),
-            "telemetry {} qt {}",
+            "telemetry {} qgc {}",
             status.max_telemetry,
-            qt["maxTelemetryMetres"]
+            qgc["maxTelemetryMetres"]
         );
         assert_eq!(
             json!([status.min_amsl, status.max_amsl]),
-            qt["altitudeBandMetres"]
+            qgc["altitudeBandMetres"]
         );
     }
 
     #[test]
-    fn the_flight_status_of_the_core_plan_is_qts() {
+    fn the_flight_status_of_the_core_plan_is_qgcs() {
         status_matches(
             include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             35.0,
-            include_str!("../tests/fixtures/summary-SectionTest-by-qt.json"),
+            include_str!("../tests/fixtures/summary-SectionTest-by-qgc.json"),
         );
         status_matches(
             include_str!("../tests/fixtures/survey-upload.plan"),
             585.0,
-            include_str!("../tests/fixtures/summary-survey-upload-by-qt.json"),
+            include_str!("../tests/fixtures/summary-survey-upload-by-qgc.json"),
         );
         status_matches(
             include_str!("../tests/fixtures/ardupilot-takeoff-without-coordinate.plan"),
             585.0,
-            include_str!("../tests/fixtures/summary-sitl-base-by-qt.json"),
+            include_str!("../tests/fixtures/summary-sitl-base-by-qgc.json"),
         );
     }
 
     #[test]
-    fn a_survey_row_carries_its_pattern_as_qt_describes_it_but_states_a_height_above_launch_as_its_editor_does()
+    fn a_survey_row_carries_its_pattern_as_qgc_describes_it_but_states_a_height_above_launch_as_its_editor_does()
      {
-        let qt: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/missionitems-survey-by-qt.json"
+        let qgc: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/missionitems-survey-by-qgc.json"
         ))
         .unwrap();
         let above_launch = json!({
@@ -2230,7 +2230,7 @@ mod from_the_document {
             _ => row.clone(),
         };
         let expected = json!({
-            "items": qt["items"]
+            "items": qgc["items"]
                 .as_array()
                 .unwrap()
                 .iter()
@@ -2260,7 +2260,7 @@ mod from_the_document {
     }
 
     #[test]
-    fn the_rows_of_a_plan_the_core_holds_are_the_rows_qt_shows_for_it() {
+    fn the_rows_of_a_plan_the_core_holds_are_the_rows_qgc_shows_for_it() {
         let loaded = crate::plandoc::load(
             include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
@@ -2273,20 +2273,20 @@ mod from_the_document {
         };
         let (vertical, speed) = metres();
         let mine = by_value(document_view(&doc, 0, &vertical, &vertical, &speed, false).unwrap());
-        let qt = by_value(
+        let qgc = by_value(
             serde_json::from_str(include_str!(
-                "../tests/fixtures/missionitems-sectiontest-by-qt.json"
+                "../tests/fixtures/missionitems-sectiontest-by-qgc.json"
             ))
             .unwrap(),
         );
         let rows = |v: &Value| v["items"].as_array().unwrap().clone();
-        assert_eq!(rows(&mine).len(), rows(&qt).len());
-        rows(&mine).iter().zip(rows(&qt)).for_each(|(core, qt)| {
+        assert_eq!(rows(&mine).len(), rows(&qgc).len());
+        rows(&mine).iter().zip(rows(&qgc)).for_each(|(core, qgc)| {
             let launch_height = |key: &str, stated: &Value| {
-                (key == "altitudeText" && qt["index"].as_f64() == Some(0.0))
+                (key == "altitudeText" && qgc["index"].as_f64() == Some(0.0))
                     .then(|| json!(format!("Ground {}", stated.as_str().unwrap_or_default())))
             };
-            let differing: Vec<String> = qt
+            let differing: Vec<String> = qgc
                 .as_object()
                 .unwrap()
                 .iter()
@@ -2295,7 +2295,7 @@ mod from_the_document {
                 })
                 .map(|(k, v)| {
                     format!(
-                        "{k}: core {} qt {v}",
+                        "{k}: core {} qgc {v}",
                         core.get(k.as_str()).unwrap_or(&Value::Null)
                     )
                 })
@@ -2303,7 +2303,7 @@ mod from_the_document {
             assert!(
                 differing.is_empty(),
                 "row {}: {}",
-                qt["index"],
+                qgc["index"],
                 differing.join("; ")
             );
         });
@@ -2315,7 +2315,7 @@ mod from_the_document {
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(top(&mine), top(&qt));
+        assert_eq!(top(&mine), top(&qgc));
     }
 }
 
@@ -2418,7 +2418,7 @@ mod tests {
     }
 
     #[test]
-    fn a_vtol_flies_hover_and_cruise_legs_by_its_transitions_as_qt_times_them() {
+    fn a_vtol_flies_hover_and_cruise_legs_by_its_transitions_as_qgc_times_them() {
         let doc = crate::plandoc::load(include_str!("../tests/fixtures/vtol-transitions.plan"), 2)
             .unwrap();
         let status = flight_status(
@@ -2433,7 +2433,7 @@ mod tests {
         .unwrap();
         assert!(
             (status.total_time - 561.2644666123344).abs() < 1e-6,
-            "Qt timed this plan at 561.26 s, core {}",
+            "QGC timed this plan at 561.26 s, core {}",
             status.total_time
         );
         assert!((status.total_distance - 3546.2558210867846).abs() < 1e-6);
@@ -2670,7 +2670,7 @@ mod tests {
     }
 
     #[test]
-    fn the_index_is_the_position_in_qts_list_and_never_the_sequence_number() {
+    fn the_index_is_the_position_in_qgcs_list_and_never_the_sequence_number() {
         struct Listed(Vec<Value>);
         impl Backend for Listed {
             fn get(&self, path: &str) -> String {
@@ -2710,7 +2710,7 @@ mod tests {
         [served(items_view(&Listed(plan.clone()), &[])), served(items_view(&Plan(plan.clone(), 0), &[]))]
             .iter()
             .for_each(|listed| {
-                assert_eq!(listed.len(), 4, "both the elements branch and the per-index fallback are live and feed the same head, and neither drops anything, so a position in this list is a position in Qt's");
+                assert_eq!(listed.len(), 4, "both the elements branch and the per-index fallback are live and feed the same head, and neither drops anything, so a position in this list is a position in QGC's");
                 listed.iter().enumerate().for_each(|(at, item)| {
                     assert_eq!(item["index"], json!(at as i64), "Mission.swift builds raw paths as plan.missionController.visualItems.<index>.<property> and WRITES through them, so an index that is a position in a filtered list moves a waypoint the operator did not touch");
                 });
@@ -3783,7 +3783,7 @@ mod reported {
         assert_eq!(
             unplaced["coordinate"],
             Value::Null,
-            "zero, zero is a valid coordinate by Qt's rules and is where an unplaced takeoff sits, so a head trusting valid draws it in the Atlantic"
+            "zero, zero is a valid coordinate by QGC's rules and is where an unplaced takeoff sits, so a head trusting valid draws it in the Atlantic"
         );
 
         let placed = listed(json!({
@@ -4068,7 +4068,7 @@ mod reported {
                 crate::altitudemodes::ABSOLUTE,
                 crate::altitudemodes::CALC_ABOVE_TERRAIN
             ],
-            "this module keeps a third copy of QGroundControlQmlGlobal::AltMode as floats for writing into facts, and altitudemodes is the copy pinned against the header"
+            "this module keeps a third copy of QGC's AltMode as floats for writing into facts, and altitudemodes is the copy pinned against the header"
         );
     }
 

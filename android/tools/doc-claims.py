@@ -5,7 +5,7 @@ SECTION = re.compile(r"^#{2,3} (Status|Where the [\w ]+ stands|Known gaps|What i
 HEADING = re.compile(r"^#{2,3} ")
 CLAIM = re.compile(
     r"\b(is not|are not|is still|are still|cannot|can not|no core view|no head|undrawn|unread|"
-    r"not wired|not drawn|never seen|unimplemented|missing|still QML|not yet|only \w+-only|"
+    r"not wired|not drawn|never seen|unimplemented|missing|still QGC|not yet|only \w+-only|"
     r"metres-only|deliberately not|there is no|there are no|has no|have no)\b",
     re.I,
 )

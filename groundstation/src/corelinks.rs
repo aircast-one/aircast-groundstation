@@ -829,14 +829,14 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
     match kind {
         Kind::Tcp { host, port } => (
             "TCPConfiguration",
-            "TcpSettings.qml",
+            "tcp",
             "TCP Link Settings",
             format!("{host}:{port}"),
             json!({ "host": host, "port": port }),
         ),
         Kind::Udp { local_port, hosts } => (
             "UDPConfiguration",
-            "UdpSettings.qml",
+            "udp",
             "UDP Link Settings",
             match hosts.is_empty() {
                 true => format!("UDP port {local_port}"),
@@ -858,7 +858,7 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
             port_display_name,
         } => (
             "SerialConfiguration",
-            "SerialSettings.qml",
+            "serial",
             "Serial Link Settings",
             format!(
                 "{} at {baud} baud",
@@ -872,7 +872,7 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
         ),
         Kind::LogReplay { file } => (
             "LogReplayConfiguration",
-            "LogReplaySettings.qml",
+            "logReplay",
             "Log Replay Link Settings",
             String::new(),
             json!({ "filename": file }),
@@ -882,14 +882,14 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
             device_id,
         } => (
             "AircastCloudConfiguration",
-            "AircastCloudSettings.qml",
+            "aircastCloud",
             "Aircast Cloud Link Settings",
             format!("Aircast cloud \u{b7} {device_id}"),
             json!({ "apiBase": api_base, "deviceId": device_id }),
         ),
         Kind::WebSocket { url } => (
             "WebSocketConfiguration",
-            "WebSocketSettings.qml",
+            "websocket",
             "WebSocket Link Settings",
             url.clone(),
             json!({ "url": url }),
@@ -899,7 +899,7 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
             address,
         } => (
             "BluetoothConfiguration",
-            "BluetoothSettings.qml",
+            "bluetooth",
             "Bluetooth Link Settings",
             String::new(),
             json!({ "deviceName": device_name, "address": address }),
@@ -912,7 +912,7 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
             ..
         } => (
             "MockConfiguration",
-            "MockLinkSettings.qml",
+            "mock",
             "Mock Link Settings",
             String::new(),
             json!({ "firmware": firmware_type, "vehicle": vehicle_type, "sendStatus": send_status_text, "incrementVehicleId": increment_vehicle_id }),
@@ -934,7 +934,7 @@ pub fn element(entry: &Entry, table: &TypeTable, state: &State) -> Value {
         "dynamic": entry.dynamic,
         "autoConnect": entry.config.auto_connect,
         "highLatency": entry.config.high_latency,
-        "settingsURL": url,
+        "linkKind": url,
         "settingsTitle": title,
         "summary": summary,
         "lastError": state.error.as_ref().map(|(reason, _)| reason.as_str()).or(state.down.as_deref()).unwrap_or(""),
@@ -967,7 +967,7 @@ pub fn model() -> Value {
         .iter()
         .map(|entry| element(entry, &table, &state_of(&entry.config.name, &live)))
         .collect();
-    json!({ "kind": "object", "class": "QmlObjectListModel", "objectName": "", "children": [], "facts": [], "dirty": false, "count": elements.len(), "elements": elements })
+    json!({ "kind": "object", "class": "ObjectListModel", "objectName": "", "children": [], "facts": [], "dirty": false, "count": elements.len(), "elements": elements })
 }
 
 pub fn get(path: &str) -> Option<Value> {
@@ -1796,12 +1796,12 @@ mod tests {
         assert_eq!(
             framing("parity", 2),
             Some((8, 0, 1, 2)),
-            "Even is QSerialPort::EvenParity, 2"
+            "Even is even parity, 2"
         );
         assert_eq!(
             framing("parity", 1),
             None,
-            "1 is no QSerialPort parity SerialSettings offers"
+            "1 is no parity SerialSettings offers"
         );
         assert_eq!(framing("stopBits", 2), Some((8, 0, 2, 0)));
         assert_eq!(framing("flowControl", 1), Some((8, 1, 1, 0)));
@@ -1912,7 +1912,7 @@ mod tests {
         assert_eq!(
             scanned_device(scanned.clone(), "98:d3:31:f6:12:34"),
             Some(("HC-05".to_string(), "98:D3:31:F6:12:34".to_string())),
-            "BluetoothConfiguration::setDeviceByAddress compares QBluetoothAddress values, which ignore case"
+            "BluetoothConfiguration::setDeviceByAddress compares addresses, which ignore case"
         );
         assert_eq!(
             scanned_device(scanned, "00:00:00:00:00:01"),
@@ -1964,7 +1964,7 @@ mod tests {
         assert!(cloud_settings_valid("https://api.aircast.one", "drone-1"));
         assert!(
             cloud_settings_valid(" http://10.0.0.2:8080 ", "d"),
-            "AircastCloudSettings.qml accepts http or https with a host"
+            "AircastCloudSettings accepts http or https with a host"
         );
         assert!(
             !cloud_settings_valid("api.aircast.one", "d")
@@ -2174,7 +2174,7 @@ mod tests {
     }
 
     #[test]
-    fn an_element_reads_as_the_qt_configuration_does() {
+    fn an_element_reads_as_the_qgc_configuration_does() {
         let table = TypeTable::new(true, true);
         let tcp = Entry {
             config: LinkConfig {
@@ -2201,13 +2201,13 @@ mod tests {
                 shown["class"].as_str(),
                 shown["linkType"].as_i64(),
                 shown["summary"].as_str(),
-                shown["settingsURL"].as_str()
+                shown["linkKind"].as_str()
             ),
             (
                 Some("TCPConfiguration"),
                 Some(2),
                 Some("145.223.98.65:5760"),
-                Some("TcpSettings.qml")
+                Some("tcp")
             )
         );
         let udp = Entry {

@@ -301,7 +301,7 @@ mod tests {
         );
         assert_eq!(
             shown(&Reading {
-                spelled: "whatever Qt spells".into(),
+                spelled: "whatever the fact spells".into(),
                 unset: true,
                 ..volts
             }),

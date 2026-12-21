@@ -43,7 +43,7 @@
                 "emergency",
                 "power"
             ],
-            "image": "/qmlimages/LowBattery.svg",
+            "image": "/images/LowBattery.svg",
             "controls": [
                 {
                     "param": "COM_LOW_BAT_ACT",
@@ -73,7 +73,7 @@
                 "proximity",
                 "distance"
             ],
-            "image": "/qmlimages/ObjectAvoidance.svg",
+            "image": "/images/ObjectAvoidance.svg",
             "controls": [
                 {
                     "param": "CP_DIST",
@@ -102,7 +102,7 @@
                 "joystick",
                 "signal loss"
             ],
-            "image": "/qmlimages/RCLoss.svg",
+            "image": "/images/RCLoss.svg",
             "controls": [
                 {
                     "param": "NAV_RCL_ACT",
@@ -124,7 +124,7 @@
                 "gcs",
                 "disconnect"
             ],
-            "image": "/qmlimages/DatalinkLoss.svg",
+            "image": "/images/DatalinkLoss.svg",
             "controls": [
                 {
                     "param": "NAV_DLL_ACT",
@@ -148,7 +148,7 @@
                 "altitude",
                 "breach"
             ],
-            "image": "/qmlimages/GeoFence.svg",
+            "image": "/images/GeoFence.svg",
             "controls": [
                 {
                     "param": "GF_ACTION",
@@ -185,7 +185,7 @@
                 "land",
                 "altitude"
             ],
-            "image": "/qmlimages/ReturnToHomeAltitudeCopter.svg",
+            "image": "/images/ReturnToHomeAltitudeCopter.svg",
             "controls": [
                 {
                     "param": "RTL_RETURN_ALT",
@@ -233,7 +233,7 @@
                 "disarm",
                 "touchdown"
             ],
-            "image": "/qmlimages/LandModeCopter.svg",
+            "image": "/images/LandModeCopter.svg",
             "controls": [
                 {
                     "param": "MPC_LAND_SPEED",

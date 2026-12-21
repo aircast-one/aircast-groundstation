@@ -274,7 +274,7 @@ mod tests {
         assert_eq!(
             named,
             ["escStatus", "gps"],
-            "groups are listed in FactGroup::factGroupNames (QMap) order; parameterManager is one of vehicle's children and carries no facts, and the group literally named 'vehicle' is one the macOS head already builds itself under the id \"\" - serving it too would put two Vehicle groups in that picker over the same readings, and every default it has stored is in the other id's form"
+            "groups are listed in FactGroup::factGroupNames key order; parameterManager is one of vehicle's children and carries no facts, and the group literally named 'vehicle' is one the macOS head already builds itself under the id \"\" - serving it too would put two Vehicle groups in that picker over the same readings, and every default it has stored is in the other id's form"
         );
         let served = gps_group["facts"][0]["selection"].as_str().unwrap();
         assert_eq!(

@@ -323,7 +323,6 @@ const HIDDEN: &[&str] = &[
     "forceCpuVideoPath",
     "videoConversionElement",
     "disablePixelAspectRatio",
-    "instrumentQmlFile2",
     "enableAutomaticMissionPopups",
     "px4HiddenFlightModesMultiRotor",
     "px4HiddenFlightModesFixedWing",
@@ -736,7 +735,7 @@ const INVERTED: &[(&str, &str)] = &[
     ),
 ];
 
-const QML_LABELS: &[(&str, &str, &str)] = &[
+const LABELS_BY_NAME: &[(&str, &str, &str)] = &[
     ("rtkSettings", "baseReceiverManufacturers", "Base receiver"),
     ("rtkSettings", "useFixedBasePosition", "Base position"),
     (
@@ -940,12 +939,12 @@ const QML_LABELS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-fn qml_labelled(group: &str, control: Value) -> Value {
+fn relabelled(group: &str, control: Value) -> Value {
     let name = control
         .get("name")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    match QML_LABELS
+    match LABELS_BY_NAME
         .iter()
         .find(|(in_group, labelled, _)| *in_group == group && *labelled == name)
     {
@@ -1489,7 +1488,18 @@ fn link_host(url: &str) -> &str {
         .unwrap_or(url)
 }
 
-const SETTINGS_PAGES_MODEL: &str = include_str!("../assets/AppSettings/SettingsPagesModel.qml");
+#[derive(serde::Deserialize)]
+struct SearchPage {
+    name: String,
+    summary: String,
+    keywords: String,
+}
+
+static SEARCH_PAGES: std::sync::LazyLock<Vec<SearchPage>> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../assets/AppSettings/SettingsPages.json"))
+        .expect("SettingsPages.json holds the search words of each settings page")
+});
+
 const QGC_PAGE_NAMES: &[(&str, &[&str])] = &[
     (VIDEO_SOURCES_PAGE, &["Video"]),
     ("3D Viewer", &["3D View"]),
@@ -1497,15 +1507,6 @@ const QGC_PAGE_NAMES: &[(&str, &[&str])] = &[
     ("About", &["Help"]),
     ("Connections", &["Connections", "Mock Link"]),
 ];
-
-fn qstr<'a>(element: &'a str, field: &str) -> Option<&'a str> {
-    let opening = format!("{field}: qsTr(\"");
-    element
-        .lines()
-        .map(str::trim_start)
-        .find_map(|line| line.strip_prefix(opening.as_str()))
-        .and_then(|rest| rest.strip_suffix("\")"))
-}
 
 const AIRCAST_PAGE_KEYWORDS: &[(&str, &str)] = &[(
     "Connections",
@@ -1517,12 +1518,10 @@ pub fn page_keywords(title: &str) -> String {
         .iter()
         .find(|(ours, _)| *ours == title)
         .map_or_else(|| vec![title], |(_, theirs)| theirs.to_vec());
-    SETTINGS_PAGES_MODEL
-        .split("ListElement {")
-        .skip(1)
-        .filter(|element| qstr(element, "name").is_some_and(|name| names.contains(&name)))
-        .flat_map(|element| [qstr(element, "summary"), qstr(element, "keywords")])
-        .flatten()
+    SEARCH_PAGES
+        .iter()
+        .filter(|page| names.contains(&page.name.as_str()))
+        .flat_map(|page| [page.summary.as_str(), page.keywords.as_str()])
         .chain(
             AIRCAST_PAGE_KEYWORDS
                 .iter()
@@ -1816,7 +1815,7 @@ fn section_json(title: &str, slice: &str, backend: Option<&dyn Backend>) -> Valu
                 .to_string();
             control["keywords"] = json!(fact_keywords(group, &named));
             control["portChoice"] = json!(PORT_CHOICES.contains(&named.as_str()));
-            qml_labelled(group, inverted(control))
+            relabelled(group, inverted(control))
         })
         .collect();
     let borrowed: Vec<Value> = GATED_FROM
@@ -2076,7 +2075,7 @@ mod tests {
     }
 
     #[test]
-    fn map_provider_rows_sit_on_the_maps_page_as_map_settings_qml_heads_them() {
+    fn map_provider_rows_sit_on_the_maps_page_as_map_settings_heads_them() {
         assert!(
             slice_shows(MAP_PROVIDERS, "mapboxToken") && !slice_shows("appSettings", "mapboxToken")
         );
@@ -2126,7 +2125,7 @@ mod tests {
         assert_eq!(titles, ["On-Screen Control", "Zoom speed", ""]);
         assert!(
             HIDDEN_WHEN.contains(&("cameraSlideSpeed", "clickAndDrag", false)),
-            "GimbalIndicator.qml shows the slide speed only for click-and-drag"
+            "GimbalIndicator shows the slide speed only for click-and-drag"
         );
     }
 
@@ -2157,7 +2156,7 @@ mod tests {
         ];
         assert!(
             nmea.iter().all(|n| !user_visible(n, true)),
-            "NmeaGpsSettings.qml hides the whole NMEA section once nmeaSource is not userVisible"
+            "NmeaGpsSettings hides the whole NMEA section once nmeaSource is not userVisible"
         );
         assert!(
             user_visible("autoConnectUDP", true),
@@ -2194,7 +2193,7 @@ mod tests {
     #[test]
     fn rtk_and_stream_rate_rows_read_in_plain_words() {
         let label = |group: &str, name: &str| {
-            qml_labelled(group, json!({ "name": name, "label": name }))["label"]
+            relabelled(group, json!({ "name": name, "label": name }))["label"]
                 .as_str()
                 .map(str::to_string)
         };
@@ -2258,7 +2257,7 @@ mod tests {
             ]
         );
         let label = |group: &str, name: &str| {
-            qml_labelled(group, json!({ "name": name, "label": "fact json" }))["label"]
+            relabelled(group, json!({ "name": name, "label": "fact json" }))["label"]
                 .as_str()
                 .unwrap()
                 .to_string()
@@ -2294,7 +2293,7 @@ mod tests {
         assert_eq!(
             enabled(false),
             [false, false, true],
-            "RemoteIDSettings.qml enables the ID fields on their switch, but never gates the emergency text"
+            "RemoteIDSettings enables the ID fields on their switch, but never gates the emergency text"
         );
         assert_eq!(enabled(true), [true, true, true]);
     }
@@ -2331,7 +2330,7 @@ mod tests {
                 "sendOperatorID",
                 "operatorIDEU"
             ],
-            "RemoteIDSettings.qml order"
+            "RemoteIDSettings order"
         );
     }
 
@@ -2379,7 +2378,7 @@ mod tests {
                     ]
                 ),
             ],
-            "TelemetrySettings.qml heads these groups; without them the forwarding switch reads as a bare Enable"
+            "TelemetrySettings heads these groups; without them the forwarding switch reads as a bare Enable"
         );
     }
 
@@ -2456,7 +2455,7 @@ mod tests {
                 .unwrap_or_default()
                 .iter()
                 .map(|name| {
-                    QML_LABELS
+                    LABELS_BY_NAME
                         .iter()
                         .find(|(g, n, _)| *g == group && n == name)
                         .map(|(_, _, label)| label.to_string())
@@ -2517,7 +2516,7 @@ mod tests {
             fly.sections
                 .iter()
                 .all(|(_, group)| *group != "gimbalControllerSettings"),
-            "FlyViewSettings.qml has no Gimbal Controller group"
+            "FlyViewSettings has no Gimbal Controller group"
         );
         let gimbal = PAGES
             .iter()
@@ -2654,7 +2653,7 @@ mod tests {
                 json!(true),
                 json!(true)
             ),
-            "TelemetrySettings.qml checked: !rawValue, the raw value stays as stored"
+            "TelemetrySettings checked: !rawValue, the raw value stays as stored"
         );
         assert!(
             inverted(json!({ "name": "telemetrySave" }))
@@ -2679,10 +2678,10 @@ mod tests {
                 json!(true),
                 json!(false)
             ),
-            "GeneralSettings.qml checkedValue: false, uncheckedValue: true"
+            "GeneralSettings checkedValue: false, uncheckedValue: true"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "appSettings",
                 json!({ "name": "audioMuted", "label": "Mute Audio Output" })
             )["label"],
@@ -2691,9 +2690,9 @@ mod tests {
     }
 
     #[test]
-    fn gimbal_rows_carry_the_text_gimbal_indicator_qml_gives_them() {
+    fn gimbal_rows_carry_the_text_gimbal_indicator_gives_them() {
         let label = |name: &str| {
-            qml_labelled(
+            relabelled(
                 "gimbalControllerSettings",
                 json!({ "name": name, "label": "fact json" }),
             )["label"]
@@ -2717,8 +2716,8 @@ mod tests {
     }
 
     #[test]
-    fn video_rows_carry_the_text_video_settings_qml_gives_them() {
-        let shown = qml_labelled(
+    fn video_rows_carry_the_text_video_settings_gives_them() {
+        let shown = relabelled(
             "videoSettings",
             json!({ "name": "disableWhenDisarmed", "label": "Disable Video Stream When Disarmed" }),
         );
@@ -2730,32 +2729,32 @@ mod tests {
             )
         );
         assert_eq!(
-            qml_labelled("videoSettings", json!({ "name": "maxVideoSize" }))["label"],
+            relabelled("videoSettings", json!({ "name": "maxVideoSize" }))["label"],
             "Storage Limit"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "flyViewSettings",
                 json!({ "name": "updateHomePosition", "label": "Home follows this device" })
             )["label"],
             "Update return to home position based on device location"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "viewer3DSettings",
                 json!({ "name": "enabled", "label": "Enable the 3D viewer" })
             )["label"],
             "Enabled"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "packetRadioSettings",
                 json!({ "name": "enabled", "label": "Receive over packet radio" })
             )["label"],
             "Receive over packet radio"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "flyViewSettings",
                 json!({ "name": "maxVideoSize", "label": "Kept" })
             )["label"],
@@ -2763,7 +2762,7 @@ mod tests {
             "the override is the video page's"
         );
         assert_eq!(
-            qml_labelled(
+            relabelled(
                 "videoSettings",
                 json!({ "name": "videoFit", "label": "Video Display Fit" })
             )["label"],
@@ -2772,7 +2771,7 @@ mod tests {
     }
 
     #[test]
-    fn telemetry_and_adsb_rows_follow_their_switches_like_the_qml_pages() {
+    fn telemetry_and_adsb_rows_follow_their_switches_like_the_qgc_pages() {
         let controls: Vec<Value> = [
             "forwardMavlinkHostName",
             "telemetrySaveNotArmed",
@@ -3120,7 +3119,7 @@ mod tests {
         );
         assert!(
             !surveying.iter().any(|n| n.starts_with("fixedBasePosition")),
-            "GPSIndicatorPage.qml binds visible on all six, and the selector above them is a Survey-In / Specify position radio pair - so a head drawing four editable base-position boxes under a Survey-In selection is offering the mode the operator did not choose. Shown: {surveying:?}"
+            "GPSIndicatorPage binds visible on all six, and the selector above them is a Survey-In / Specify position radio pair - so a head drawing four editable base-position boxes under a Survey-In selection is offering the mode the operator did not choose. Shown: {surveying:?}"
         );
 
         let specified = shown(Some(true));
@@ -3144,7 +3143,7 @@ mod tests {
     }
 
     #[test]
-    fn remote_id_rows_follow_region_location_and_classification_like_remote_id_settings_qml() {
+    fn remote_id_rows_follow_region_location_and_classification_like_remote_id_settings() {
         struct Rid(i64, i64, i64);
         impl Backend for Rid {
             fn get(&self, path: &str) -> String {
@@ -3371,7 +3370,7 @@ mod tests {
     }
 
     #[test]
-    fn nmea_rows_follow_the_source_like_nmea_gps_settings_qml() {
+    fn nmea_rows_follow_the_source_like_nmea_gps_settings() {
         let names = |source: i64| -> Vec<String> {
             let facts = vec![
                 json!({ "kind": "fact", "name": "nmeaSource", "value": source }),
@@ -3456,7 +3455,7 @@ mod tests {
         let off = enforce(Some(false));
         assert_eq!(
             off["enabled"], false,
-            "FlyViewSettings.qml binds this row's enabled to useChecklist.value and GuidedActionsController ANDs the two, so with the checklist off the switch is live, writes a value, and changes nothing anywhere"
+            "FlyViewSettings binds this row's enabled to useChecklist.value and GuidedActionsController ANDs the two, so with the checklist off the switch is live, writes a value, and changes nothing anywhere"
         );
         assert_eq!(
             off["disabledReason"], CHECKLIST_OFF,

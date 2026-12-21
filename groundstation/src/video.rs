@@ -776,7 +776,7 @@ mod tests {
         assert_eq!(
             full["thermalOpacity"],
             Value::Null,
-            "Qt shows the blend slider only when the mode IS blend, so serving the number in every mode invites a head to draw a live slider that changes nothing - the enforce-checklist shape"
+            "QGC shows the blend slider only when the mode IS blend, so serving the number in every mode invites a head to draw a live slider that changes nothing - the enforce-checklist shape"
         );
 
         assert_eq!(
@@ -881,7 +881,7 @@ mod tests {
                 ("resetSettings".to_string(), "ready".to_string(), true),
                 ("formatStorage".to_string(), "ready".to_string(), true)
             ],
-            "PhotoVideoControl.qml draws both buttons for a camera that reports storage, Reset row above Storage, and both open a confirmation because both are irreversible"
+            "PhotoVideoControl draws both buttons for a camera that reports storage, Reset row above Storage, and both open a confirmation because both are irreversible"
         );
         let rows = camera_view(
             &Fake::new(
@@ -909,7 +909,7 @@ mod tests {
                     json!("Format Camera Storage")
                 ),
             ],
-            "PhotoVideoControl.qml settings dialog labels each row, names the button, and titles the MessageDialog separately"
+            "PhotoVideoControl settings dialog labels each row, names the button, and titles the MessageDialog separately"
         );
 
         let no_storage =
@@ -917,7 +917,7 @@ mod tests {
         assert_eq!(
             no_storage.iter().map(|o| o.1.as_str()).collect::<Vec<_>>(),
             vec!["ready", "hidden"],
-            "PhotoVideoControl.qml:582 gates only Format on _cameraStorageSupported; Reset has no such gate, so hiding both would withhold a control QGC offers"
+            "PhotoVideoControl:582 gates only Format on _cameraStorageSupported; Reset has no such gate, so hiding both would withhold a control QGC offers"
         );
 
         assert_eq!(
@@ -940,7 +940,7 @@ mod tests {
         );
         assert_eq!(
             recording[0]["offer"], "ready",
-            "ResetSettings is gated on nothing in either the QML or the protocol, so a recording camera can still be reset"
+            "ResetSettings is gated on nothing in either the UI or the protocol, so a recording camera can still be reset"
         );
     }
 
@@ -1005,7 +1005,7 @@ mod tests {
         );
         assert_eq!(
             live["tracking"]["rect"], rect,
-            "and a QRectF only reaches a head at all because variantJson gained a case for it"
+            "and a rectangle only reaches a head at all because variantJson gained a case for it"
         );
         assert_eq!(live["tracking"]["shapes"], json!(["rectangle", "point"]));
 
@@ -1135,7 +1135,7 @@ mod tests {
         );
         assert_eq!(
             silent["reportsStorage"], true,
-            "a camera that has not answered has not said it cannot answer, and PhotoVideoControl.qml hides the whole storage row on the value this used to default to"
+            "a camera that has not answered has not said it cannot answer, and PhotoVideoControl hides the whole storage row on the value this used to default to"
         );
         assert_eq!(silent["storageText"], "Not reported");
 

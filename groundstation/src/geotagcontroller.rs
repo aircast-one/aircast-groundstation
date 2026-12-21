@@ -925,7 +925,7 @@ mod tests {
         assert_eq!(
             tied.image_indices,
             vec![1],
-            "QMultiMap hands back the image inserted last among equal offsets"
+            "the lookup hands back the image inserted last among equal offsets"
         );
         let invalid = calibrate(
             &images,
@@ -1001,7 +1001,7 @@ mod tests {
                 .map(|t| (t.timestamp, t.longitude, t.success))
                 .collect::<Vec<_>>(),
             vec![(57, 149.0, true), (62, -210.5, true), (64, 149.0, false)],
-            "fmod keeps the sign, so a longitude below -180 stays out of range as it does in Qt"
+            "fmod keeps the sign, so a longitude below -180 stays out of range as it does in QGC"
         );
         assert!(!found[1].valid() && !found[2].valid());
         assert_eq!(

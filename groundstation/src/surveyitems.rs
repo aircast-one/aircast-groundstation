@@ -227,7 +227,7 @@ mod tests {
                     name.clone(),
                     matched,
                     format!(
-                        "{name}\n  qt:   {}\n  rust: {}",
+                        "{name}\n  qgc:   {}\n  rust: {}",
                         expected.join(" | "),
                         ours.join(" | ")
                     ),
@@ -246,7 +246,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} plans differ from the Qt builder:\n{}",
+            "{} of {} plans differ from the QGC builder:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")
@@ -371,7 +371,7 @@ mod tests {
                     name.clone(),
                     matched,
                     format!(
-                        "{name}\n  qt:   {}\n  rust: {}",
+                        "{name}\n  qgc:   {}\n  rust: {}",
                         expected.join(" | "),
                         ours.join(" | ")
                     ),
@@ -386,7 +386,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} corridor plans differ from the Qt builder:\n{}",
+            "{} of {} corridor plans differ from the QGC builder:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")
@@ -536,7 +536,7 @@ mod tests {
         assert_eq!(
             frame_for(crate::altitudemodes::MIXED),
             FRAME_GLOBAL_RELATIVE_ALT,
-            "a mode that cannot be flown falls back to the relative frame, as the Qt builder does after warning"
+            "a mode that cannot be flown falls back to the relative frame, as the QGC builder does after warning"
         );
     }
 }

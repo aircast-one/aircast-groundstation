@@ -443,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    fn view_paths_refuse_writes_the_way_the_qt_bridge_does() {
+    fn view_paths_refuse_writes_the_way_the_qgc_bridge_does() {
         let core = Core::new(Fake::default());
         assert_eq!(
             parsed(&core.set("view.messages", "{\"value\":1}"))["ok"],
@@ -744,7 +744,7 @@ mod tests {
         assert_eq!(
             *core.backend.watched.borrow(),
             first,
-            "a second client asking for a view the first already watches changes no upstream path, so the backend was never re-asked - and the Qt watcher's re-emit is the only thing that runs the compute. view.adsbTraffic and view.detections spawn their feed inside that compute, so a head that only watches received nothing at all"
+            "a second client asking for a view the first already watches changes no upstream path, so the backend was never re-asked - and the QGC watcher's re-emit is the only thing that runs the compute. view.adsbTraffic and view.detections spawn their feed inside that compute, so a head that only watches received nothing at all"
         );
     }
 

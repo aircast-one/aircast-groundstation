@@ -13,7 +13,7 @@
 #   probe.sh ui shot <file>      screenshot; ui text prints the screen's text; ui tap <label>
 #
 # The deep link MUST name the activity: two installed apps claim aircast-qgc://
-# (this head and the QML QGCActivity), so an untargeted intent opens a chooser
+# (this head and the old desktop-derived QGCActivity), so an untargeted intent opens a chooser
 # and the link never arrives. The activity is spelled in full because the app id
 # and the Kotlin package differ - "$APP/.MainActivity" resolves the dot against
 # the app id, finds nothing, and fails without a word.
@@ -54,7 +54,7 @@ on)
 get)
     [ -n "${2:-}" ] || { echo "usage: probe.sh get <path>" >&2; exit 2; }
     curl -s --max-time 3 -H "$HEADER" "http://127.0.0.1:$PORT/status" > /dev/null || "$0" on > /dev/null
-    # curl --data-urlencode writes a space as "+", which QUrl::FullyDecoded leaves as a literal
+    # curl --data-urlencode writes a space as "+", which the decoder leaves as a literal
     # plus: a path under "Aircast QGC Daily" came back as "Aircast+QGC+Daily" and read as
     # unreadable. percent-encode it ourselves so a space arrives as %20.
     curl -s --max-time 8 -H "$HEADER" \

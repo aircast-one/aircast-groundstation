@@ -59,7 +59,7 @@ describe('ParameterSubtitleTest', () => {
     expect(parameterSubtitle('', '')).toBe('');
   });
 
-  it('parameters fall into categories and groups the way the Qt editor builds its tree', () => {
+  it('parameters fall into categories and groups the way the QGC editor builds its tree', () => {
     const placement = new Map([
       ['A_ONE', ['Advanced', 'Misc'] as const],
       ['A_TWO', ['Advanced', 'Attitude'] as const],

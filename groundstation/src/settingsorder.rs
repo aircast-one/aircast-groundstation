@@ -191,7 +191,6 @@ pub const ORDER: &[(&str, &[&str])] = &[
             "showPhotoVideoControl",
             "showObstacleDistanceOverlay",
             "updateHomePosition",
-            "instrumentQmlFile2",
             "requestControlAllowTakeover",
             "requestControlTimeout",
             "gimbalTiltChannel",

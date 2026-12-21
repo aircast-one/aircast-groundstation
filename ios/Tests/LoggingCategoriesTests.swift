@@ -21,7 +21,7 @@ final class LoggingCategoriesTests: XCTestCase {
     func testSearchingMatchesAnywhereInTheFullNameIgnoringCase() throws {
         let read = try XCTUnwrap(logCategories(served))
         XCTAssertEqual(filteredCategories(read.categories, "HUB").map(\.name), ["groundstation::hub"])
-        XCTAssertEqual(filteredCategories(read.categories, "  ").map(\.name), [], "QSortFilterProxyModel::setFilterFixedString matches the text as typed")
+        XCTAssertEqual(filteredCategories(read.categories, "  ").map(\.name), [], "the filter matches the text as typed")
     }
 
     func testTheTreeStartsCollapsedListsChildrenUnderTheirParentAndOpensOneLevelPerExpandedParentLikeTreeView() throws {

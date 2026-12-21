@@ -572,7 +572,7 @@ mod tests {
         assert_eq!(
             disarmed["canSelectAll"],
             json!(false),
-            "MultiVehicleList.qml enables Select All on a count mismatch, so a fully selected fleet has nothing left to select"
+            "MultiVehicleList enables Select All on a count mismatch, so a fully selected fleet has nothing left to select"
         );
         assert_eq!(offer_of(&disarmed, "mvArm").0, "ready");
         assert_eq!(

@@ -230,7 +230,7 @@ mod tests {
         assert_eq!(
             view["ringMetres"].as_array().unwrap()[1],
             json!(3.2),
-            "the values are kept rather than blanked: QGC keeps showing the last ring, and destroying them here would make the core disagree with the Qt build about what was last seen"
+            "the values are kept rather than blanked: QGC keeps showing the last ring, and destroying them here would make the core disagree with the QGC build about what was last seen"
         );
 
         let fresh = obstacle_view(&Ring(ring(vec![NO_READING, 500])), &[]);

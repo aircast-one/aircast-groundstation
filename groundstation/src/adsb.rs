@@ -1399,7 +1399,7 @@ mod tests {
         assert_eq!(
             lines.len(),
             2,
-            "QTcpSocket::readLine waits for the newline, so the unterminated tail is never parsed; got {lines:?}"
+            "the line reader waits for the newline, so the unterminated tail is never parsed; got {lines:?}"
         );
         assert_eq!(
             parse_sbs1(&lines[1])
@@ -2051,7 +2051,7 @@ mod tests {
     }
 
     #[test]
-    fn every_server_error_is_reported_and_spelled_like_qtcpsocket() {
+    fn every_server_error_is_reported_and_spelled_like_qgc() {
         let mut traffic = Traffic::default();
         traffic.retarget(
             true,

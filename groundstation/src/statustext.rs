@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn the_formatted_line_matches_the_qt_format() {
+    fn the_formatted_line_matches_the_qgc_format() {
         let mut handler = Handler::default();
         let message = handler.record(1, 4, "PreArm: Compass\nnot healthy".into());
         assert_eq!(

@@ -1996,7 +1996,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn plain_sliders_and_first_entry_all_bitmasks_carry_their_qml_properties() {
+    fn plain_sliders_and_first_entry_all_bitmasks_carry_their_qgc_properties() {
         let slider = labelled(
             json!({}),
             &json!({ "control": "slider", "sliderMin": 0, "sliderMax": 10 }),
@@ -2172,7 +2172,7 @@ mod tests {
     #[test]
     fn sections_name_their_icon_by_file() {
         assert_eq!(
-            section_image(&json!({ "image": "/qmlimages/Battery.svg" })),
+            section_image(&json!({ "image": "/images/Battery.svg" })),
             "Battery.svg"
         );
         assert_eq!(section_image(&json!({})), Value::Null);
@@ -2641,7 +2641,7 @@ mod tests {
     }
 
     #[test]
-    fn a_section_of_only_labels_is_still_shown_like_the_generated_qml() {
+    fn a_section_of_only_labels_is_still_shown_like_the_generated_qgc() {
         let fake = Fake::new(&[
             ("FS_GCS_ENABLE", 1.0),
             ("FS_GCS_TIMEOUT", 5.0),
@@ -2794,7 +2794,7 @@ mod tests {
     }
 
     #[test]
-    fn setup_page_lookups_follow_each_qml_page_and_its_controller() {
+    fn setup_page_lookups_follow_each_qgc_page_and_its_controller() {
         let copter = json!({ "multiRotor": true });
         let modes = looked_up(
             json!({ "vtol": true, "fixedWing": true }),
@@ -2995,7 +2995,7 @@ mod tests {
     }
 
     #[test]
-    fn sections_carry_the_generated_qml_search_terms() {
+    fn sections_carry_the_generated_qgc_search_terms() {
         let fake = Fake::new(&[
             ("FS_GCS_ENABLE", 1.0),
             ("FS_GCS_TIMEOUT", 5.0),

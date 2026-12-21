@@ -1542,7 +1542,7 @@ mod tests {
     }
 
     #[test]
-    fn a_claimed_path_keeps_the_shape_its_qt_answer_had() {
+    fn a_claimed_path_keeps_the_shape_its_qgc_answer_had() {
         struct Nothing;
         impl Backend for Nothing {
             fn get(&self, p: &str) -> String {
@@ -1587,7 +1587,7 @@ mod tests {
             .collect();
         assert!(
             shapeless.is_empty(),
-            "these shadow a Qt path and dropped its result key, so a head reading one the Qt way sees a failure or an empty list: {shapeless:?}"
+            "these shadow a host path and dropped its result key, so a head reading one the QGC way sees a failure or an empty list: {shapeless:?}"
         );
 
         let camera_shapeless: Vec<&&str> = OWNED
@@ -1596,7 +1596,7 @@ mod tests {
             .collect();
         assert!(
             camera_shapeless.is_empty(),
-            "an invented name is exempt from the result rule only because no Qt path answers to it; a full camera path in this list is spelled like one a head reads the Qt way, so it owes the result key: {camera_shapeless:?}"
+            "an invented name is exempt from the result rule only because no host path answers to it; a full camera path in this list is spelled like one a head reads the QGC way, so it owes the result key: {camera_shapeless:?}"
         );
     }
 
@@ -1848,7 +1848,7 @@ mod tests {
         assert_eq!(answer["ok"], false);
         assert!(
             answer["reason"].as_str().unwrap().contains("still taking"),
-            "takePhoto returns false here with only a qCWarning, so the whole point of owning the action is that the head gets a sentence instead of nothing: {answer}"
+            "takePhoto returns false here with only a log warning, so the whole point of owning the action is that the head gets a sentence instead of nothing: {answer}"
         );
         assert!(
             busy.fired.borrow().is_empty(),
@@ -1982,7 +1982,7 @@ mod tests {
         let answer = run(&mid_interval, STOP_PHOTO, "[]");
         assert_eq!(
             answer["ok"], true,
-            "stopTakePhoto is the only way to end an unlimited timelapse and nothing in QGC's QML calls it"
+            "stopTakePhoto is the only way to end an unlimited timelapse and nothing in QGC's UI calls it"
         );
         assert_eq!(
             *mid_interval.fired.borrow(),
@@ -2121,7 +2121,7 @@ mod tests {
         assert_eq!(answer["ok"], true);
         assert_eq!(
             answer["result"], true,
-            "zoomLevel shadows a real Qt path, so its success answer owes the result key a Qt write would have carried"
+            "zoomLevel shadows a real host path, so its success answer owes the result key a QGC write would have carried"
         );
         assert_eq!(answer["clamped"], false);
         assert_eq!(
@@ -3012,7 +3012,7 @@ pub(super) mod orbiting {
     fn the_core_answers_whether_the_picture_in_picture_is_shown_on_every_host() {
         assert!(
             owns(crate::videohost::SET_PIP_SHOWN),
-            "a Qt host never hears it, so the head's call is not a Qt path left to port"
+            "a host never hears it, so the head's call is not a host path left to port"
         );
     }
 }

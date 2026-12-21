@@ -25,7 +25,7 @@
                 "capacity",
                 "amps"
             ],
-            "image": "/qmlimages/Battery.svg",
+            "image": "/images/Battery.svg",
             "repeat": {
                 "paramPrefix": "BATT",
                 "probePostfix": "MONITOR",

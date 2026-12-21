@@ -262,7 +262,7 @@ mod tests {
                 chosen.map_cache.is_some_and(|p| p.ends_with(
                     "Library/Caches/Aircast/Aircast QGC Daily/QGCMapCache/qgcMapCache.db"
                 )),
-                "QStandardPaths::CacheLocation is the organisation name, then the application"
+                "the cache folder is the organisation name, then the application"
             );
         }
     }

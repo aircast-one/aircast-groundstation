@@ -491,7 +491,7 @@ mod tests {
         let view = slots_view(&without, &[]);
         assert_eq!(
             view["channel"], 5,
-            "the Qt controller defaults to the fifth channel when the parameter is absent, and a head must not guess differently"
+            "the QGC controller defaults to the fifth channel when the parameter is absent, and a head must not guess differently"
         );
         assert_eq!(view["liveSlot"], 1);
     }

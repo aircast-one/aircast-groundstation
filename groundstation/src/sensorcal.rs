@@ -1014,7 +1014,7 @@ pub fn px4_setup_needs(
     })
 }
 
-pub fn qt_shape(snapshot: &Value, needs: &Value) -> Value {
+pub fn controller_shape(snapshot: &Value, needs: &Value) -> Value {
     let px4 = needs["px4"] == true;
     let running = snapshot["running"].as_str();
     let kind = running.or(snapshot["last"].as_str());
@@ -1306,14 +1306,14 @@ mod tests {
     }
 
     #[test]
-    fn a_px4_compass_run_shows_its_sides_through_the_qt_shape() {
+    fn a_px4_compass_run_shows_its_sides_through_the_qgc_shape() {
         let snapshot = json!({ "running": "compass", "showOrientations": true, "sides": [{ "key": "Down", "stage": "inProgress", "visible": true, "rotate": true }] });
-        let shape = qt_shape(&snapshot, &json!({ "px4": true, "magEnabled": true }));
+        let shape = controller_shape(&snapshot, &json!({ "px4": true, "magEnabled": true }));
         assert_eq!(shape["class"], "SensorsComponentController");
         assert_eq!(shape["showOrientationCalArea"], true);
         assert_eq!(shape["orientationCalDownSideRotate"], true);
         assert_eq!(shape["magEnabled"], true);
-        let apm = qt_shape(&snapshot, &json!({ "px4": false }));
+        let apm = controller_shape(&snapshot, &json!({ "px4": false }));
         assert_eq!(
             apm["showOrientationCalArea"], false,
             "ArduPilot compass calibration reports progress bars, not sides"
@@ -1545,7 +1545,7 @@ mod tests {
             (cal.running, cal.outcome, cal.progress),
             (None, Some(Outcome::Success), 1.0)
         );
-        let shape = qt_shape(&cal.snapshot(), &json!({ "px4": false }));
+        let shape = controller_shape(&cal.snapshot(), &json!({ "px4": false }));
         assert_eq!(
             (
                 shape["orientationHelpText"].clone(),
@@ -1892,7 +1892,7 @@ mod tests {
         assert!(cal.sides.iter().all(|s| s.stage == Stage::Done));
         assert!(
             cal.snapshot()["showOrientations"].as_bool().unwrap(),
-            "the finished grid stays on screen, as the Qt view leaves it"
+            "the finished grid stays on screen, as the QGC view leaves it"
         );
         assert!(cal.next().is_err());
         assert!(
@@ -1943,7 +1943,7 @@ mod tests {
                 "inProgress",
                 "waiting"
             ],
-            "each prompt closes the side before it in ArduPilot's order, which is what the Qt view does"
+            "each prompt closes the side before it in ArduPilot's order, which is what the QGC view does"
         );
         cal.on_accel_position(1, 0);
         assert_eq!(
@@ -2033,7 +2033,7 @@ mod tests {
         cal.on_ack(CMD_PREFLIGHT_CALIBRATION, RESULT_ACCEPTED, 0);
         assert_eq!(cal.outcome, Some(Outcome::Success));
         assert_eq!(cal.snapshot()["completed"], 9);
-        let shape = qt_shape(&cal.snapshot(), &json!({ "px4": false }));
+        let shape = controller_shape(&cal.snapshot(), &json!({ "px4": false }));
         assert_eq!(
             (
                 shape["calProgress"].clone(),

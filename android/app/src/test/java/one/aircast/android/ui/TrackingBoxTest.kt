@@ -41,7 +41,7 @@ class TrackingBoxTest {
     @Test
     fun `a rectangle with no area is not a box`() {
         assertNull(
-            "the bridge answers a QRectF for an invalid rect as null, but a zero-sized one " +
+            "the bridge answers a rectangle for an invalid rect as null, but a zero-sized one " +
                 "would draw as a point-sized frame the operator cannot see and cannot dismiss",
             trackingReading(camera(rect = """{"x":0.5,"y":0.5,"width":0.0,"height":0.0}"""))!!.box,
         )
@@ -73,7 +73,7 @@ class TrackingBoxTest {
         val sent = trackingRectObject(TRACKING_CENTRE)
 
         assertEquals(
-            "QGCBridgeCore builds a QRectF from exactly these four keys and refuses when one " +
+            "the bridge builds a rectangle from exactly these four keys and refuses when one " +
                 "is missing - the key set is the contract, and JSONObject does not keep the " +
                 "order they were put in, so a test on its toString pins nothing useful",
             setOf("x", "y", "width", "height"),
@@ -86,9 +86,9 @@ class TrackingBoxTest {
     }
 
     @Test
-    fun `a drag aims only once tracking has been armed, as the Qt view does`() {
+    fun `a drag aims only once tracking has been armed, as the QGC view does`() {
         assertFalse(
-            "FlyViewVideo.qml:157 creates an ROI only when trackingEnabled; a drag before that arms nothing",
+            "FlyViewVideo:157 creates an ROI only when trackingEnabled; a drag before that arms nothing",
             trackingCanAim(trackingReading(camera(active = false))),
         )
         assertTrue(trackingCanAim(trackingReading(camera(active = true))))

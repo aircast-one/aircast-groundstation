@@ -67,7 +67,7 @@ class RemoteSupportScreenTest {
         assertEquals(
             "links.rs trims the typed value before judging it, so '  host:14550' is answered " +
                 "valid - but LinkManager passes the stored value to addHost untrimmed, and " +
-                "QHostInfo::fromName cannot resolve a name with a leading space, so addHost " +
+                "the name lookup cannot resolve a name with a leading space, so addHost " +
                 "returns at UDPLink.cc:166 without adding a client. Valid, and forwards nowhere",
             "Remove the space before or after the address.",
             supportHostCannotBeAsked("  leading:14550"),

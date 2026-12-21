@@ -765,7 +765,7 @@ mod tests {
                 drop["title"].as_str()
             ),
             (Some(true), Some(""), Some("Drop payload")),
-            "a drop is a DO_GRIPPER item the core plan inserts itself; the Qt plan has no invokable for it"
+            "a drop is a DO_GRIPPER item the core plan inserts itself; the QGC plan has no invokable for it"
         );
         let corridor = kinds_view(&Nothing, &["Corridor Scan".to_string()]);
         assert_eq!(corridor["id"], "corridor");

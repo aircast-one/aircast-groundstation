@@ -1416,7 +1416,7 @@ mod tests {
         assert_eq!(
             *reads.0.borrow(),
             2,
-            "an emergency stop waits on two reads of Qt's thread, not the whole guided state with its parameter lookups"
+            "an emergency stop waits on two reads of the host's thread, not the whole guided state with its parameter lookups"
         );
     }
 
@@ -1707,7 +1707,7 @@ mod tests {
         assert_eq!(
             guided_view(&Landed(5), &[])["resumeFromSequence"],
             5,
-            "the head invoking resumeMission needs the number, and reading it off a raw Qt path is a head re-deriving what the core already holds"
+            "the head invoking resumeMission needs the number, and reading it off a raw host path is a head re-deriving what the core already holds"
         );
         assert_eq!(
             guided_view(&Landed(0), &[])["resumeFromSequence"],
@@ -2722,7 +2722,7 @@ mod core_route {
     }
 
     #[test]
-    fn a_vehicle_the_core_carries_is_commanded_by_the_core_and_qt_is_never_asked() {
+    fn a_vehicle_the_core_carries_is_commanded_by_the_core_and_qgc_is_never_asked() {
         let hub = Hubbed::new(Some(Ok(())));
         let answered = dispatch(
             &hub,
@@ -2739,12 +2739,12 @@ mod core_route {
         assert_eq!(
             hub.asked.borrow()[0],
             json!({ "action": "rtl", "smart": true, "vehicle": 7 }),
-            "the hub is told which vehicle Qt has active, so it never commands a different one it happens to carry"
+            "the hub is told which vehicle QGC has active, so it never commands a different one it happens to carry"
         );
     }
 
     #[test]
-    fn the_hubs_refusal_is_the_answer_rather_than_a_fallback_to_qt() {
+    fn the_hubs_refusal_is_the_answer_rather_than_a_fallback_to_qgc() {
         let hub = Hubbed::new(Some(Err("A guided action is still running.".to_string())));
         let answered = dispatch(
             &hub,
@@ -2757,12 +2757,12 @@ mod core_route {
         assert_eq!(answered["reason"], "A guided action is still running.");
         assert!(
             hub.invoked.borrow().is_empty(),
-            "a refused core command retried through Qt would be sent anyway"
+            "a refused core command retried through the backend would be sent anyway"
         );
     }
 
     #[test]
-    fn a_vehicle_on_a_qt_link_is_still_commanded_through_qt() {
+    fn a_vehicle_on_a_qgc_link_is_still_commanded_through_qgc() {
         let hub = Hubbed::new(None);
         assert_eq!(
             dispatch(

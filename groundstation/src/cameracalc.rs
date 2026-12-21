@@ -106,7 +106,7 @@ mod tests {
                     && spelled(ours.adjusted_frontal)
                         == case["adjustedFootprintFrontal"].as_str().unwrap();
                 let report = format!(
-                    "{name}\n  qt:   {} {} {}\n  rust: {} {} {}",
+                    "{name}\n  qgc:   {} {} {}\n  rust: {} {} {}",
                     case["imageDensity"].as_str().unwrap(),
                     case["adjustedFootprintSide"].as_str().unwrap(),
                     case["adjustedFootprintFrontal"].as_str().unwrap(),
@@ -125,7 +125,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} cameras differ from the Qt calculation:\n{}",
+            "{} of {} cameras differ from the QGC calculation:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")

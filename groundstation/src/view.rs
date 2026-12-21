@@ -2102,7 +2102,7 @@ mod deps_cover_reads {
 
         assert!(
             offenders.is_empty(),
-            "a guard held across a backend call is a deadlock, not a slow path: off the Qt thread every backend call blocks until Qt services it, and Qt reaches these same views through Watcher::_notified, so the two wait on each other and every bridge read, write and invoke is dead for the life of the process. gcsposition and adsb both shipped this and no unit test could see it, because the test backend answers without blocking. {offenders:?}"
+            "a guard held across a backend call is a deadlock, not a slow path: every backend call can block until the host services it, and the host reaches these same views through Watcher::_notified, so the two wait on each other and every bridge read, write and invoke is dead for the life of the process. gcsposition and adsb both shipped this and no unit test could see it, because the test backend answers without blocking. {offenders:?}"
         );
     }
 
@@ -2169,7 +2169,7 @@ mod deps_cover_reads {
 
         assert!(
             unwatched.is_empty(),
-            "a path built with format! is invisible to the literal sweeps - that is how vehicle.vehicleLinkManager.communicationLostEnabled was read and unwatched in two views, seen as a literal in one and not as a constructed read in the other. A prefix match is weaker than a full path match and strictly stronger than not looking. vehicle. and settings. match nearly every dep there is, so a prefix that short is reported as unverifiable rather than passed silently, and a prefix containing ( is a call expression rather than a path. An @signal dep on an ancestor counts because Watcher::_notified in src/Bridge/QGCBridgeCore.cc emits every path bound to the sending object, not only the one whose signal fired - narrowing that fan-out for performance leaves this green on views that have stopped waking: {}",
+            "a path built with format! is invisible to the literal sweeps - that is how vehicle.vehicleLinkManager.communicationLostEnabled was read and unwatched in two views, seen as a literal in one and not as a constructed read in the other. A prefix match is weaker than a full path match and strictly stronger than not looking. vehicle. and settings. match nearly every dep there is, so a prefix that short is reported as unverifiable rather than passed silently, and a prefix containing ( is a call expression rather than a path. An @signal dep on an ancestor counts because Watcher::_notified in src/Bridge/the bridge.cc emits every path bound to the sending object, not only the one whose signal fired - narrowing that fan-out for performance leaves this green on views that have stopped waking: {}",
             unwatched.join("; ")
         );
     }

@@ -259,7 +259,7 @@ fn last_request_text(item: Option<&Item>, result: u8) -> Option<String> {
         2 => Some(format!("Frame: {}", item.frame)),
         6..=12 => Some(format!(
             "Value: {}",
-            crate::control::qt_shortest(item.params[usize::from(result - 6)])
+            crate::control::shortest(item.params[usize::from(result - 6)])
         )),
         _ => None,
     };
@@ -718,13 +718,13 @@ mod tests {
         assert_eq!(transfer.items.len(), 2);
         assert_eq!(
             transfer.items[1].frame, FRAME_GLOBAL_RELATIVE_ALT,
-            "int frames come back as their float twins, as the Qt manager stores them"
+            "int frames come back as their float twins, as the QGC manager stores them"
         );
         assert!(!transfer.in_progress());
     }
 
     #[test]
-    fn retries_follow_the_qt_manager_and_give_up_after_five() {
+    fn retries_follow_the_qgc_manager_and_give_up_after_five() {
         let mut transfer = Transfer::new(false, PLAN_MISSION);
         transfer.load();
         let retried: Vec<Vec<Out>> = (0..6).map(|_| transfer.on_timeout()).collect();

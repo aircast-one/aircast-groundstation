@@ -100,7 +100,7 @@ final class LogTimeTextTests: XCTestCase {
         XCTAssertEqual(logTimeText("not a time", "known", fixed), "Date unknown")
     }
 
-    func testAQtLocalTimeWithNoZoneDesignatorIsWhatTheBridgeActuallySends() {
+    func testAQgcLocalTimeWithNoZoneDesignatorIsWhatTheBridgeActuallySends() {
         let seen = logTimeText("2026-09-08T01:20:00", "known") { String($0.timeIntervalSince1970) }
         XCTAssertEqual(seen, String(localDate(2026, 9, 8, 1, 20, 0).timeIntervalSince1970))
     }

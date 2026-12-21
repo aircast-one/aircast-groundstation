@@ -17,7 +17,7 @@ class EspBridgeScreenTest {
         assertNull(bridge.modeIndex)
         assertEquals(LinkCounts("1,234,567", "0", ""), bridge.vehicle)
         assertEquals("14550", bridge.hostPort)
-        assertFalse("ESP8266Component.qml enables the STA fields only in station mode", stationFieldsEnabled(bridge))
+        assertFalse("ESP8266Component enables the STA fields only in station mode", stationFieldsEnabled(bridge))
         assertTrue(stationFieldsEnabled(bridge.copy(modeIndex = 1)))
     }
 

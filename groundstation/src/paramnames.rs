@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(
             (&listed["ok"], &listed["result"]),
             (&json!(true), &json!(["BAT1_N_CELLS", "RTL_RETURN_ALT"])),
-            "the head reads result, so the claim keeps Qt's key"
+            "the head reads result, so the claim keeps QGC's key"
         );
         assert_eq!(names(&loaded, PATH, "[-1]")["ok"], true);
         assert_eq!(names(&loaded, PATH, "[0]")["refusal"], "badComponent");

@@ -316,7 +316,7 @@ mod tests {
     ]}"#;
 
     #[test]
-    fn the_manifest_keeps_what_qts_filter_keeps() {
+    fn the_manifest_keeps_what_qgcs_filter_keeps() {
         let entries = parse_manifest(MANIFEST).unwrap();
         assert_eq!(
             entries.iter().map(|e| e.url.as_str()).collect::<Vec<_>>(),

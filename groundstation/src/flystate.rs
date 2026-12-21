@@ -1132,7 +1132,7 @@ mod tests {
         assert_eq!(
             radio(0),
             Value::Null,
-            "every SiK field is zero until the first RADIO_STATUS arrives, and TelemetryRSSIIndicator.qml:30 hides the whole indicator on that - serving the numbers anyway lets a head draw a healthy -0 dBm link for a radio that has never spoken"
+            "every SiK field is zero until the first RADIO_STATUS arrives, and TelemetryRSSIIndicator:30 hides the whole indicator on that - serving the numbers anyway lets a head draw a healthy -0 dBm link for a radio that has never spoken"
         );
 
         let reporting = radio(-91);

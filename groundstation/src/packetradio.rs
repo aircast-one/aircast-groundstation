@@ -870,16 +870,16 @@ mod tests {
 
     impl crate::router::Backend for Nothing {
         fn get(&self, _path: &str) -> String {
-            panic!("the packet radio view must not read Qt")
+            panic!("the packet radio view must not read the backend")
         }
         fn get_fields(&self, _path: &str, _fields: &str) -> String {
-            panic!("the packet radio view must not read Qt")
+            panic!("the packet radio view must not read the backend")
         }
         fn set(&self, _path: &str, _value: &str) -> String {
-            panic!("the packet radio view must not write Qt")
+            panic!("the packet radio view must not write the backend")
         }
         fn invoke(&self, _path: &str, _args: &str) -> String {
-            panic!("the packet radio view must not invoke Qt")
+            panic!("the packet radio view must not invoke the backend")
         }
         fn watch(&self, _paths: &[String]) {}
     }

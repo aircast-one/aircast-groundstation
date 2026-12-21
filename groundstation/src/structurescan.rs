@@ -265,7 +265,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_flown_band_is_half_a_layer_inside_the_structure_as_qt_bounds_it() {
+    fn the_flown_band_is_half_a_layer_inside_the_structure_as_qgc_bounds_it() {
         let plan = Plan {
             adjusted_frontal: 25.0,
             structure_height: 100.0,
@@ -334,11 +334,11 @@ mod tests {
                 )
             })
             .filter(|(_, ours, theirs)| ours != theirs)
-            .map(|(name, ours, theirs)| format!("{name}\n  qt:   {theirs}\n  rust: {ours}"))
+            .map(|(name, ours, theirs)| format!("{name}\n  qgc:   {theirs}\n  rust: {ours}"))
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} flight paths differ from the Qt item:\n{}",
+            "{} of {} flight paths differ from the QGC item:\n{}",
             wrong.len(),
             cases.len(),
             wrong.join("\n")
@@ -557,7 +557,7 @@ mod tests {
         assert_eq!(
             built[3 + ring].params[2],
             Some(0.0),
-            "the closing command carries no immediate flag, which is what the Qt builder writes"
+            "the closing command carries no immediate flag, which is what the QGC builder writes"
         );
         assert_eq!(built[2 + ring].command, CMD_NAV_WAYPOINT);
     }
@@ -635,7 +635,7 @@ mod tests {
     #[test]
     fn rotating_the_entry_vertex_walks_the_flight_ring_and_wraps() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let scan = fixture["structure"].clone();
@@ -720,7 +720,7 @@ mod tests {
     fn a_flight_path_with_no_corners_builds_nothing() {
         assert!(
             items(&[], &plan()).is_empty(),
-            "the Qt item would emit an entrance and a ring around a corner that does not exist"
+            "the QGC item would emit an entrance and a ring around a corner that does not exist"
         );
     }
 }
@@ -806,7 +806,7 @@ mod upload {
                     name.clone(),
                     matched,
                     format!(
-                        "{name}\n  qt:   {}\n  rust: {}",
+                        "{name}\n  qgc:   {}\n  rust: {}",
                         scan.join("\n        "),
                         ours.join("\n        ")
                     ),

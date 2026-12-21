@@ -551,7 +551,7 @@ mod tests {
                 r#"{"value":null}"#
             )["ok"],
             true,
-            "a null removes the point, as the editor sets an invalid QGeoCoordinate"
+            "a null removes the point, as the editor sets an invalid coordinate"
         );
         assert_eq!(*controller.breach.borrow(), Value::Null);
 
@@ -698,7 +698,7 @@ mod tests {
         assert_eq!(
             member_write(&square, inclusion, r#"{"value":"no"}"#)["refusal"],
             "malformed",
-            "QVariant::toBool would have stored the string as true"
+            "a loose cast would have stored the string as true"
         );
         assert_eq!(
             member_write(

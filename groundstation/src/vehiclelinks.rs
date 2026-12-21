@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(links[0]["commLost"], false);
         assert_eq!(
             links[1]["commLost"], true,
-            "linkStatuses is a parallel QStringList of tr(\"Comm Lost\") or an empty string, so it has to be zipped to linkNames by index and turned into a boolean here - keying on the words breaks in any other locale, and it is the seventh time today"
+            "linkStatuses is a parallel list of tr(\"Comm Lost\") or an empty string, so it has to be zipped to linkNames by index and turned into a boolean here - keying on the words breaks in any other locale, and it is the seventh time today"
         );
 
         let unwatched = vehicle_links_view(

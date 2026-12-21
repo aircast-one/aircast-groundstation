@@ -128,11 +128,6 @@ fn adjust_vertex(backend: &dyn Backend, path: &str, args: &str) -> Value {
     )
 }
 
-// Tapping a segment's midpoint on the map splits it through the invokable view.polygon names:
-// splitPolygonSegment on a QGCMapPolygon, splitSegment on a QGCMapPolyline. Neither bounds-checks
-// the index before indexing its path - QGCMapPolygon reads _polygonPath[vertexIndex] for any index,
-// and QGCMapPolyline stops only an index past the end - so a segment index gone stale because the
-// shape changed under the tap is an out-of-range QList read in the app process, not a refusal.
 const SPLITS: [(&str, bool); 2] = [(".splitPolygonSegment", true), (".splitSegment", false)];
 const SPLIT_ROOTS: [&str; 2] = [
     "plan.geoFenceController.polygons.",
@@ -300,7 +295,7 @@ mod tests {
         assert_eq!(
             survey.calls.borrow().as_slice(),
             &[r#"[2,{"latitude":47.4,"longitude":8.5}]"#.to_string()],
-            "only the valid move reached Qt, stripped to what adjustVertex takes"
+            "only the valid move reached the backend, stripped to what adjustVertex takes"
         );
         let busy = Survey {
             syncing: true,
@@ -352,7 +347,7 @@ mod tests {
         assert_eq!(
             survey.calls.borrow().as_slice(),
             &[r#"[{"latitude":47.4,"longitude":8.5}]"#.to_string()],
-            "only the valid vertex reached Qt, stripped to a coordinate"
+            "only the valid vertex reached the backend, stripped to a coordinate"
         );
         let busy = Survey {
             syncing: true,

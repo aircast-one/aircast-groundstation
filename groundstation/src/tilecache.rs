@@ -752,7 +752,7 @@ mod tests {
     }
 
     #[test]
-    fn every_provider_qt_knows_has_a_hash_the_cache_can_key_on() {
+    fn every_provider_qgc_knows_has_a_hash_the_cache_can_key_on() {
         let recorded = fixture("tile-providers.json");
         let providers = recorded["providers"].as_object().unwrap();
         let missing: Vec<&String> = providers
@@ -761,30 +761,30 @@ mod tests {
             .collect();
         assert!(
             missing.is_empty(),
-            "Qt serves map providers the core cannot key, so their tiles would be re-downloaded: {missing:?}"
+            "QGC serves map providers the core cannot key, so their tiles would be re-downloaded: {missing:?}"
         );
         let wrong: Vec<String> = providers
             .iter()
             .filter(|(name, hash)| provider_hash(name) != hash.as_i64().map(|value| value as i32))
-            .map(|(name, hash)| format!("{name} qt {hash} rust {:?}", provider_hash(name)))
+            .map(|(name, hash)| format!("{name} qgc {hash} rust {:?}", provider_hash(name)))
             .collect();
         assert!(wrong.is_empty(), "{wrong:?}");
         assert_eq!(
             PROVIDERS.len(),
             providers.len(),
-            "the core carries a provider Qt no longer serves, or the recording is stale"
+            "the core carries a provider QGC no longer serves, or the recording is stale"
         );
     }
 
     #[test]
-    fn terrain_tiles_have_a_key_of_their_own_outside_qts_list() {
+    fn terrain_tiles_have_a_key_of_their_own_outside_qgcs_list() {
         assert_eq!(provider_hash(crate::maptypes::TERRAIN_TILES), Some(41));
         assert_eq!(provider_named(41), Some(crate::maptypes::TERRAIN_TILES));
         assert!(
             PROVIDERS
                 .iter()
                 .all(|(name, hash)| *name != crate::maptypes::TERRAIN_TILES && *hash != 41),
-            "the key must not collide with a provider Qt serves"
+            "the key must not collide with a provider QGC serves"
         );
         assert_eq!(
             (
@@ -828,11 +828,11 @@ mod tests {
                 (key.clone(), ours, expected.as_str().unwrap().to_string())
             })
             .filter(|(_, ours, theirs)| ours != theirs)
-            .map(|(key, ours, theirs)| format!("{key}\n  qt:   {theirs}\n  rust: {ours}"))
+            .map(|(key, ours, theirs)| format!("{key}\n  qgc:   {theirs}\n  rust: {ours}"))
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} tile hashes differ from Qt, and a differing hash is a tile downloaded again:\n{}",
+            "{} of {} tile hashes differ from QGC, and a differing hash is a tile downloaded again:\n{}",
             wrong.len(),
             samples.len(),
             wrong.join("\n")
@@ -867,7 +867,7 @@ mod tests {
     }
 
     #[test]
-    fn the_schema_is_the_one_the_qt_engine_writes() {
+    fn the_schema_is_the_one_the_qgc_engine_writes() {
         let recorded = fixture("tile-cache-schema.json");
         let cache = Cache::open_in_memory().unwrap();
         let mut statement = cache
@@ -891,14 +891,14 @@ mod tests {
             .filter(|(name, sql)| recorded[name].as_str() != Some(sql.as_str()))
             .map(|(name, sql)| {
                 format!(
-                    "{name}\n  qt:   {}\n  rust: {sql}",
+                    "{name}\n  qgc:   {}\n  rust: {sql}",
                     recorded[name].as_str().unwrap_or("(absent)")
                 )
             })
             .collect();
         assert!(
             wrong.is_empty(),
-            "the Rust cache writes a schema Qt would not recognise:\n{}",
+            "the Rust cache writes a schema QGC would not recognise:\n{}",
             wrong.join("\n")
         );
         let objects = recorded
@@ -910,12 +910,12 @@ mod tests {
         assert_eq!(
             ours.len(),
             objects,
-            "every table and index Qt creates is created here too"
+            "every table and index QGC creates is created here too"
         );
     }
 
     #[test]
-    fn a_cache_opens_with_the_default_set_qt_named() {
+    fn a_cache_opens_with_the_default_set_qgc_named() {
         let recorded: Value = serde_json::from_str(
             fixture("tile-cache-schema.json")["_tileSets"]
                 .as_str()
@@ -929,7 +929,7 @@ mod tests {
         assert_eq!(
             sets[0].name,
             *theirs.keys().next().unwrap(),
-            "the default set carries the name Qt gave it, or a database written here opens in Qt with two default sets"
+            "the default set carries the name QGC gave it, or a database written here opens in QGC with two default sets"
         );
         assert!(sets[0].default_set);
         assert_eq!(cache.default_set().unwrap(), sets[0].id);
@@ -1033,7 +1033,7 @@ mod tests {
         assert_eq!(
             served.kind,
             provider_hash("Bing Road").unwrap(),
-            "the provider id is what the Qt worker writes into this column"
+            "the provider id is what the QGC worker writes into this column"
         );
         assert_eq!(cache.total_size().unwrap(), 2048);
         assert_eq!(
@@ -1063,7 +1063,7 @@ mod tests {
         assert!(cache.save(&tile(&hash, 100), None).unwrap());
         assert!(
             !cache.save(&tile(&hash, 100), None).unwrap(),
-            "QtLocation asks for the same tile twice in a row, and the second arrival is not an error"
+            "the map asks for the same tile twice in a row, and the second arrival is not an error"
         );
         assert_eq!(cache.count().unwrap(), 1);
     }
@@ -1201,7 +1201,7 @@ mod real_cache {
         let mut listed = cache
             .connection
             .prepare("SELECT hash, length(tile) FROM Tiles WHERE tile IS NOT NULL")
-            .expect("the schema is the one Qt writes");
+            .expect("the schema is the one QGC writes");
         let rows: Vec<(String, i64)> = listed
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
             .unwrap()
@@ -1225,7 +1225,7 @@ mod real_cache {
         assert_eq!(
             served,
             rows.len(),
-            "every tile Qt wrote is one the core reads back under the hash Qt keyed it by, with the same byte count; anything less is a tile the operator would have to download again"
+            "every tile QGC wrote is one the core reads back under the hash QGC keyed it by, with the same byte count; anything less is a tile the operator would have to download again"
         );
     }
 }

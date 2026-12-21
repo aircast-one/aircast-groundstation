@@ -23,7 +23,7 @@ final class TrackingDragTests: XCTestCase {
 
     func testATapIsAPointWithARadiusNotARectangleWithNoArea() {
         guard case .Point(let x, let y, let radius) = trackingRequest(300, 150, 303, 152, letterboxed) else {
-            return XCTFail("Qt sends the point message when the drag is under ten pixels in both axes")
+            return XCTFail("QGC sends the point message when the drag is under ten pixels in both axes")
         }
         XCTAssertEqual(x, 0.5, accuracy: 1e-9)
         XCTAssertEqual(y, 0.5, accuracy: 1e-9)

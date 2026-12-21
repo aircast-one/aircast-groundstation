@@ -219,7 +219,7 @@ fn shown(read: &Value, raw: f64) -> String {
                 ))
                 .filter(|_| real && !listed)
             }) {
-                Some(conversion) => crate::settingsstore::fixed_as_qt(
+                Some(conversion) => crate::settingsstore::fixed_exact(
                     (conversion.shown)(raw),
                     read.get("decimalPlaces")
                         .and_then(Value::as_u64)

@@ -168,7 +168,7 @@ mod tests {
         let _pairing = TEST_PAIRING.lock().unwrap_or_else(PoisonError::into_inner);
         assert!(
             crate::actions::owns(PAIR),
-            "the router hands device.pair to the pairing command, not to the Qt backend"
+            "the router hands device.pair to the pairing command, not to the backend"
         );
         assert!(pair("file:///fly/").is_err() && pair("not a url").is_err());
         assert_eq!(pair_command(r#"["mailto:x@y"]"#)["ok"], false);

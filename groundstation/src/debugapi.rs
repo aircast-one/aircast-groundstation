@@ -46,7 +46,7 @@ pub const HOST_ROUTES: &[(&str, &str)] = &[
     ("/vehicle/motortest", "spins a motor through the head"),
     ("/vehicle/messages", "reads the head's message log"),
     ("/vehicle/rc", "reads the head's RC channel values"),
-    ("/ui/tree", "walks the QQuick scene graph"),
+    ("/ui/tree", "walks the head's scene graph"),
     ("/ui/click", "synthesises a mouse event into a window"),
     ("/ui/doubleclick", "synthesises a mouse event into a window"),
     ("/ui/drag", "synthesises a mouse event into a window"),
@@ -58,9 +58,9 @@ pub const HOST_ROUTES: &[(&str, &str)] = &[
     ("/ui/release", "synthesises a mouse event into a window"),
     ("/ui/tap", "synthesises a touch event into a window"),
     ("/ui/pinch", "synthesises a touch event into a window"),
-    ("/ui/dismiss", "closes QQuick popups"),
-    ("/ui/prop", "reads a QQuick item property"),
-    ("/ui/setprop", "writes a QQuick item property"),
+    ("/ui/dismiss", "closes popups"),
+    ("/ui/prop", "reads an item property"),
+    ("/ui/setprop", "writes an item property"),
     ("/ui/at", "hit-tests a scene coordinate"),
     ("/ui/resize", "resizes a window"),
     ("/ui/watch", "streams one sample per animation tick"),
@@ -1019,7 +1019,7 @@ mod tests {
     ) -> Value {
         json!({
             "name": name,
-            "settingsURL": "TcpSettings.qml",
+            "linkKind": "tcp",
             "host": host,
             "port": port,
             "heardVehicle": heard,
@@ -1385,9 +1385,7 @@ mod tests {
     fn connecting_a_name_held_by_another_kind_of_link_is_refused_and_a_down_link_is_repointed() {
         let api = DebugApi::new();
         let serial = Fake {
-            links: model(&[
-                json!({ "name": "Radio", "settingsURL": "SerialSettings.qml", "children": [] }),
-            ]),
+            links: model(&[json!({ "name": "Radio", "linkKind": "serial", "children": [] })]),
             ..Fake::default()
         };
         assert_eq!(
@@ -1431,13 +1429,13 @@ mod tests {
     fn a_failed_open_is_refused_with_the_reason_the_core_gave() {
         let api = DebugApi::new();
         let host = Fake {
-            open: Some(Err("port 14550 is already served by a Qt link".to_string())),
+            open: Some(Err("port 14550 is already served by a QGC link".to_string())),
             ..Fake::default()
         };
         let failed = get(&api, &host, "/links/connect", "host=127.0.0.1&port=5760");
         assert_eq!(failed.status, STATUS_BAD_REQUEST);
         assert_eq!(
-            failed.body["error"], "port 14550 is already served by a Qt link",
+            failed.body["error"], "port 14550 is already served by a QGC link",
             "the reason travels to the caller unrewritten"
         );
     }
@@ -1579,7 +1577,7 @@ mod tests {
         let simulated = Fake {
             mock_available: true,
             links: model(&[
-                json!({ "name": MOCK_LINK_NAME, "settingsURL": "MockLinkSettings.qml", "heardVehicle": true, "children": ["link"] }),
+                json!({ "name": MOCK_LINK_NAME, "linkKind": "mock", "heardVehicle": true, "children": ["link"] }),
             ]),
             ..Fake::default()
         };
@@ -1829,7 +1827,7 @@ mod tests {
         let api = DebugApi::new();
         let host = Fake {
             links: model(&[
-                json!({ "name": MOCK_LINK_NAME, "settingsURL": "MockLinkSettings.qml", "children": ["link"] }),
+                json!({ "name": MOCK_LINK_NAME, "linkKind": "mock", "children": ["link"] }),
             ]),
             ..Fake::default()
         };
@@ -2145,7 +2143,7 @@ mod tests {
         assert_eq!(
             host.calls(),
             vec!["logging qgc.a.debug=true\nqgc.b.debug=false".to_string()],
-            "Qt wants one rule per line"
+            "QGC wants one rule per line"
         );
     }
 

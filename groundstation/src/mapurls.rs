@@ -38,7 +38,7 @@ pub const USER_AGENT: &str =
     target_os = "android",
     target_os = "linux"
 )))]
-pub const USER_AGENT: &str = "Qt Location based application";
+pub const USER_AGENT: &str = "Aircast Ground Station";
 
 const GOOGLE: &str = "https://mt%1.google.com/vt/%2=%3&hl=%4&x=%5%6&y=%7&z=%8&s=%9&scale=%10";
 const BING: &str = "https://ecn.t%1.tiles.virtualearth.net/tiles/%2%3.%4?g=%5&mkt=%6";
@@ -187,7 +187,7 @@ fn source(
         ))
     };
     let corner = |tile: i32, origin: f64| {
-        qt_double(f64::from(tile).mul_add(COPERNICUS_TILE_DEGREES, -origin))
+        six_digits(f64::from(tile).mul_add(COPERNICUS_TILE_DEGREES, -origin))
     };
     match provider {
         "Google Street Map" => google("lyrs", "m"),
@@ -338,7 +338,7 @@ fn chain(pattern: &str, values: &[&str]) -> String {
         .fold(pattern.to_string(), |text, value| arg(&text, value))
 }
 
-fn qt_double(value: f64) -> String {
+fn six_digits(value: f64) -> String {
     if value == 0.0 {
         return "0".to_string();
     }
@@ -769,10 +769,10 @@ mod tests {
 
     #[test]
     fn doubles_print_like_qstring_arg() {
-        assert_eq!(qt_double(0.0001), "0.0001");
-        assert_eq!(qt_double(1e-5), "1e-05");
-        assert_eq!(qt_double(-1234567.0), "-1.23457e+06");
-        assert_eq!(qt_double(123456.5), "123457");
+        assert_eq!(six_digits(0.0001), "0.0001");
+        assert_eq!(six_digits(1e-5), "1e-05");
+        assert_eq!(six_digits(-1234567.0), "-1.23457e+06");
+        assert_eq!(six_digits(123456.5), "123457");
     }
 
     #[test]

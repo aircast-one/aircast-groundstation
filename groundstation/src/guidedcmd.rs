@@ -1612,7 +1612,7 @@ mod tests {
     }
 
     #[test]
-    fn the_single_command_actions_match_what_qt_sends() {
+    fn the_single_command_actions_match_what_qgc_sends() {
         assert_eq!(modes_of(emergency_stop()), ["cmd 400"]);
         let Plan::Steps(steps) = emergency_stop() else {
             panic!()
@@ -1786,7 +1786,7 @@ mod tests {
         };
         assert!(
             !command(&steps[0]).2,
-            "without the COMMAND_INT capability it goes as COMMAND_LONG, as Qt sends it"
+            "without the COMMAND_INT capability it goes as COMMAND_LONG, as QGC sends it"
         );
     }
 

@@ -832,7 +832,7 @@ mod tests {
     }
 
     #[test]
-    fn the_mode_change_is_retried_three_times_then_fails_as_the_qt_head_does() {
+    fn the_mode_change_is_retried_three_times_then_fails_as_the_qgc_head_does() {
         let mut executor = Executor::default();
         let plan = steps(guidedcmd::rtl(&copter(), false));
         let loiter = observed("Loiter", true);

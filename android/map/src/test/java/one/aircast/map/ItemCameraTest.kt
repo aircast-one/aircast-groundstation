@@ -116,7 +116,7 @@ class CameraChoicesTest {
     fun `the Fact metadata spelling offers nothing, because the core does not serve it`() {
         assertNull(
             "itemcamera.rs serves choices and choice - the cooked list and the chosen index - and " +
-                "never enumStrings or enumIndex. Reading the Qt spelling meant the picker could " +
+                "never enumStrings or enumIndex. Reading the QGC spelling meant the picker could " +
                 "never populate, and the fixture that said otherwise was written by hand",
             cameraChoices(
                 view("""{"value":1,"text":"Take photo","units":"","enumStrings":$enums,"enumIndex":1}"""),

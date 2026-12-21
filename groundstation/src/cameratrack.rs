@@ -555,7 +555,7 @@ mod tests {
             )
             .map(|r| r.0),
             Some("unsupported"),
-            "startTrackingPoint returns with a qCCritical on a camera without point tracking, which no head hears"
+            "startTrackingPoint returns with a log line on a camera without point tracking, which no head hears"
         );
         assert_eq!(
             start_refusal(
@@ -647,7 +647,7 @@ mod tests {
         assert_eq!(
             mode(&full, json!(7))["refusal"],
             "unknownMode",
-            "setThermalMode stores any number into QSettings, and view.camera then serves a mode no head can draw"
+            "setThermalMode stores any number into the settings, and view.camera then serves a mode no head can draw"
         );
         let opacity = write(
             &full,

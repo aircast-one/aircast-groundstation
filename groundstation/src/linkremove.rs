@@ -200,7 +200,7 @@ mod tests {
         assert_eq!(
             obeying.2.borrow().as_slice(),
             &[r#"["@links.linkConfigurations.1"]"#.to_string()],
-            "the expected name is the core's check and is not passed on to a Qt method that takes one argument"
+            "the expected name is the core's check and is not passed on to a QGC method that takes one argument"
         );
         let deaf = Manager(
             RefCell::new(vec!["SITL", "Radio"]),

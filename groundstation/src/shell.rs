@@ -189,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn erase_to_end_of_line_counts_the_escape_position_as_qt_does() {
+    fn erase_to_end_of_line_counts_the_escape_position_as_qgc_does() {
         let mut shell = Shell::default();
         shell.receive(b"0123456789\n");
         shell.receive(b"\x1b[H");

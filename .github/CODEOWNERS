@@ -7,9 +7,6 @@
 # Documentation
 # /docs/ @hamishwillee
 
-# QML/UI
-# *.qml @DonLakeFlyer
-
 
 # CI/CD
 /.github/ @HTRamsey

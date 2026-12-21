@@ -109,7 +109,7 @@ class LogTimeTextTest {
     }
 
     @Test
-    fun `a Qt local time with no zone designator is what the bridge actually sends`() {
+    fun `a QGC local time with no zone designator is what the bridge actually sends`() {
         val seen = mutableListOf<java.time.LocalDateTime>()
         logTimeText("2026-09-08T01:20:00", "known") { seen.add(it); "x" }
         assertEquals(java.time.LocalDateTime.parse("2026-09-08T01:20:00"), seen.single())

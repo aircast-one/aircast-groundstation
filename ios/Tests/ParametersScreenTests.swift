@@ -59,7 +59,7 @@ final class ParameterSubtitleTests: XCTestCase {
         XCTAssertEqual(parameterSubtitle("", ""), "")
     }
 
-    func testParametersFallIntoCategoriesAndGroupsTheWayTheQtEditorBuildsItsTree() {
+    func testParametersFallIntoCategoriesAndGroupsTheWayTheQgcEditorBuildsItsTree() {
         let placement: [String: (String, String)] = [
             "A_ONE": ("Advanced", "Misc"),
             "A_TWO": ("Advanced", "Attitude"),

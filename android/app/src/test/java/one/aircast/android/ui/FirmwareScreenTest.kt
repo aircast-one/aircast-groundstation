@@ -67,7 +67,7 @@ class FirmwareScreenTest {
     }
 
     @Test
-    fun `the last stack and ArduPilot vehicle are remembered like FirmwareUpgrade qml`() {
+    fun `the last stack and ArduPilot vehicle are remembered like FirmwareUpgrade screen`() {
         org.junit.Assert.assertEquals("px4:stable", rememberedSource(12, 2))
         org.junit.Assert.assertEquals("ardupilot:plane:stable", rememberedSource(3, 2))
         org.junit.Assert.assertEquals("ardupilot:copter:stable", rememberedSource(3, null))
@@ -77,7 +77,7 @@ class FirmwareScreenTest {
     }
 
     @Test
-    fun `flashing names the board like FirmwareUpgrade qml`() {
+    fun `flashing names the board like FirmwareUpgrade screen`() {
         org.junit.Assert.assertEquals("Flashing - Pixhawk 6C", flashingLabel(listOf(FirmwarePort("/dev/bus/usb/1", "Pixhawk 6C", true)), "/dev/bus/usb/1"))
         org.junit.Assert.assertEquals("Flashing - /dev/x", flashingLabel(emptyList(), "/dev/x"))
     }

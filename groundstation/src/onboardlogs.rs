@@ -1010,7 +1010,7 @@ impl OnboardLogs {
     pub fn model_json(&self) -> Value {
         json!({
             "children": [],
-            "class": "QmlObjectListModel",
+            "class": "ObjectListModel",
             "count": self.entries.len(),
             "dirty": self.appended,
             "elements": self.entries.iter().map(Self::entry_json).collect::<Vec<_>>(),
@@ -1450,7 +1450,7 @@ mod tests {
     }
 
     #[test]
-    fn sizes_read_as_qt_spells_them() {
+    fn sizes_read_as_qgc_spells_them() {
         assert_eq!(big_size_text(900), "900B");
         assert_eq!(big_size_text(5_250_964), "5.0MB");
     }

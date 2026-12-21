@@ -2,7 +2,7 @@ import XCTest
 @testable import Aircast
 
 final class AircastCloudTests: XCTestCase {
-    func testFieldsValidateLikeAircastCloudSettingsQml() {
+    func testFieldsValidateLikeAircastCloudSettings() {
         XCTAssertTrue(cloudApiBaseValid("https://api.aircast.one"))
         XCTAssertTrue(cloudApiBaseValid(" http://10.0.0.2:8080 "))
         XCTAssertFalse(cloudApiBaseValid("api.aircast.one"))

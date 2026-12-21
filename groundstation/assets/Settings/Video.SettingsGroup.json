@@ -196,7 +196,7 @@
         {
             "name": "forceCpuVideoPath",
             "shortDesc": "Force the video pipeline to copy frames through CPU instead of importing GPU memory directly.",
-            "longDesc": "By default, when a hardware decoder produces GPU-backed frames (DMABuf, GLMemory, D3D11, IOSurface, AHardwareBuffer), the pipeline imports them directly into Qt's render thread to avoid a per-frame CPU copy. The pipeline already falls back to the CPU path automatically when a GPU import fails, so this option is only needed for debugging or to work around a broken driver.",
+            "longDesc": "By default, when a hardware decoder produces GPU-backed frames (DMABuf, GLMemory, D3D11, IOSurface, AHardwareBuffer), the pipeline imports them directly into the renderer to avoid a per-frame CPU copy. The pipeline already falls back to the CPU path automatically when a GPU import fails, so this option is only needed for debugging or to work around a broken driver.",
             "type": "bool",
             "default": false,
             "qgcRebootRequired": true,

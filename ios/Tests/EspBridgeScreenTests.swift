@@ -12,7 +12,7 @@ final class EspBridgeScreenTests: XCTestCase {
         XCTAssertNil(bridge.modeIndex)
         XCTAssertEqual(bridge.vehicle, LinkCounts(received: "1,234,567", lost: "0", sent: ""))
         XCTAssertEqual(bridge.hostPort, "14550")
-        XCTAssertFalse(stationFieldsEnabled(bridge), "ESP8266Component.qml enables the STA fields only in station mode")
+        XCTAssertFalse(stationFieldsEnabled(bridge), "ESP8266Component enables the STA fields only in station mode")
         var station = bridge
         station.modeIndex = 1
         XCTAssertTrue(stationFieldsEnabled(station))

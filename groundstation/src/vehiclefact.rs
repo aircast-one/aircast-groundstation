@@ -865,10 +865,10 @@ fn esc_group(id: u32, esc: &crate::sensorfacts::EscFacts) -> Value {
         rpm["valueString"] = json!(text);
         rpm["enumOrValueString"] = json!(text);
         rpm["defaultValueString"] = json!("nan");
-        rpm["minString"] = json!(crate::control::qt_shortest(
+        rpm["minString"] = json!(crate::control::shortest(
             rpm["min"].as_f64().unwrap_or(f64::NAN)
         ));
-        rpm["maxString"] = json!(crate::control::qt_shortest(
+        rpm["maxString"] = json!(crate::control::shortest(
             rpm["max"].as_f64().unwrap_or(f64::NAN)
         ));
     }
@@ -1179,7 +1179,7 @@ pub fn local_position_raw(p: &crate::sensorfacts::LocalPositionFacts, name: &str
 
 const VEHICLE_META: &str = include_str!("../assets/Vehicle/FactGroups/VehicleFact.json");
 
-const CIRCLE_META: &str = include_str!("../assets/QmlControls/QGCMapCircle.Facts.json");
+const CIRCLE_META: &str = include_str!("../assets/MapControls/QGCMapCircle.Facts.json");
 
 fn orbit_center(circle: Option<(f32, i32, i32)>) -> Option<Value> {
     circle.map(|(_, x, y)| json!({ "altitude": null, "latitude": f64::from(x) / 1e7, "longitude": f64::from(y) / 1e7, "valid": true }))
@@ -1221,11 +1221,11 @@ pub fn orbit_circle_part(circle: Option<(f32, i32, i32)>, part: &str) -> Option<
 }
 
 fn trigger_point((latitude, longitude, altitude): (f64, f64, f64)) -> Value {
-    json!({ "children": [], "class": "QGCQGeoCoordinate", "coordinate": { "altitude": altitude, "latitude": latitude, "longitude": longitude, "valid": true }, "dirty": false, "facts": [], "kind": "object", "objectName": "" })
+    json!({ "children": [], "class": "QGCcoordinate", "coordinate": { "altitude": altitude, "latitude": latitude, "longitude": longitude, "valid": true }, "dirty": false, "facts": [], "kind": "object", "objectName": "" })
 }
 
 pub fn trigger_points(points: &[(f64, f64, f64)], appended: bool) -> Value {
-    json!({ "children": [], "class": "QmlObjectListModel", "count": points.len(), "dirty": appended, "elements": points.iter().map(|p| trigger_point(*p)).collect::<Vec<_>>(), "facts": [], "kind": "object", "objectName": "" })
+    json!({ "children": [], "class": "ObjectListModel", "count": points.len(), "dirty": appended, "elements": points.iter().map(|p| trigger_point(*p)).collect::<Vec<_>>(), "facts": [], "kind": "object", "objectName": "" })
 }
 
 pub fn trigger_points_part(points: &[(f64, f64, f64)], part: &str) -> Option<Value> {
@@ -1760,7 +1760,7 @@ mod tests {
         assert_eq!(
             (clock_raw(at, "currentTime"), clock_raw(at, "currentDate")),
             (json!("07:05:09"), json!("10/2/26")),
-            "QTime::toString and the English short date"
+            "the long time and English short date"
         );
         assert_eq!(
             clock_raw(at, "currentUTCTime").as_str().map(str::len),
@@ -1821,7 +1821,7 @@ mod tests {
     }
 
     #[test]
-    fn an_esc_rpm_reads_as_the_int32_fact_qt_declares_over_its_float_metadata() {
+    fn an_esc_rpm_reads_as_the_int32_fact_qgc_declares_over_its_float_metadata() {
         let esc = crate::sensorfacts::EscFacts {
             rpm: 2200,
             failure_flags: 3,
@@ -2061,7 +2061,7 @@ mod tests {
             ))
             .unwrap()["rawValue"],
             0,
-            "an unreported flag is Qt's integer zero"
+            "an unreported flag is QGC's integer zero"
         );
         estimator.apply(&MavMessage::ESTIMATOR_STATUS(ESTIMATOR_STATUS_DATA {
             flags: EstimatorStatusFlags::ESTIMATOR_ATTITUDE,
@@ -2075,7 +2075,7 @@ mod tests {
         assert_eq!(
             (attitude["name"].as_str(), attitude["valueString"].as_str()),
             (Some("goodAttitudeEsimate"), Some("true")),
-            "the property and Qt's misspelt fact name both hold"
+            "the property and QGC's misspelt fact name both hold"
         );
         assert_eq!(
             spec_property(&ESTIMATOR, "velRatio", |n| estimator_raw(&estimator, n)).unwrap()["valueString"],
@@ -2100,7 +2100,7 @@ mod tests {
     }
 
     #[test]
-    fn rc_signal_filters_like_the_arm64_qt_build() {
+    fn rc_signal_filters_like_the_arm64_qgc_build() {
         use mavlink::dialects::ardupilotmega::{MavMessage, RC_CHANNELS_DATA};
         let frame = |rssi: u8| {
             MavMessage::RC_CHANNELS(RC_CHANNELS_DATA {
@@ -2144,7 +2144,7 @@ mod tests {
         assert_eq!(
             mgrs(417_189_529.0 * 1e-7, 448_281_746.0 * 1e-7),
             "38TMM 85707 18586",
-            "both pairs read off one snapshot of Qt's vehicle.gps group"
+            "both pairs read off one snapshot of QGC's vehicle.gps group"
         );
         let gps = crate::gpsfacts::GpsFacts::default();
         assert_eq!(
@@ -2156,7 +2156,7 @@ mod tests {
         assert_eq!(
             gps_fact(&gps, "spoofingState").unwrap()["enumOrValueString"],
             "Unknown",
-            "a receiver that never sent GNSS_INTEGRITY reads 0, as Qt's uninitialised fact does"
+            "a receiver that never sent GNSS_INTEGRITY reads 0, as QGC's uninitialised fact does"
         );
     }
 }

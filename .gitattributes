@@ -77,12 +77,8 @@ tests/**        export-ignore
 # ─────────────────────────────────────────────────────────────────
 *.md            linguist-documentation
 *.yml           linguist-language=YAML
-*.ui            linguist-generated
 
 # ──────────────────────────────────────────────────────────────
-# Qt / CMake specifics
-#    Treat .ui & .qrc files as text (so merges and diffs make sense)
+# CMake specifics
 # ─────────────────────────────────────────────────────────────────
-*.ui            text
-*.qrc           text
 CMakeLists.txt  text=auto

@@ -970,7 +970,7 @@ mod tests {
         assert_eq!(
             unset["breachReturnPoint"],
             Value::Null,
-            "an invalid QGeoCoordinate's NaN arrives as null and is no point, not 0,0"
+            "an invalid coordinate's NaN arrives as null and is no point, not 0,0"
         );
     }
 }
@@ -1009,11 +1009,11 @@ mod from_the_document {
     }
 
     #[test]
-    fn a_fence_the_core_holds_reads_as_qt_shows_it() {
+    fn a_fence_the_core_holds_reads_as_qgc_shows_it() {
         let doc = crate::plandoc::load(include_str!("../tests/fixtures/fence.plan"), 2).unwrap();
         let mine = document_fences(&Metric, &doc.fence, &doc.rally);
-        let qt: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/fences-by-qt.json")).unwrap();
+        let qgc: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/fences-by-qgc.json")).unwrap();
         [
             "polygons",
             "circles",
@@ -1025,7 +1025,7 @@ mod from_the_document {
         .for_each(|key| {
             assert_eq!(
                 by_value(mine[key].clone()),
-                by_value(qt[key].clone()),
+                by_value(qgc[key].clone()),
                 "{key}"
             )
         });

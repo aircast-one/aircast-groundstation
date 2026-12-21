@@ -1100,7 +1100,7 @@ mod tests {
     }
 
     #[test]
-    fn a_platform_without_usb_access_reads_no_adapter_as_qt_on_android_does() {
+    fn a_platform_without_usb_access_reads_no_adapter_as_qgc_on_android_does() {
         let mut driver = Driver::default();
         driver.tick(&WithoutUsb, &Memory::default(), &enabled(), Some("/k"), 0);
         assert_eq!(driver.machine.status(), Status::NoAdapter);
@@ -1245,7 +1245,7 @@ mod tests {
     }
 
     #[test]
-    fn the_retry_keeps_firing_until_an_adapter_turns_up_as_qts_repeating_timer_does() {
+    fn the_retry_keeps_firing_until_an_adapter_turns_up_as_qgcs_repeating_timer_does() {
         let mut driver = Driver::default();
         let store = Memory::default();
         driver.tick(&Fake::default(), &store, &enabled(), Some("/k"), 0);
@@ -1268,7 +1268,7 @@ mod tests {
     }
 
     #[test]
-    fn no_adapter_retries_and_a_refused_adapter_reads_as_qt_words_it() {
+    fn no_adapter_retries_and_a_refused_adapter_reads_as_qgc_words_it() {
         let mut driver = Driver::default();
         let store = Memory::default();
         driver.tick(&Fake::default(), &store, &enabled(), Some("/k"), 0);

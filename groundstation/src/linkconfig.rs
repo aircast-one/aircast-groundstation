@@ -538,7 +538,7 @@ mod tests {
                 Some(LinkKind::LogReplay),
                 Some(LinkKind::AircastCloud)
             ),
-            "LinkConfiguration::LinkType drops TypeMock outside QT_DEBUG and keeps TypeBluetooth unconditionally"
+            "LinkConfiguration::LinkType drops TypeMock outside debug builds and keeps TypeBluetooth unconditionally"
         );
         let no_serial = TypeTable::new(false, false);
         assert_eq!(
@@ -741,7 +741,7 @@ mod tests {
     }
 
     #[test]
-    fn a_qt_written_file_loads_with_defaults_for_what_is_missing() {
+    fn a_qgc_written_file_loads_with_defaults_for_what_is_missing() {
         let ini = "[LinkConfigurations]\ncount=3\nLink0\\name=\"Old UDP\"\nLink0\\type=1\nLink0\\auto=true\nLink0\\high_latency=false\nLink0\\hostCount=1\nLink0\\host0=192.168.1.10\nLink0\\port0=14550\nLink1\\name=\nLink1\\type=2\nLink2\\name=\"Bad\"\nLink2\\type=99\n";
         let settings = crate::settingsini::read(ini);
         let loaded = load(&settings, &TypeTable::new(true, false), &defaults());
@@ -757,7 +757,7 @@ mod tests {
     }
 
     #[test]
-    fn a_websocket_link_is_saved_after_every_qt_link_type_and_comes_back_on_load() {
+    fn a_websocket_link_is_saved_after_every_qgc_link_type_and_comes_back_on_load() {
         let table = TypeTable::new(true, true);
         assert_eq!(table.code(LinkKind::AircastCloud), Some(6));
         assert_eq!(table.code(LinkKind::WebSocket), Some(7));

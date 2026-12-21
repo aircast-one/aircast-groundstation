@@ -276,7 +276,7 @@ mod tests {
         assert_eq!(
             advance(&start, "[cal] calibration started: 2"),
             None,
-            "PowerComponentController only emits incorrectFirmwareRevReporting, which no QML connects, so the calibration keeps listening"
+            "PowerComponentController only emits incorrectFirmwareRevReporting, which nothing connects, so the calibration keeps listening"
         );
     }
 

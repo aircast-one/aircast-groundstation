@@ -46,7 +46,7 @@ pub fn raw_text(value: &Value) -> String {
     match value.as_f64() {
         Some(_) if value.is_i64() || value.is_u64() => value.to_string(),
         Some(n) if n == n.round() && n.abs() < 1e15 && !value.is_f64() => format!("{}", n as i64),
-        Some(n) => qt_shortest(n),
+        Some(n) => shortest(n),
         None => value
             .as_str()
             .map(str::to_string)
@@ -54,7 +54,7 @@ pub fn raw_text(value: &Value) -> String {
     }
 }
 
-pub fn qt_shortest(value: f64) -> String {
+pub fn shortest(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return if value.is_nan() {
             "nan".to_string()
@@ -272,7 +272,7 @@ mod tests {
         assert_eq!(
             control_view(&Plain, &["settings.nope".to_string()])["kind"],
             "null",
-            "Qt answers an unknown setting with a null value, and that is no control"
+            "QGC answers an unknown setting with a null value, and that is no control"
         );
     }
 
@@ -321,7 +321,7 @@ mod tests {
         );
         assert_eq!(
             changed["changedFromDefault"], true,
-            "ParameterEditor.qml:253 draws an orange dot on defaultValueAvailable && !valueEqualsDefault, and neither native head drew anything - an operator could not tell which parameters an unfamiliar airframe had been changed from stock"
+            "ParameterEditor:253 draws an orange dot on defaultValueAvailable && !valueEqualsDefault, and neither native head drew anything - an operator could not tell which parameters an unfamiliar airframe had been changed from stock"
         );
 
         let stockless = at(
@@ -330,7 +330,7 @@ mod tests {
         assert_eq!(
             stockless["changedFromDefault"],
             Value::Null,
-            "Fact::valueEqualsDefault returns FALSE when there is no default at all, so the raw flag means both differs-from-stock and has-no-stock. Serving it unguarded marks every parameter without a default as modified; QGC only escapes that because the QML happens to write defaultValueAvailable && on the same line"
+            "Fact::valueEqualsDefault returns FALSE when there is no default at all, so the raw flag means both differs-from-stock and has-no-stock. Serving it unguarded marks every parameter without a default as modified; QGC only escapes that because the QGC happens to write defaultValueAvailable && on the same line"
         );
 
         assert_eq!(
@@ -361,7 +361,7 @@ mod tests {
         assert_eq!(
             restart_notices(true, true),
             vec![VEHICLE_REBOOT_NOTICE, APPLICATION_RESTART_NOTICE],
-            "the Qt dialog stacks two labels rather than merging them, so nothing here is invented copy"
+            "the QGC dialog stacks two labels rather than merging them, so nothing here is invented copy"
         );
         assert!(restart_notices(false, false).is_empty());
         let unit = decode(
@@ -453,7 +453,7 @@ mod tests {
         );
         assert_eq!(
             both["control"], "choice",
-            "a fact whose metadata carries both reads as an enum, as the Qt editor resolves it"
+            "a fact whose metadata carries both reads as an enum, as the QGC editor resolves it"
         );
         let malformed = decode(
             &json!({ "kind": "fact", "name": "ODD", "value": 3, "valueString": "3", "bitmaskStrings": ["Nothing", "Real"], "bitmaskValues": [0, 2] }),
@@ -547,7 +547,7 @@ mod tests {
         );
         assert_eq!(
             counted["wholeNumbersOnly"], true,
-            "FactMetaData::convertAndValidateRaw does QVariant(3.7).toInt() for an int fact - 3 with convertOk true - and setRawValue passes convertOnly so the range check never runs, so a head sending 3.7 is told it succeeded and the vehicle gets 3"
+            "FactMetaData::convertAndValidateRaw does a truncating cast of 3.7 for an int fact - 3 with convertOk true - and setRawValue passes convertOnly so the range check never runs, so a head sending 3.7 is told it succeeded and the vehicle gets 3"
         );
         assert_eq!(counted["control"], "number");
 

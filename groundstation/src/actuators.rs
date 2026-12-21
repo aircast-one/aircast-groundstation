@@ -1987,7 +1987,7 @@ mod tests {
         assert_eq!(
             cells.len(),
             3,
-            "ActuatorComponent.qml keeps the grid cell and its ActuatorFact shows '(Param not available)'"
+            "ActuatorComponent keeps the grid cell and its ActuatorFact shows '(Param not available)'"
         );
         assert_eq!(
             (
@@ -2518,7 +2518,7 @@ mod tests {
                 .map(|t| t.name.as_str())
                 .collect::<Vec<_>>(),
             ["DEFAULT", "motor", "servo"],
-            "QMap order puts DEFAULT first"
+            "key order puts DEFAULT first"
         );
     }
 

@@ -1729,7 +1729,7 @@ mod tests {
     #[test]
     fn a_structure_scan_derives_its_layers_and_a_manual_camera_sets_its_own_spacing() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let rows = fields(
@@ -1808,9 +1808,9 @@ mod tests {
     }
 
     #[test]
-    fn a_cooked_write_is_stored_raw_and_a_gimbal_angle_reads_upside_down_as_qt_shows_it() {
+    fn a_cooked_write_is_stored_raw_and_a_gimbal_angle_reads_upside_down_as_qgc_shows_it() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let feet = crate::read::Unit {
@@ -1881,7 +1881,7 @@ mod tests {
     #[test]
     fn a_number_typed_as_text_is_stored_as_a_number_like_fact_set_cooked_value() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let typed = set(
@@ -1955,12 +1955,13 @@ mod tests {
     #[test]
     fn rotating_the_entry_walks_the_corners_and_a_single_pass_corridor_jumps_ends() {
         let corridor: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/corridor-inserted-by-qt.json"
+            "../tests/fixtures/corridor-inserted-by-qgc.json"
         ))
         .unwrap();
-        let survey: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/survey-inserted-by-qt.json"))
-                .unwrap();
+        let survey: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/survey-inserted-by-qgc.json"
+        ))
+        .unwrap();
         let item = survey.get("survey").unwrap_or(&survey).clone();
         let mut last = item.clone();
         last["entryLocation"] = json!(3);
@@ -1990,7 +1991,7 @@ mod tests {
     #[test]
     fn a_cleared_shape_regenerates_without_flight_lines_until_it_is_refilled() {
         let corridor: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/corridor-inserted-by-qt.json"
+            "../tests/fixtures/corridor-inserted-by-qgc.json"
         ))
         .unwrap();
         let cleared = |item: &Value, key: &str| {
@@ -2002,17 +2003,18 @@ mod tests {
             cleared(&corridor["corridor"], "polyline")["polyline"],
             json!([])
         );
-        let survey: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/survey-inserted-by-qt.json"))
-                .unwrap();
+        let survey: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/survey-inserted-by-qgc.json"
+        ))
+        .unwrap();
         let item = survey.get("survey").unwrap_or(&survey);
         assert_eq!(cleared(item, "polygon")["polygon"], json!([]));
     }
 
     #[test]
-    fn a_new_corridor_starts_from_the_remembered_corridor_settings_as_qt_builds_it() {
+    fn a_new_corridor_starts_from_the_remembered_corridor_settings_as_qgc_builds_it() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/corridor-inserted-by-qt.json"
+            "../tests/fixtures/corridor-inserted-by-qgc.json"
         ))
         .unwrap();
         let remembered = |key: &str| {
@@ -2043,7 +2045,7 @@ mod tests {
     #[test]
     fn a_wider_corridor_flies_more_passes_and_lists_its_width_among_its_fields() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/corridor-inserted-by-qt.json"
+            "../tests/fixtures/corridor-inserted-by-qgc.json"
         ))
         .unwrap();
         let corridor = &fixture["corridor"];
@@ -2141,9 +2143,9 @@ mod tests {
     }
 
     #[test]
-    fn a_new_structure_scan_starts_from_the_remembered_settings_as_qt_builds_it() {
+    fn a_new_structure_scan_starts_from_the_remembered_settings_as_qgc_builds_it() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let remembered = |key: &str| {
@@ -2167,10 +2169,11 @@ mod tests {
     }
 
     #[test]
-    fn a_new_survey_starts_from_the_remembered_survey_settings_as_qt_builds_it() {
-        let fixture: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/survey-inserted-by-qt.json"))
-                .unwrap();
+    fn a_new_survey_starts_from_the_remembered_survey_settings_as_qgc_builds_it() {
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/survey-inserted-by-qgc.json"
+        ))
+        .unwrap();
         let remembered = |key: &str| {
             key.strip_prefix("Survey/")
                 .and_then(|name| fixture["remembered"][name].as_str())
@@ -2329,7 +2332,7 @@ mod tests {
     #[test]
     fn a_structure_scan_relayers_when_its_layer_height_changes_and_on_load() {
         let fixture: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/structure-inserted-by-qt.json"
+            "../tests/fixtures/structure-inserted-by-qgc.json"
         ))
         .unwrap();
         let mut manual = fixture["structure"].clone();
@@ -2546,12 +2549,12 @@ mod tests {
     }
 
     #[test]
-    fn a_survey_editor_offers_the_fields_and_camera_qt_offers() {
+    fn a_survey_editor_offers_the_fields_and_camera_qgc_offers() {
         let plan: Value =
             serde_json::from_str(include_str!("../tests/fixtures/survey-upload.plan")).unwrap();
         let survey = plan["mission"]["items"][0].clone();
-        let qt: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/itemfacts-survey-by-qt.json"
+        let qgc: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/itemfacts-survey-by-qgc.json"
         ))
         .unwrap();
         let item = "plan.missionController.visualItems.1";
@@ -2565,20 +2568,20 @@ mod tests {
         };
         let mine = json!({ "fields": fields(&survey, item, crate::cmdinfo::VehicleClass::MultiRotor, &units), "camera": camera(&survey, item, &units, true) });
         let rows = |v: &Value, key: &str| v[key].as_array().cloned().unwrap_or_default();
-        assert_eq!(rows(&mine, "fields").len(), rows(&qt, "fields").len());
+        assert_eq!(rows(&mine, "fields").len(), rows(&qgc, "fields").len());
         rows(&mine, "fields")
             .iter()
-            .zip(rows(&qt, "fields"))
-            .for_each(|(core, qt)| {
-                let (core, qt) = (by_value(core), by_value(&qt));
-                let differing: Vec<String> = qt
+            .zip(rows(&qgc, "fields"))
+            .for_each(|(core, qgc)| {
+                let (core, qgc) = (by_value(core), by_value(&qgc));
+                let differing: Vec<String> = qgc
                     .as_object()
                     .unwrap()
                     .iter()
                     .filter(|(k, v)| core.get(k.as_str()) != Some(v))
                     .map(|(k, v)| {
                         format!(
-                            "{k}: core {} qt {v}",
+                            "{k}: core {} qgc {v}",
                             core.get(k.as_str()).unwrap_or(&Value::Null)
                         )
                     })
@@ -2586,32 +2589,35 @@ mod tests {
                 assert!(
                     differing.is_empty(),
                     "{}: {}",
-                    qt["name"],
+                    qgc["name"],
                     differing.join("; ")
                 );
             });
         let facts = |v: &Value| v["camera"]["facts"].as_array().cloned().unwrap_or_default();
-        facts(&mine).iter().zip(facts(&qt)).for_each(|(core, qt)| {
-            let (core, qt) = (by_value(core), by_value(&qt));
-            let differing: Vec<String> = qt
-                .as_object()
-                .unwrap()
-                .iter()
-                .filter(|(k, v)| core.get(k.as_str()) != Some(v))
-                .map(|(k, v)| {
-                    format!(
-                        "{k}: core {} qt {v}",
-                        core.get(k.as_str()).unwrap_or(&Value::Null)
-                    )
-                })
-                .collect();
-            assert!(
-                differing.is_empty(),
-                "{}: {}",
-                qt["name"],
-                differing.join("; ")
-            );
-        });
+        facts(&mine)
+            .iter()
+            .zip(facts(&qgc))
+            .for_each(|(core, qgc)| {
+                let (core, qgc) = (by_value(core), by_value(&qgc));
+                let differing: Vec<String> = qgc
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .filter(|(k, v)| core.get(k.as_str()) != Some(v))
+                    .map(|(k, v)| {
+                        format!(
+                            "{k}: core {} qgc {v}",
+                            core.get(k.as_str()).unwrap_or(&Value::Null)
+                        )
+                    })
+                    .collect();
+                assert!(
+                    differing.is_empty(),
+                    "{}: {}",
+                    qgc["name"],
+                    differing.join("; ")
+                );
+            });
         [
             "brand",
             "model",
@@ -2623,7 +2629,7 @@ mod tests {
             "modelPath",
         ]
         .iter()
-        .for_each(|key| assert_eq!(mine["camera"][key], qt["camera"][key], "{key}"));
+        .for_each(|key| assert_eq!(mine["camera"][key], qgc["camera"][key], "{key}"));
         assert_eq!(
             mine["camera"]["valueSetIsDistance"],
             json!(survey["TransectStyleComplexItem"]["CameraCalc"]["ValueSetIsDistance"]),
@@ -2632,7 +2638,7 @@ mod tests {
     }
 
     #[test]
-    fn a_survey_regenerates_the_items_points_and_shots_qt_saved_for_it() {
+    fn a_survey_regenerates_the_items_points_and_shots_qgc_saved_for_it() {
         let plan: Value =
             serde_json::from_str(include_str!("../tests/fixtures/survey-upload.plan")).unwrap();
         let saved = plan["mission"]["items"][0].clone();

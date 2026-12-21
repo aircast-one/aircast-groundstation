@@ -100,7 +100,7 @@ class OperatorControlTest {
     }
 
     @Test
-    fun `a pending request keeps the button but disables it like the QML`() {
+    fun `a pending request keeps the button but disables it like QGC`() {
         val pending = controlStation(elsewhere(takeover = false, request = false))!!
         assertEquals("Send request", acquireLabel(pending))
         assertFalse(acquireEnabled(pending, counting = false))
@@ -116,7 +116,7 @@ class OperatorControlTest {
     @Test
     fun `the timeout is only spent when takeover has to be asked for`() {
         assertEquals(
-            "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QML does with it too",
+            "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QGC does with it too",
             0,
             requestTimeoutSeconds(controlStation(elsewhere(takeover = true))!!, 10),
         )

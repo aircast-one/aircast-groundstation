@@ -354,7 +354,7 @@
             "type": "uint32",
             "default": 0,
             "qgcRebootRequired": true,
-            "comment": "QLocale::Language id. Fact enum metadata is setup in AppSettings code. QGC reboot required in order to load new json translations into FactMetaData.",
+            "comment": "Language id. Fact enum metadata is setup in AppSettings code. QGC reboot required in order to load new json translations into FactMetaData.",
             "label": "Language",
             "keywords": "language,locale"
         },

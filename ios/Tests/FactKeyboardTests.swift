@@ -58,7 +58,7 @@ final class FactKeyboardTests: XCTestCase {
         XCTAssertEqual(
             truncationRefusal(fact("0", whole: true), "3.7"),
             "Invalid number",
-            "FactTextField validates the typed text, and QString(\"3.7\").toInt fails, so FactMetaData::convertAndValidateCooked answers Invalid number"
+            "FactTextField validates the typed text, and \"3.7\" is no whole number, so FactMetaData::convertAndValidateCooked answers Invalid number"
         )
     }
 

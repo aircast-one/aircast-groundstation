@@ -796,7 +796,7 @@ mod tests {
     }
 
     #[test]
-    fn esc_info_always_opens_the_first_four_because_qt_reads_its_index_from_the_wrong_message() {
+    fn esc_info_always_opens_the_first_four_because_qgc_reads_its_index_from_the_wrong_message() {
         use mavlink::dialects::ardupilotmega::{ESC_INFO_DATA, ESC_STATUS_DATA};
         let mut escs = Escs::default();
         escs.apply(

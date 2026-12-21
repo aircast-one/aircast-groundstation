@@ -1751,7 +1751,7 @@ mod tests {
         assert_eq!(
             crate::videostate::source_uri(crate::videostate::SOURCE_WEBRTC, "sfu.host/whep/x"),
             "http://sfu.host/whep/x",
-            "QUrl::fromUserInput supplies the scheme"
+            "the URL parser supplies the scheme"
         );
         assert_eq!(pipeline("bogus", 80, false), None);
     }

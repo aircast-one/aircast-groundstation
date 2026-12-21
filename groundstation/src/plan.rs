@@ -249,12 +249,14 @@ pub fn plan_view(backend: &dyn Backend, _args: &[String]) -> Value {
         },
         |c| c.item_count,
     );
-    let qt_file = plan
+    let host_file = plan
         .get("currentPlanFile")
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let file = core.as_ref().map_or(qt_file.as_str(), |c| c.file.as_str());
+    let file = core
+        .as_ref()
+        .map_or(host_file.as_str(), |c| c.file.as_str());
     let name = file.rsplit(['/', '\\']).next().filter(|n| !n.is_empty());
     let (fences, rally) = (
         capability(backend, "geoFenceController"),
@@ -984,7 +986,7 @@ mod tests {
         assert_eq!(
             readiness["reason"],
             "These items still need a position or a value:\n\u{2022} Item 4 \u{b7} Survey \u{2014} Draw the area\n\u{2022} Item 1 \u{b7} Takeoff \u{2014} Set its location",
-            "PlanView.qml waitingOnIncompleteDataMessage"
+            "PlanView waitingOnIncompleteDataMessage"
         );
         assert_eq!(
             readiness["next"], 3,
@@ -1379,7 +1381,7 @@ mod tests {
                 Some(&write("f.waypoints", "QGC WPL 120\r\n0\t1\n"))
             ),
             None,
-            "a CRLF file reads the same as QTextStream::readLine sees it"
+            "a CRLF file reads the same as QGC sees it"
         );
         assert_eq!(
             token(

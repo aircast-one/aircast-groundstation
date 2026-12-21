@@ -830,12 +830,8 @@ pub fn view_inputs(pattern: &Value) -> Option<(Value, Value)> {
             approach.altitude
         },
     };
-    let visual = if pattern.get("complexItemType").and_then(Value::as_str) == Some(VTOL_PATTERN) {
-        "VTOLLandingPatternMapVisual.qml"
-    } else {
-        "FWLandingPatternMapVisual.qml"
-    };
-    let item = json!({ "kind": "object", "isSimpleItem": false, "landingCoordinate": place(&land), "slopeStartCoordinate": place(&slope), "finalApproachCoordinate": place(&approach), "mapVisualQML": visual });
+    let vtol = pattern.get("complexItemType").and_then(Value::as_str) == Some(VTOL_PATTERN);
+    let item = json!({ "kind": "object", "isSimpleItem": false, "landingCoordinate": place(&land), "slopeStartCoordinate": place(&slope), "finalApproachCoordinate": place(&approach), "vtol": vtol });
     let facts: Vec<Value> = field_values(pattern)
         .into_iter()
         .map(|(_, property, value)| json!({ "property": property, "value": value }))
@@ -1440,7 +1436,8 @@ mod tests {
     #[test]
     fn a_downloaded_landing_sequence_folds_back_into_the_pattern_it_came_from() {
         let sent: Vec<Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/fwland-sent-by-qt.json")).unwrap();
+            serde_json::from_str(include_str!("../tests/fixtures/fwland-sent-by-qgc.json"))
+                .unwrap();
         let items: Vec<crate::plandoc::Item> = sent
             .iter()
             .skip(1)
@@ -1497,9 +1494,9 @@ mod tests {
     }
 
     #[test]
-    fn each_landing_field_edit_moves_the_pattern_as_qt_moves_it() {
+    fn each_landing_field_edit_moves_the_pattern_as_qgc_moves_it() {
         let recorded: Value =
-            serde_json::from_str(include_str!("../tests/fixtures/fwland-edits-by-qt.json"))
+            serde_json::from_str(include_str!("../tests/fixtures/fwland-edits-by-qgc.json"))
                 .unwrap();
         let near = |a: &Value, b: &Value| {
             a.as_array()
@@ -1518,7 +1515,7 @@ mod tests {
                     .for_each(|key| {
                         assert!(
                             near(&edited[*key], &step["after"][*key]),
-                            "{field}: {key} {} vs Qt {}",
+                            "{field}: {key} {} vs QGC {}",
                             edited[*key],
                             step["after"][*key]
                         )
@@ -1547,9 +1544,9 @@ mod tests {
     }
 
     #[test]
-    fn a_new_landing_pattern_is_laid_out_behind_the_touchdown_as_qt_lays_it() {
-        let qt: Value = serde_json::from_str(include_str!(
-            "../tests/fixtures/landing-inserted-by-qt.json"
+    fn a_new_landing_pattern_is_laid_out_behind_the_touchdown_as_qgc_lays_it() {
+        let qgc: Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/landing-inserted-by-qgc.json"
         ))
         .unwrap();
         [(false, "fixedWing"), (true, "vtol")]
@@ -1565,7 +1562,7 @@ mod tests {
                 assert_eq!(
                     built[WIZARD],
                     json!(!vtol),
-                    "Qt opens a fixed wing landing in its wizard and a VTOL one finished"
+                    "QGC opens a fixed wing landing in its wizard and a VTOL one finished"
                 );
                 let mut saved = built.clone();
                 saved.as_object_mut().unwrap().remove(WIZARD);
@@ -1579,13 +1576,13 @@ mod tests {
                 assert!(
                     near(
                         &saved["landingApproachCoordinate"],
-                        &qt[name]["landingApproachCoordinate"]
+                        &qgc[name]["landingApproachCoordinate"]
                     ),
                     "{name}: {} vs {}",
                     saved["landingApproachCoordinate"],
-                    qt[name]["landingApproachCoordinate"]
+                    qgc[name]["landingApproachCoordinate"]
                 );
-                saved["landingApproachCoordinate"] = qt[name]["landingApproachCoordinate"].clone();
+                saved["landingApproachCoordinate"] = qgc[name]["landingApproachCoordinate"].clone();
                 fn numbers(v: &Value) -> Value {
                     match v {
                         Value::Number(n) => json!(n.as_f64()),
@@ -1596,7 +1593,7 @@ mod tests {
                         other => other.clone(),
                     }
                 }
-                assert_eq!(numbers(&saved), numbers(&qt[*name]));
+                assert_eq!(numbers(&saved), numbers(&qgc[*name]));
             });
     }
 
@@ -1607,7 +1604,7 @@ mod tests {
         let row = row(&pattern).unwrap();
         assert!(
             (row.distance - 944.2174039346808).abs() < 1e-6,
-            "Qt measured this pattern at 944.22 m, core {}",
+            "QGC measured this pattern at 944.22 m, core {}",
             row.distance
         );
         let straight = serde_json::json!({ "landingApproachCoordinate": pattern["landingApproachCoordinate"], "landCoordinate": pattern["landCoordinate"], "useLoiterToAlt": false });
@@ -1622,15 +1619,16 @@ mod tests {
     }
 
     #[test]
-    fn a_fixed_wing_landing_uploads_the_items_qt_sent() {
+    fn a_fixed_wing_landing_uploads_the_items_qgc_sent() {
         let pattern: Value =
             serde_json::from_str(include_str!("../tests/fixtures/fwland-pattern.json")).unwrap();
         let sent: Vec<Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/fwland-sent-by-qt.json")).unwrap();
+            serde_json::from_str(include_str!("../tests/fixtures/fwland-sent-by-qgc.json"))
+                .unwrap();
         let ours = items(&pattern, false).unwrap();
-        let qt: Vec<&Value> = sent.iter().skip(3).collect();
-        assert_eq!(ours.len(), qt.len());
-        ours.iter().zip(qt).for_each(|(mine, theirs)| {
+        let qgc: Vec<&Value> = sent.iter().skip(3).collect();
+        assert_eq!(ours.len(), qgc.len());
+        ours.iter().zip(qgc).for_each(|(mine, theirs)| {
             assert_eq!(i64::from(mine.command), theirs["command"].as_i64().unwrap());
             assert_eq!(
                 i64::from(mine.frame),

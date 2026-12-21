@@ -3191,8 +3191,8 @@ fn item_write(backend: &dyn Backend, path: &str, value: &str) -> Option<Value> {
         .then(|| {
             format!(
                 "Value must be within {} and {}",
-                qt_number(min.map_or(f64::MIN, shown)),
-                qt_number(max.map_or(f64::MAX, shown))
+                six_digits(min.map_or(f64::MIN, shown)),
+                six_digits(max.map_or(f64::MAX, shown))
             )
         })
     };
@@ -3407,7 +3407,7 @@ fn jump_stop(doc: &Document, sequence: f64) -> Option<f64> {
         .map(|number| number as f64)
 }
 
-pub(crate) fn qt_number(value: f64) -> String {
+pub(crate) fn six_digits(value: f64) -> String {
     let scientific = format!("{value:.5e}");
     let (mantissa, exponent) = scientific
         .split_once('e')
@@ -5194,7 +5194,7 @@ mod tests {
         assert!(is_text_mission("/a/m.waypoints") && is_text_mission("/a/m.txt"));
         assert!(
             !is_text_mission("/a/m.plan") && !is_text_mission("/a/m.WAYPOINTS"),
-            "QFileInfo::suffix compares case-sensitively"
+            "the suffix compares case-sensitively"
         );
         assert_eq!(
             plan_file_after_load("/a/b.c.waypoints"),
@@ -5271,13 +5271,13 @@ mod tests {
     }
 
     #[test]
-    fn the_editor_fields_of_each_command_are_the_ones_qt_builds() {
+    fn the_editor_fields_of_each_command_are_the_ones_qgc_builds() {
         let doc = plandoc::load(include_str!("../tests/fixtures/commands.plan"), 2).unwrap();
-        let qt: Vec<Value> = serde_json::from_str(include_str!(
-            "../tests/fixtures/itemfacts-commands-by-qt.json"
+        let qgc: Vec<Value> = serde_json::from_str(include_str!(
+            "../tests/fixtures/itemfacts-commands-by-qgc.json"
         ))
         .unwrap();
-        qt.iter().enumerate().for_each(|(index, expected)| {
+        qgc.iter().enumerate().for_each(|(index, expected)| {
             let metres = crate::read::Unit {
                 name: "m".to_string(),
                 factor: 1.0,
@@ -5291,7 +5291,7 @@ mod tests {
                 .filter(|(k, v)| mine.get(k.as_str()) != Some(v))
                 .map(|(k, v)| {
                     format!(
-                        "{k}:\n  core {}\n  qt   {v}",
+                        "{k}:\n  core {}\n  qgc   {v}",
                         mine.get(k.as_str()).unwrap_or(&Value::Null)
                     )
                 })
@@ -5577,12 +5577,12 @@ mod tests {
     fn range_limits_print_as_qstring_arg_does() {
         assert_eq!(
             (
-                qt_number(0.0),
-                qt_number(3600.0),
-                qt_number(f64::MAX),
-                qt_number(-f64::MAX),
-                qt_number(0.5),
-                qt_number(123456.0)
+                six_digits(0.0),
+                six_digits(3600.0),
+                six_digits(f64::MAX),
+                six_digits(-f64::MAX),
+                six_digits(0.5),
+                six_digits(123456.0)
             ),
             (
                 "0".into(),
@@ -5593,12 +5593,12 @@ mod tests {
                 "123456".into()
             )
         );
-        assert_eq!(qt_number(1_234_567.0), "1.23457e+06");
+        assert_eq!(six_digits(1_234_567.0), "1.23457e+06");
         assert_eq!(
             (
-                qt_number(999_999.5),
-                qt_number(9_999_999.0),
-                qt_number(0.000_099_999_99)
+                six_digits(999_999.5),
+                six_digits(9_999_999.0),
+                six_digits(0.000_099_999_99)
             ),
             ("1e+06".into(), "1e+07".into(), "0.0001".into()),
             "the exponent is read after rounding, as %g does"
@@ -5972,12 +5972,12 @@ mod tests {
         assert_eq!(
             state.undo.len(),
             UNDO_DEPTH,
-            "the oldest steps fall off as Qt's do"
+            "the oldest steps fall off as QGC's do"
         );
     }
 
     #[test]
-    fn a_sequence_number_selects_the_row_that_holds_it_as_qt_selects_it() {
+    fn a_sequence_number_selects_the_row_that_holds_it_as_qgc_selects_it() {
         let doc = plandoc::load(
             include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,

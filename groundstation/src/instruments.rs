@@ -242,7 +242,7 @@ fn converted(backend: &dyn Backend, fact: &Value) -> Option<(String, String)> {
         false => (unit.show(raw), unit.name.clone(), places),
     };
     Some((
-        crate::read::settled(crate::settingsstore::fixed_as_qt(shown, places)),
+        crate::read::settled(crate::settingsstore::fixed_exact(shown, places)),
         name,
     ))
 }
@@ -546,7 +546,7 @@ mod tests {
         let view = instruments_view(&Resting, &["vehicle/altitudeRelative".to_string()]);
         assert_eq!(
             view["items"][0]["value"], "0.0",
-            "Qt spells the fact and a vehicle sitting on the ground reports a hair under zero, so valueString arrives as -0.0 - and neither of us formats that string, so nothing stripped the sign before it reached an altimeter reading as below the launch point"
+            "QGC spells the fact and a vehicle sitting on the ground reports a hair under zero, so valueString arrives as -0.0 - and neither of us formats that string, so nothing stripped the sign before it reached an altimeter reading as below the launch point"
         );
     }
 
@@ -576,7 +576,7 @@ mod tests {
         let row = &view["items"][0];
         assert_eq!(
             row["missing"], true,
-            "Qt writes --.-- when a numeric fact is NaN, and a vehicle that has sent no HOME_POSITION cannot compute a distance to it - serving the placeholder drew \"--.-- ft\" on the flight row as a reading"
+            "QGC writes --.-- when a numeric fact is NaN, and a vehicle that has sent no HOME_POSITION cannot compute a distance to it - serving the placeholder drew \"--.-- ft\" on the flight row as a reading"
         );
         assert_eq!(
             row["missingReason"], "notReported",
@@ -694,7 +694,7 @@ mod tests {
         let speed = read("groundSpeed");
         assert_eq!(
             speed["value"], "8.3",
-            "a tie rounds away from zero, as QString::number does, where Rust's formatter would round 8.25 to the even 8.2; a speed is converted by the speed preference, which this operator left metric - applying the distance choice to every reading would have turned it into feet per second"
+            "a tie rounds away from zero, as QGC does, where Rust's formatter would round 8.25 to the even 8.2; a speed is converted by the speed preference, which this operator left metric - applying the distance choice to every reading would have turned it into feet per second"
         );
         assert_eq!(speed["units"], "m/s");
 

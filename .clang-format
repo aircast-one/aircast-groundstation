@@ -58,10 +58,8 @@ IncludeBlocks: Regroup
 IncludeCategories:
   - Regex: '^<[a-z].*>'  # System/STL headers
     Priority: 1
-  - Regex: '^<Q.*>'      # Qt headers
-    Priority: 2
   - Regex: '.*'           # Project headers
-    Priority: 3
+    Priority: 2
 
 # Alignment
 AlignAfterOpenBracket: Align

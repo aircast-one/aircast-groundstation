@@ -64,8 +64,6 @@ LINZ = "LINZ"  # Land Information New Zealand
 [files]
 extend-exclude = [
     "build/",
-    # Skills vendored from Qt (downloaded, not authored here) — held to their own standards.
-    "tools/skills/",
     "translations/",
     "*.ts",
     "libs/",

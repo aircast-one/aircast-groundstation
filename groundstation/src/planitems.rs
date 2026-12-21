@@ -224,7 +224,7 @@ mod tests {
         );
         assert!(
             items[1].params[3].is_nan(),
-            "a null param is NaN on the wire, as Qt sends it"
+            "a null param is NaN on the wire, as QGC sends it"
         );
         assert_eq!(
             (items[4].command, items[4].params[4], items[4].params[6]),
@@ -256,7 +256,7 @@ mod tests {
     }
 
     #[test]
-    fn a_jump_into_a_survey_is_refused_as_qt_refuses_it() {
+    fn a_jump_into_a_survey_is_refused_as_qgc_refuses_it() {
         let plan = json!({ "mission": { "firmwareType": 3, "plannedHomePosition": [1.0, 2.0, 3.0], "items": [
             { "type": "ComplexItem", "complexItemType": "survey", "TransectStyleComplexItem": { "Items": [
                 { "type": "SimpleItem", "command": 16, "frame": 3, "doJumpId": 2, "params": [0, 0, 0, 0, 1.1, 2.1, 10.0] },
@@ -279,13 +279,13 @@ mod tests {
 }
 
 #[cfg(test)]
-mod qt_oracle {
+mod qgc_oracle {
     use super::*;
 
     const FRAME_MISSION: i64 = 2;
 
-    fn same_on_the_wire(core: &UploadItem, qt: &Value) -> Result<(), String> {
-        let sent = qt["params"].as_array().unwrap();
+    fn same_on_the_wire(core: &UploadItem, qgc: &Value) -> Result<(), String> {
+        let sent = qgc["params"].as_array().unwrap();
         let param = |i: usize| sent[i].as_f64().unwrap_or(f64::NAN);
         let float = |mine: f64, theirs: f64| {
             (mine.is_nan() && theirs.is_nan()) || (mine as f32) == (theirs as f32)
@@ -295,10 +295,10 @@ mod qt_oracle {
             _ => (mine * 1e7) as i32,
         };
         let header = (
-            qt["seq"].as_u64().unwrap() as usize,
-            qt["frame"].as_i64().unwrap(),
-            qt["command"].as_i64().unwrap(),
-            qt["autoContinue"].as_bool().unwrap(),
+            qgc["seq"].as_u64().unwrap() as usize,
+            qgc["frame"].as_i64().unwrap(),
+            qgc["command"].as_i64().unwrap(),
+            qgc["autoContinue"].as_bool().unwrap(),
         );
         let floats = [0, 1, 2, 3, 6]
             .iter()
@@ -310,7 +310,7 @@ mod qt_oracle {
             floats && ints,
         ) {
             (true, true) => Ok(()),
-            _ => Err(format!("core {core:?}\n  qt {qt}")),
+            _ => Err(format!("core {core:?}\n  qgc {qgc}")),
         }
     }
 
@@ -343,14 +343,14 @@ mod qt_oracle {
         let differing: Vec<String> = items
             .iter()
             .zip(&sent)
-            .filter_map(|(core, qt)| same_on_the_wire(core, qt).err())
+            .filter_map(|(core, qgc)| same_on_the_wire(core, qgc).err())
             .collect();
         assert!(differing.is_empty(), "{}", differing.join("\n"));
     }
 
     #[test]
-    fn a_plan_with_sections_uploads_the_items_qt_sent_to_ardupilot_sitl() {
-        let sent = include_str!("../tests/fixtures/sectiontest-sent-by-qt.json");
+    fn a_plan_with_sections_uploads_the_items_qgc_sent_to_ardupilot_sitl() {
+        let sent = include_str!("../tests/fixtures/sectiontest-sent-by-qgc.json");
         let terrain_under_home = 0.0;
         agrees_with_home_altitude(
             include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
@@ -367,15 +367,15 @@ mod qt_oracle {
             .params[6];
         assert_eq!(
             file_home, 20.0,
-            "Qt's editor replaces the file's home altitude with the terrain height under it (MissionSettingsItem::_setHomeAltFromTerrain), so the model that owns the plan must apply that rule; flattening passes through whatever the document holds"
+            "QGC's editor replaces the file's home altitude with the terrain height under it (MissionSettingsItem::_setHomeAltFromTerrain), so the model that owns the plan must apply that rule; flattening passes through whatever the document holds"
         );
     }
 
     #[test]
-    fn a_survey_uploads_the_items_qt_sent_to_ardupilot_sitl() {
+    fn a_survey_uploads_the_items_qgc_sent_to_ardupilot_sitl() {
         agrees(
             include_str!("../tests/fixtures/survey-upload.plan"),
-            include_str!("../tests/fixtures/survey-sent-by-qt.json"),
+            include_str!("../tests/fixtures/survey-sent-by-qgc.json"),
         );
     }
 }

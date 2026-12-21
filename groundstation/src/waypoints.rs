@@ -35,31 +35,31 @@ pub fn not_compatible() -> String {
     )
 }
 
-fn qt_int(field: &str) -> i64 {
+fn lenient_int(field: &str) -> i64 {
     field.trim().parse::<i32>().map_or(0, i64::from)
 }
 
-fn qt_double(field: &str) -> f64 {
+fn lenient_double(field: &str) -> f64 {
     field.trim().parse::<f64>().unwrap_or(0.0)
 }
 
 fn row(line: &str) -> Option<Row> {
     let fields: Vec<&str> = line.split('\t').collect();
     (fields.len() == COLUMNS).then(|| Row {
-        sequence: qt_int(fields[0]),
-        current: qt_int(fields[1]) == 1,
-        frame: qt_int(fields[2]),
-        command: qt_int(fields[3]),
+        sequence: lenient_int(fields[0]),
+        current: lenient_int(fields[1]) == 1,
+        frame: lenient_int(fields[2]),
+        command: lenient_int(fields[3]),
         params: [
-            qt_double(fields[4]),
-            qt_double(fields[5]),
-            qt_double(fields[6]),
-            qt_double(fields[7]),
+            lenient_double(fields[4]),
+            lenient_double(fields[5]),
+            lenient_double(fields[6]),
+            lenient_double(fields[7]),
         ],
-        latitude: qt_double(fields[8]),
-        longitude: qt_double(fields[9]),
-        altitude: qt_double(fields[10]),
-        auto_continue: qt_int(fields[11]) == 1,
+        latitude: lenient_double(fields[8]),
+        longitude: lenient_double(fields[9]),
+        altitude: lenient_double(fields[10]),
+        auto_continue: lenient_int(fields[11]) == 1,
     })
 }
 

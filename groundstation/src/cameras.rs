@@ -1981,7 +1981,7 @@ mod tests {
         );
         assert!(
             owns(CAMERAS_CLASSIFY),
-            "the core answers classify itself and never asks Qt"
+            "the core answers classify itself and never asks the backend"
         );
     }
 }

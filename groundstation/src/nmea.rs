@@ -371,7 +371,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_gga_fix_becomes_a_position_with_qts_accuracy() {
+    fn a_gga_fix_becomes_a_position_with_qgcs_accuracy() {
         let gga =
             parse("$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47").unwrap();
         let mut reader = Reader::default();

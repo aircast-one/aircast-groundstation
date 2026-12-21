@@ -978,14 +978,14 @@ mod tests {
     }
 
     #[test]
-    fn every_provider_estimates_with_the_average_size_qt_gives_it() {
+    fn every_provider_estimates_with_the_average_size_qgc_gives_it() {
         let recorded = fixture();
         let wrong: Vec<String> = recorded["averageSizes"]
             .as_object()
             .unwrap()
             .iter()
             .filter(|(name, size)| Some(average_size(name)) != size.as_u64())
-            .map(|(name, size)| format!("{name}: qt {size} rust {}", average_size(name)))
+            .map(|(name, size)| format!("{name}: qgc {size} rust {}", average_size(name)))
             .collect();
         assert!(wrong.is_empty(), "{wrong:?}");
     }
@@ -1008,7 +1008,7 @@ mod tests {
                 };
                 let ours = tile_count(&region, zoom.parse().unwrap());
                 (Some(ours) != expected.as_u64())
-                    .then(|| format!("{key}: qt {expected} rust {ours}"))
+                    .then(|| format!("{key}: qgc {expected} rust {ours}"))
             })
             .collect();
         assert!(wrong.is_empty(), "{wrong:?}");

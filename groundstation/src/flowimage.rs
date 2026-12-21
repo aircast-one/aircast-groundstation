@@ -261,12 +261,12 @@ mod tests {
                 height: 2,
                 rgba: grey(&[0, 255])
             }),
-            "maxval scales and comments are skipped like QImage's PPM reader"
+            "maxval scales and comments are skipped like QGC's PPM reader"
         );
         assert_eq!(
             encoded(IMG_JPEG, pgm),
             encoded(IMG_PGM, pgm),
-            "QImage::loadFromData ignores the declared type"
+            "the loader ignores the declared type"
         );
         assert_eq!(encoded(IMG_PNG, b"not an image"), None);
         assert_eq!(
@@ -300,7 +300,7 @@ mod tests {
         assert_eq!(
             (receiver.index, receiver.image.is_none()),
             (2, true),
-            "QGCImageProvider stores the null QImage"
+            "QGCImageProvider stores a null image"
         );
     }
 

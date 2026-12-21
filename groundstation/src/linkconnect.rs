@@ -312,12 +312,7 @@ fn edit_refusal(
         .as_f64()
         .filter(|v| v.fract() == 0.0)
         .map(|v| v as i64);
-    let tcp = crate::links::kind(
-        element
-            .get("settingsURL")
-            .and_then(Value::as_str)
-            .unwrap_or(""),
-    ) == "tcp";
+    let tcp = element.get("linkKind").and_then(Value::as_str) == Some("tcp");
     match field {
         "name" => match text {
             Some("") | None => Some("A link needs a name.".to_string()),
@@ -523,7 +518,7 @@ mod tests {
         assert_eq!(
             connect(&manager, path, r#"["@links.linkConfigurations.7"]"#)["refusal"],
             "noSuchLink",
-            "a stale position reaches Qt as a null config"
+            "a stale position reaches the backend as a null config"
         );
         assert_eq!(connect(&manager, path, "[]")["refusal"], "malformed");
     }
@@ -659,7 +654,7 @@ mod tests {
     #[test]
     fn a_link_setting_is_changed_only_on_a_link_that_is_not_live_and_only_to_a_value_its_field_takes()
      {
-        let tcp = json!({ "name": "Bench", "settingsURL": "TcpSettings.qml", "children": [] });
+        let tcp = json!({ "name": "Bench", "linkKind": "tcp", "children": [] });
         let others = vec!["SITL".to_string()];
         let rates = [57600, 115200];
         let check = |field, asked: Value| edit_refusal(field, &asked, &tcp, &others, &rates);
@@ -703,7 +698,7 @@ mod tests {
             fn watch(&self, _p: &[String]) {}
         }
         let manager = Manager(RefCell::new(vec![
-            json!({ "name": "Live", "settingsURL": "UdpSettings.qml", "children": ["link"] }),
+            json!({ "name": "Live", "linkKind": "udp", "children": ["link"] }),
             tcp.clone(),
         ]));
         assert_eq!(

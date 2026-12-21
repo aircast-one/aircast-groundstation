@@ -364,7 +364,7 @@ mod tests {
         );
         assert!(
             quad.calls.borrow().is_empty(),
-            "the list is the core's, no Qt command tree is asked"
+            "the list is the core's, no QGC command tree is asked"
         );
 
         let vtol = Tree {

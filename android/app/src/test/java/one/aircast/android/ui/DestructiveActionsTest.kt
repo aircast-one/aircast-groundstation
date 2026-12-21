@@ -63,7 +63,7 @@ class DestructiveActionsTest {
         ).single()
 
         assertEquals(
-            "the head used to carry Qt's literal question here; two sources of truth for one " +
+            "the head used to carry QGC's literal question here; two sources of truth for one " +
                 "destructive action had already disagreed on wording",
             "Put every camera setting back to its factory value. This cannot be undone.",
             reset.prompt,
@@ -75,7 +75,7 @@ class DestructiveActionsTest {
         val reset = destructiveActions(served(action("resetSettings", "ready"))).single()
 
         assertEquals(
-            "PhotoVideoControl.qml labels the row, names the button and titles the dialog separately",
+            "PhotoVideoControl labels the row, names the button and titles the dialog separately",
             Triple("LresetSettings", "BresetSettings", "resetSettings"),
             Triple(reset.label, reset.button, reset.title),
         )

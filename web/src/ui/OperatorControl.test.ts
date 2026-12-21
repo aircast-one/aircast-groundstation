@@ -84,7 +84,7 @@ describe('OperatorControlTest', () => {
     expect(acquireLabel(controlStation(elsewhere(false)))).toBe('Send request');
   });
 
-  it('a pending request keeps the button but disables it like the QML', () => {
+  it('a pending request keeps the button but disables it like QGC', () => {
     const pending = controlStation(elsewhere(false, false))!;
     expect(acquireLabel(pending)).toBe('Send request');
     expect(acquireEnabled(pending, false)).toBe(false);
@@ -99,7 +99,7 @@ describe('OperatorControlTest', () => {
   it('the timeout is only spent when takeover has to be asked for', () => {
     expect(
       requestTimeoutSeconds(controlStation(elsewhere(true))!, 10),
-      "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QML does with it too",
+      "Vehicle::requestOperatorControl clamps anything outside 3..60 to the setting's default, so this 0 is what the API takes and never what the command carries - it means do not start a waiting timer, which is what the QGC does with it too",
     ).toBe(0);
     expect(requestTimeoutSeconds(controlStation(elsewhere(false))!, 10)).toBe(10);
   });

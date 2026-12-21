@@ -1089,7 +1089,7 @@ mod tests {
     use crate::bootloader::simulated::Board;
 
     #[test]
-    fn a_bin_file_flashes_through_every_phase_and_reports_qt_status_lines() {
+    fn a_bin_file_flashes_through_every_phase_and_reports_qgc_status_lines() {
         let mut events = Vec::new();
         let firmware = vec![0x5au8; 300];
         flash(Board::new(5, 50, 1024), "fw.bin", &firmware, &mut |event| {
@@ -1220,7 +1220,7 @@ mod tests {
         assert_eq!(
             (outcome, lines, pauses),
             (Ok(()), vec![REPLUG.to_string(), BOARD_GONE.to_string()], 4),
-            "back after the unplug counts even before its description says BL, as Qt's found-board loop does; the unplug is reported as FirmwareUpgrade.qml's onBoardGone"
+            "back after the unplug counts even before its description says BL, as QGC's found-board loop does; the unplug is reported as FirmwareUpgrade's onBoardGone"
         );
         assert_eq!(
             found_device("PX4 BL FMU v5.x", "/dev/ttyACM0"),
@@ -1237,7 +1237,7 @@ mod tests {
         assert_eq!(
             (outcome, pauses),
             (Err(FLASH_CANCELLED.to_string()), 1000),
-            "the search has no time limit, as the Qt find-board loop runs until cancel"
+            "the search has no time limit, as the QGC find-board loop runs until cancel"
         );
         assert!(
             in_bootloader("PX4 BL FMU v5.x")

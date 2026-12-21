@@ -154,7 +154,7 @@ export const requestSerialPort = async (): Promise<void> => {
   await refreshSerialPorts();
 };
 
-const parityOf = (qtParity: number): ParityType => ({ 2: 'even', 3: 'odd' } as Record<number, ParityType>)[qtParity] ?? 'none';
+const parityOf = (parity: number): ParityType => ({ 2: 'even', 3: 'odd' } as Record<number, ParityType>)[parity] ?? 'none';
 
 const serialClosed = (id: number, reason: string) => {
   serialSessions.delete(id);

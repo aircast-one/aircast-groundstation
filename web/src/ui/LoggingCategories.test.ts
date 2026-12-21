@@ -21,7 +21,7 @@ describe('LoggingCategoriesTest', () => {
   it('searching matches anywhere in the full name, ignoring case', () => {
     const read = logCategories(served)!;
     expect(filteredCategories(read.categories, 'HUB').map((it) => it.name)).toEqual(['groundstation::hub']);
-    expect(filteredCategories(read.categories, '  ').map((it) => it.name), 'QSortFilterProxyModel::setFilterFixedString matches the text as typed').toEqual([]);
+    expect(filteredCategories(read.categories, '  ').map((it) => it.name), 'the filter matches the text as typed').toEqual([]);
   });
 
   it('the tree starts collapsed, lists children under their parent and opens one level per expanded parent like TreeView', () => {

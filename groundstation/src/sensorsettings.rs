@@ -349,7 +349,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn device_ids_decode_like_the_qml_decoder() {
+    fn device_ids_decode_like_the_qgc_decoder() {
         assert_eq!(decode_compass_id(0), "");
         assert_eq!(
             decode_device_id("INS_ACC_ID", (0x34 << 16) | (1 << 3) | 2),

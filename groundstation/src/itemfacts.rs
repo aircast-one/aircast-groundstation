@@ -109,7 +109,7 @@ pub fn grid_note(kind: &str) -> Option<&'static str> {
         .then_some("The polygon outlines the structure's surface, not the flight path.")
 }
 
-fn qt_area_help(backend: &dyn Backend, item: &str, read: &Value) -> Option<&'static str> {
+fn area_help_for(backend: &dyn Backend, item: &str, read: &Value) -> Option<&'static str> {
     let (kind, shape) = [
         ("SurveyComplexItem", "survey", "surveyAreaPolygon"),
         (
@@ -132,7 +132,7 @@ fn qt_area_help(backend: &dyn Backend, item: &str, read: &Value) -> Option<&'sta
     )
 }
 
-fn qt_entry_point(item: &str, read: &Value) -> Option<Value> {
+fn entry_point(item: &str, read: &Value) -> Option<Value> {
     let kind = match read.get("class").and_then(Value::as_str)? {
         "SurveyComplexItem" => "survey",
         "CorridorScanComplexItem" => "CorridorScan",
@@ -379,7 +379,7 @@ pub fn command_info(read: &Value) -> [(String, Value); 6] {
     ]
 }
 
-fn qt_vehicle_class(backend: &dyn Backend) -> crate::cmdinfo::VehicleClass {
+fn vehicle_class(backend: &dyn Backend) -> crate::cmdinfo::VehicleClass {
     let vehicle = backend.value_fields("plan.controllerVehicle", "vtol,fixedWing");
     match (flag(&vehicle, "vtol"), flag(&vehicle, "fixedWing")) {
         (true, _) => crate::cmdinfo::VehicleClass::Vtol,
@@ -406,7 +406,7 @@ pub fn item_facts_view(backend: &dyn Backend, args: &[String]) -> Value {
         false => Vec::new(),
     };
     let fields = match (lists.is_empty(), available && !simple) {
-        (true, true) => owned(&read, &item, qt_vehicle_class(backend)),
+        (true, true) => owned(&read, &item, vehicle_class(backend)),
         _ => lists,
     };
     let info = command_info(&read);
@@ -417,9 +417,9 @@ pub fn item_facts_view(backend: &dyn Backend, args: &[String]) -> Value {
         "index": index,
         "simple": simple,
         "fields": fields,
-        "areaHelp": (available && !simple).then(|| qt_area_help(backend, &item, &read)).flatten(),
+        "areaHelp": (available && !simple).then(|| area_help_for(backend, &item, &read)).flatten(),
         "gridNote": (read.get("class").and_then(Value::as_str) == Some("StructureScanComplexItem")).then(|| grid_note("StructureScan")).flatten(),
-        "entryPoint": qt_entry_point(&item, &read),
+        "entryPoint": entry_point(&item, &read),
         "landing": matches!(read.get("class").and_then(Value::as_str), Some("FixedWingLandingComplexItem" | "VTOLLandingComplexItem")),
         "landingNotes": match read.get("class").and_then(Value::as_str) {
             Some("FixedWingLandingComplexItem") => json!(crate::landingpattern::notes(false)),
@@ -451,7 +451,7 @@ pub fn item_facts_view(backend: &dyn Backend, args: &[String]) -> Value {
         "rawEdit": simple && flag(&read, "rawEdit"),
         "friendlyEditAllowed": simple && flag(&read, "friendlyEditAllowed"),
         "previousCoordinate": match available {
-            true => qt_previous_coordinate(backend, index).map_or(Value::Null, |(latitude, longitude)| json!({ "latitude": latitude, "longitude": longitude })),
+            true => previous_coordinate(backend, index).map_or(Value::Null, |(latitude, longitude)| json!({ "latitude": latitude, "longitude": longitude })),
             false => Value::Null,
         },
     });
@@ -471,7 +471,7 @@ pub fn item_facts_view(backend: &dyn Backend, args: &[String]) -> Value {
     }
 }
 
-fn qt_previous_coordinate(backend: &dyn Backend, index: usize) -> Option<(f64, f64)> {
+fn previous_coordinate(backend: &dyn Backend, index: usize) -> Option<(f64, f64)> {
     (1..index).rev().find_map(|before| {
         let read = backend.value_fields(
             &format!("{ITEM_ROOT}.{before}"),
@@ -614,7 +614,7 @@ mod tests {
     }
 
     #[test]
-    fn qt_landing_rows_choose_distance_or_glide_slope_by_radio_button() {
+    fn qgc_landing_rows_choose_distance_or_glide_slope_by_radio_button() {
         let read = json!({ "class": "FixedWingLandingComplexItem", "facts": [fact("ValueSetIsDistance", "valueSetIsDistance", 0.0), fact("LandingDistance", "landingDistance", 100.0), fact("GlideSlope", "glideSlope", 5.0)] });
         let rows = owned(&read, "item", crate::cmdinfo::VehicleClass::FixedWing);
         let row = |suffix: &str| {
@@ -824,7 +824,7 @@ mod tests {
                 &json!(false),
                 &json!("plan.missionController.visualItems.2.cameraCalc.valueSetIsDistance")
             ),
-            "Set by reads the bool fact, which Qt serves as a number"
+            "Set by reads the bool fact, which QGC serves as a number"
         );
 
         let custom = item_facts_view(

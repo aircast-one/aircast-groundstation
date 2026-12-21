@@ -4,7 +4,7 @@ A native map for the Android frontend: MapLibre in Compose, driven entirely thro
 `QGCBridgeCore`, on tiles from QGroundControl's own cache.
 
 Phase 4 of `NATIVE_ANDROID_REWRITE.md`. It began as a spike asking whether a native map could
-replace the QML one. It does: `:app` hosts it as the Plan tab and the Fly map, and the module is now named `map`.
+replace the desktop one. It does: `:app` hosts it as the Plan tab and the Fly map, and the module is now named `map`.
 
 The sections below are in the order they were learned, which is not the order
 anyone needs them. Roughly:
@@ -56,22 +56,14 @@ without going through the app's navigation, and both routes render the same comp
 whatever the harness shows is what the tab shows:
 
 ```
-adb shell am start -n one.aircast.app/.MainActivity          # boots Qt
+adb shell am start -n one.aircast.app/.MainActivity
 adb shell am start -n one.aircast.app/one.aircast.map.MapHarnessActivity
 ```
-
-`am start -S` force-stops the whole package, so using it on the harness activity kills Qt seconds
-after the main app booted it. Use it on `MainActivity` if you want a clean restart, never on the
-harness. The symptom is "Bridge not running" and `No implementation found for QGCBridge.get` in
-logcat, which reads like a broken bridge rather than a test harness shooting Qt.
 
 **Do not name a cause the bridge cannot see.** A failed read says a read failed. It does not say
 why, and the map used to answer it with "start the main app first" — true of the harness, and in
 the app's Plan tab an instruction to do the thing already done. It says "Waiting for
 QGroundControl", which is the observation. The harness hint lives here instead, where it is true.
-
-**The main app has to start first.** Launching the harness alone never boots Qt, so the bridge
-natives are unregistered and every call throws. The header says so when that happens.
 
 Placing anything uses the vehicle's position, falling back to the map centre, so the harness can be
 driven with no vehicle connected.
@@ -119,7 +111,7 @@ belongs to.
 
 Takeoff and RTL are named rather than drawn. Both report `coordinate` 0,0, and the only position
 either has is the launch point, which the settings item already draws - `setLaunchCoordinate`
-does not fill the takeoff's own coordinate because `QGeoCoordinate(0, 0)` reports as valid, so its
+does not fill the takeoff's own coordinate because `0, 0` reports as valid, so its
 `if (!coordinate().isValid())` guard never fires. Stacking two more markers on the launch point
 would be clutter rather than information, so the panel says "3 items (takeoff, RTL)" instead. That
 a plan ends in a return to launch is worth knowing and was invisible before.
@@ -154,12 +146,6 @@ in `PlanBridge.kt` is the one lookup for all of them.
 `children`. Reading the item gives you no polygon at all; it needs its own read at
 `…visualItems.N.surveyAreaPolygon`.
 
-**The bridge owns the plan controller, not the QML view.** `rootObject("plan")` creates a
-`PlanMasterController` on first use and calls `start()` on it, precisely so a native frontend does
-not need a QML view to own one. So `plan.*` here addresses the bridge's controller, and the QML plan
-view's controller is a different object entirely. Nothing about this depends on `PlanView.qml`, and
-the Phase 6 host teardown does not take it away.
-
 **A plan item can exist without being on the map.** Inserting a takeoff puts a real item in the
 plan, but on a copter it specifies no coordinate of its own, so nothing is drawn and the item
 count does not move. Counting drawn markers to decide whether a bridge call worked reports a
@@ -186,11 +172,6 @@ longer disarms the app's other screens. It did once: `watch` and `setEventListen
 single-owner, and taking either froze the telemetry on the screen a pilot flies from. Anything
 calling the single-argument forms lands in a shared `"default"` bucket, so always pass the client.
 
-**Let the bridge off the hook.** A watch registered before Qt has its natives in place throws. If
-the path stays in the watched set nothing ever retries it, and the screen reports a dead bridge at
-one that came up a second later. Watches are released when the map goes away too, because the
-watcher polls and diffs every path at 200 ms and stops only when told to watch nothing.
-
 **Draw what the values say, not what movement says.** The vehicle marker used to be redrawn only
 when the position changed, behind an early return, so a vehicle rotating on the spot never updated
 its arrow. The effect is keyed on everything it draws.
@@ -201,13 +182,6 @@ clearing the marker on an unusable position never triggers, and it is also why t
 `PlanMasterController::_activeVehicleChanged` clears a clean plan with `removeAll()` when the active
 vehicle becomes null, but stopping a vehicle does not make it null. Measured: an uploaded plan of
 two items and 88 transects was still there eighty seconds after the vehicle stopped sending.
-
-**What that handler does, from source and not reproduced.** In the plan view, on an actual vehicle
-change: a dirty plan emits `promptForPlanUsageOnVehicleChange` and waits for a decision, which QML
-answers with a dialog and a native frontend answers with nothing; a clean plan is cleared if the
-vehicle went away, or replaced by the new vehicle's plan if one took over. So a native Plan tab that
-ever sees a real vehicle change will either keep a plan silently associated with a different
-vehicle, or lose a clean one. Neither is reachable by stopping a vehicle.
 
 **A lost link does not make the position unusable.** QGC keeps the `Vehicle` and its last known
 coordinate after heartbeats stop, so `isPlottable` stays true and the marker keeps drawing a live
@@ -222,7 +196,7 @@ accumulated over time and cannot be re-read from the bridge, so it is the one pi
 has to outlive the screen rather than die with it. Anything else added here should be sorted into
 one of those two piles deliberately.
 
-**Poll only while something is watching.** Every poll is a blocking trip into the Qt thread. As its
+**Poll only while something is watching.** Every poll is a blocking trip into the core. As its
 own activity the screen stopped polling when it went away; hosted as a tab it stays composed while
 the app is in the background, so the loop is gated on the lifecycle. Measured on the phone: ten
 polls in seven seconds in the foreground, none at all backgrounded, ten again on resume.
@@ -243,7 +217,7 @@ immediately, which a drag handler is right to read as something else, and it pro
 pan and no selection change at once — three outcomes that look like a broken handler and are the
 verb. `input swipe x y x y 900` is a long press.
 
-**Never call the bridge from the main thread.** Calls block on the Qt thread. Touch handlers and
+**Never call the bridge from the main thread.** Calls block. Touch handlers and
 button callbacks all go through a background dispatcher.
 
 **The poll cost is linear in surveys, and the headroom is real but finite.** A poll is four blocking
@@ -266,7 +240,7 @@ quoting.
 **Read a list once and parse it many times.** Mission items, surveys and the terrain profile all
 come out of the same item list. Fetching it once per poll instead of once per consumer halved the
 poll, from a median of 66 ms to 32 ms on an 84 point survey. Each call serialises the whole
-subtree to JSON and blocks the Qt thread while it does, so the cost is in the trip, not the
+subtree to JSON and blocks while it does, so the cost is in the trip, not the
 parsing.
 
 **An upload can be reported as asked, never as done.** `sendToVehicle` returns void and nothing
@@ -318,7 +292,7 @@ A failed load is not destructive. With a survey in the plan, loading a missing f
 file that exists but is not a plan both left the item count untouched, so opening the wrong document
 costs nothing but the attempt.
 
-**What the plan file affordances have to do, taken from `PlanView.qml` rather than invented.** Save
+**What the plan file affordances have to do, taken from QGC's plan view rather than invented.** Save
 and Save As are both enabled on `containsItems && !syncInProgress`. Save reuses the existing file
 when there is one — `currentPlanFile != ""` means call `saveToCurrent()`, otherwise it behaves as
 Save As and asks for a destination. That branch is the whole reason a one-slot design is avoidable:
@@ -334,7 +308,7 @@ next Save writes a blank plan over their mission and reports success. `PlanMapSc
 `onClear` and shows the button only when the host supplies one, because the dependency runs app to
 map and nothing in here can reach the document reference.
 
-**Clear is local, where QGC's is not.** `PlanView.qml`'s Clear Mission calls `removeAllFromVehicle`
+**Clear is local, where QGC's is not.** QGC's Clear Mission calls `removeAllFromVehicle`
 and wipes the aircraft as well as the controller, behind a modal confirmation and coloured red.
 `Clear` here calls `removeAll`, which empties the controller only, because starting a plan over is
 the local intent and Upload already exists for anyone who wants the empty plan flown. A deliberate
@@ -354,12 +328,6 @@ here asks the same question rather than being the one place that discards a surv
 
 **`clearAllInteractive` does not clear anything stored.** It ends an interactive edit. A button
 built on it reports success and changes nothing. `deletePolygon` is the real path.
-
-**Writes can take an object now.** `writePath` resolves an `@path` value to a QObject and
-type-checks it against the property, as of qgroundcontrol `78040316a`. That is what makes the
-vehicle picker possible: `vehicles.activeVehicle` is a writable `Vehicle*`, and the write names an
-entry in the manager's own list rather than a copy of it. The picker only appears with more than one
-vehicle connected, because with one there is nothing to choose.
 
 ## What MapLibre taught us
 
@@ -781,19 +749,6 @@ against 36 to 89 ms for the whole one. Those absolutes are lower than the 247-29
 three reads and the caches were warm - the ratio is like for like, the numbers
 are not comparable across the two runs.
 
-A watch does not fix it, and I wrote here an hour ago that it would. `Watcher`
-in QGCBridgeCore.cc polls on a QTimer and diffs: every tick it calls
-`readPath`, serialises the result to a string and compares it to the last one.
-Watching `visualItems` would run this same quarter-second serialisation on the
-Qt thread - the one carrying MAVLink - and add a whole-JSON string compare.
-That is worse than polling it from here, not better.
-
-The source says so itself, in a note above the class: watched paths are polled
-and diffed rather than signal-connected, to be revisited if the poll cost bites.
-It bites at 200 items. The fix is in the bridge - notify-signal connections, or
-a read that can be asked for less than everything - and neither is in this
-module.
-
 ## Weight
 
 Upload is a filled button and everything else is text. It is the action that finishes the job — the
@@ -807,7 +762,7 @@ with nothing to say where one ended.
 ## Naming
 
 The vehicle sync buttons are `Download` and `Upload`, which is what QGC calls them — "Download from
-Vehicle" and "Upload" in `PlanView.qml`. They used to be `Load` and `Send`. That mattered once the
+Vehicle" and "Upload" in QGC's plan view. They used to be `Load` and `Send`. That mattered once the
 app's Plan tab grew an `Open / Save / Save as` row above the map: `Load` beside `Open` reads as two
 ways to do one thing, when one moves a plan to and from the aircraft and the other to and from a
 file. Taking QGC's vocabulary rather than inventing keeps the two pairs distinct without anyone

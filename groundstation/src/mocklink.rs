@@ -2039,7 +2039,7 @@ impl Sim {
             .find(|item| item.x != 0 || item.y != 0)
             .map(|item| (degrees(item.x), degrees(item.y)));
         let far = start.filter(|place| {
-            crate::terrain::qt_distance(*place, (self.lat, self.lon)) > PLAN_SNAP_M
+            crate::terrain::haversine_distance(*place, (self.lat, self.lon)) > PLAN_SNAP_M
                 && !self.armed
                 && !self.airborne()
         });

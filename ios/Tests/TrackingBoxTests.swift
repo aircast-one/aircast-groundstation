@@ -46,8 +46,8 @@ final class TrackingBoxTests: XCTestCase {
         XCTAssertEqual(sent["height"]!, 0.2, accuracy: 1e-9)
     }
 
-    func testADragAimsOnlyOnceTrackingHasBeenArmedAsTheQtViewDoes() {
-        XCTAssertFalse(trackingCanAim(trackingReading(camera(active: false))), "FlyViewVideo.qml:157 creates an ROI only when trackingEnabled; a drag before that arms nothing")
+    func testADragAimsOnlyOnceTrackingHasBeenArmedAsTheQgcViewDoes() {
+        XCTAssertFalse(trackingCanAim(trackingReading(camera(active: false))), "FlyViewVideo:157 creates an ROI only when trackingEnabled; a drag before that arms nothing")
         XCTAssertTrue(trackingCanAim(trackingReading(camera(active: true))))
         XCTAssertFalse(trackingCanAim(trackingReading(camera(active: true, shapes: "[]"))))
         XCTAssertFalse(trackingCanAim(nil))

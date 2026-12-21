@@ -214,7 +214,7 @@ pub fn owns(path: &str) -> bool {
     .contains(&path)
 }
 
-fn qt_path(method: &str) -> String {
+fn controller_path(method: &str) -> String {
     format!("vehicle.gimbalController.{method}")
 }
 
@@ -237,14 +237,14 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
             backend,
             Some(op("center", Value::Null)),
             vehicle,
-            &qt_path("centerGimbal"),
+            &controller_path("centerGimbal"),
             "[]",
         ),
         GIMBAL_TILT_90 => crate::guided::dispatch(
             backend,
             Some(op("tilt90", Value::Null)),
             vehicle,
-            &qt_path("sendPitchBodyYaw"),
+            &controller_path("sendPitchBodyYaw"),
             "[-90, 0]",
         ),
         GIMBAL_PITCH => match given
@@ -253,10 +253,11 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
             .filter(|v| v.is_finite())
         {
             Some(pitch) => {
-                let qt_body_yaw =
-                    crate::read::value_number(&backend.value(&qt_path("activeGimbal.bodyYaw")))
-                        .filter(|v| v.is_finite());
-                let qt_args = qt_body_yaw.map_or_else(
+                let body_yaw = crate::read::value_number(
+                    &backend.value(&controller_path("activeGimbal.bodyYaw")),
+                )
+                .filter(|v| v.is_finite());
+                let aim_args = body_yaw.map_or_else(
                     || "[]".to_string(),
                     |yaw| json!([pitch, yaw, false]).to_string(),
                 );
@@ -264,8 +265,8 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                     backend,
                     Some(op("pitch", json!({ "pitch": pitch }))),
                     vehicle,
-                    &qt_path("sendPitchBodyYaw"),
-                    &qt_args,
+                    &controller_path("sendPitchBodyYaw"),
+                    &aim_args,
                 )
             }
             None => {
@@ -283,7 +284,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                     backend,
                     Some(op("aim", json!({ "pitch": pitch, "bodyYaw": body_yaw }))),
                     vehicle,
-                    &qt_path("sendPitchBodyYaw"),
+                    &controller_path("sendPitchBodyYaw"),
                     &json!([pitch, body_yaw, false]).to_string(),
                 )
             }
@@ -305,7 +306,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 backend,
                 Some(op("aim", json!({ "pitch": pitch, "bodyYaw": body_yaw }))),
                 vehicle,
-                &qt_path("sendPitchBodyYaw"),
+                &controller_path("sendPitchBodyYaw"),
                 &json!([pitch, body_yaw, false]).to_string(),
             ),
             _ => {
@@ -332,7 +333,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                             json!({ "pitch": pitch, "yaw": yaw, "held": true }),
                         )),
                         vehicle,
-                        &qt_path("sendRate"),
+                        &controller_path("sendRate"),
                         "[]",
                     )
                 }),
@@ -345,14 +346,14 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
             backend,
             Some(op("retract", Value::Null)),
             vehicle,
-            &qt_path("setGimbalRetract"),
+            &controller_path("setGimbalRetract"),
             "[true]",
         ),
         GIMBAL_YAW_LOCK => crate::guided::dispatch(
             backend,
             Some(op("yawLock", json!({ "lock": on }))),
             vehicle,
-            &qt_path("setGimbalYawLock"),
+            &controller_path("setGimbalYawLock"),
             &json!([on]).to_string(),
         ),
         GIMBAL_CONTROL => match on {
@@ -360,14 +361,14 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 backend,
                 Some(op("acquire", Value::Null)),
                 vehicle,
-                &qt_path("acquireGimbalControl"),
+                &controller_path("acquireGimbalControl"),
                 "[]",
             ),
             false => crate::guided::dispatch(
                 backend,
                 Some(op("release", Value::Null)),
                 vehicle,
-                &qt_path("releaseGimbalControl"),
+                &controller_path("releaseGimbalControl"),
                 "[]",
             ),
         },
@@ -387,7 +388,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 backend,
                 Some(op("onScreen", screen)),
                 vehicle,
-                &qt_path("gimbalOnScreenControl"),
+                &controller_path("gimbalOnScreenControl"),
                 &json!([pan, tilt, true, false, false]).to_string(),
             )
         }
@@ -409,7 +410,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 backend,
                 Some(op("drag", drag)),
                 vehicle,
-                &qt_path("gimbalOnScreenControl"),
+                &controller_path("gimbalOnScreenControl"),
                 &json!([pan, tilt, true, false, false]).to_string(),
             )
         }
@@ -420,7 +421,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 json!({ "managerCompid": given.get(0), "deviceId": given.get(1) }),
             )),
             vehicle,
-            &qt_path("setActiveGimbal"),
+            &controller_path("setActiveGimbal"),
             args,
         ),
         _ => {
@@ -618,7 +619,7 @@ mod tests {
                     .clone()
             ),
             (json!(false), json!(true)),
-            "GimbalIndicator.qml shows Yaw Lock only when the gimbal reports the capability"
+            "GimbalIndicator shows Yaw Lock only when the gimbal reports the capability"
         );
         assert_eq!(
             indicator(

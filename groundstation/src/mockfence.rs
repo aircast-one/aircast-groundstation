@@ -72,7 +72,7 @@ pub fn breached(zones: &[Zone], at: (f64, f64)) -> bool {
             centre,
             radius,
             inclusion,
-        } => (crate::terrain::qt_distance(*centre, at) <= *radius) != *inclusion,
+        } => (crate::terrain::haversine_distance(*centre, at) <= *radius) != *inclusion,
     })
 }
 

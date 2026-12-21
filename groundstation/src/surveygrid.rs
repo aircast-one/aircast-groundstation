@@ -585,7 +585,7 @@ mod tests {
     }
 
     #[test]
-    fn the_refly_ordering_reads_three_of_the_four_corners_qt_measures() {
+    fn the_refly_ordering_reads_three_of_the_four_corners_qgc_measures() {
         let anchor = (47.3960, 8.5440);
         let near: Vec<Vec<Point>> = vec![
             vec![(47.3961, 8.5441), (47.3980, 8.5441)],
@@ -622,7 +622,7 @@ mod tests {
         assert_eq!(
             shortest_from(anchor, only_last_end)[0][0],
             (47.3990, 8.5490),
-            "Qt computes the distance to the last transect's end and its loop never reads it, so the nearest corner is ignored; matching Qt means ignoring it here too"
+            "QGC computes the distance to the last transect's end and its loop never reads it, so the nearest corner is ignored; matching QGC means ignoring it here too"
         );
     }
 
@@ -696,7 +696,7 @@ mod tests {
                 (
                     name.clone(),
                     ours == expected,
-                    format!("{name}\n  qt:   {expected}\n  rust: {ours}"),
+                    format!("{name}\n  qgc:   {expected}\n  rust: {ours}"),
                 )
             })
             .collect();
@@ -712,7 +712,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} cases differ from the Qt generator:\n{}",
+            "{} of {} cases differ from the QGC generator:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")

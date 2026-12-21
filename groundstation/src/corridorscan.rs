@@ -164,7 +164,7 @@ mod tests {
                 (
                     name.clone(),
                     ours == expected,
-                    format!("{name}\n  qt:   {expected}\n  rust: {ours}"),
+                    format!("{name}\n  qgc:   {expected}\n  rust: {ours}"),
                 )
             })
             .collect();
@@ -176,7 +176,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} corridors differ from the Qt generator:\n{}",
+            "{} of {} corridors differ from the QGC generator:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")
@@ -200,12 +200,12 @@ mod tests {
         assert_eq!(
             transect_count(300.0, 0.0),
             1,
-            "no footprint is one pass, as the Qt item treats it"
+            "no footprint is one pass, as the QGC item treats it"
         );
         assert_eq!(
             transect_count(300.0, 0.1),
             1000,
-            "the Qt item caps a corridor at 1000 transects"
+            "the QGC item caps a corridor at 1000 transects"
         );
         assert_eq!(
             transect_spacing(300.0, 0.1),

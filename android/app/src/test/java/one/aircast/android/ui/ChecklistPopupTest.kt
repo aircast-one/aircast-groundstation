@@ -61,7 +61,7 @@ class ChecklistPopupTest {
     }
 
     @Test
-    fun `the popup is due only when every flag Qt reads is set`() {
+    fun `the popup is due only when every flag QGC reads is set`() {
         assertTrue(checklistPopupIsDue(true, useChecklist = true, enforceChecklist = true, complete = false))
         assertFalse(
             "no vehicle, nothing to check",

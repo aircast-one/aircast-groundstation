@@ -567,7 +567,7 @@ mod tests {
     }
 
     #[test]
-    fn the_rtsp_url_names_the_host_and_the_camera_as_the_qml_overlay_did() {
+    fn the_rtsp_url_names_the_host_and_the_camera_as_the_qgc_overlay_did() {
         let source = |host: &str, camera: &str| {
             Some(Source {
                 host: host.into(),

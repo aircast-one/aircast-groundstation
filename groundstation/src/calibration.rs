@@ -1017,7 +1017,7 @@ mod tests {
                     [seen, vec![m]].concat()
                 })
                 .as_slice(),
-            "a routine the view offers and the core does not claim reaches Qt ungated, and a claimed one the view does not list starts with no table entry to gate it"
+            "a routine the view offers and the core does not claim reaches the backend ungated, and a claimed one the view does not list starts with no table entry to gate it"
         );
         APM_ROUTINES.iter().for_each(|r| {
             assert_eq!(
@@ -1160,7 +1160,7 @@ mod tests {
 
     #[test]
     fn an_ardupilot_controller_never_drives_a_px4_vehicle() {
-        let qt_mode = calibration_view(
+        let qgc_mode = calibration_view(
             &Airframe(
                 json!({ "kind": "object", "accelSetupNeeded": true }),
                 json!({ "kind": "object", "px4Firmware": true, "multiRotor": true }),
@@ -1168,11 +1168,11 @@ mod tests {
             &[],
         );
         assert_eq!(
-            qt_mode["connected"], false,
+            qgc_mode["connected"], false,
             "with the core off sensorsCal is APMSensorsComponentController, whose commands mean something else to PX4"
         );
         assert!(
-            qt_mode["routines"]
+            qgc_mode["routines"]
                 .as_array()
                 .unwrap()
                 .iter()

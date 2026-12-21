@@ -227,7 +227,7 @@ mod tests {
     }
 
     #[test]
-    fn the_gps_warning_follows_the_qml_rule() {
+    fn the_gps_warning_follows_the_qgc_rule() {
         let lost = State {
             requires_gps_fix: true,
             has_position: false,

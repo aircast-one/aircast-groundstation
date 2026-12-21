@@ -1185,7 +1185,7 @@ mod tests {
                 trigger: 0,
                 apart_s: 0
             }],
-            "two images stamped at the same second are equally close, so the lower index wins and the ordering of the answer stays the same on every run, which is a deliberate divergence from the Qt QMultiMap walk that landed on the higher index"
+            "two images stamped at the same second are equally close, so the lower index wins and the ordering of the answer stays the same on every run, which is a deliberate divergence from the QGC walk that landed on the higher index"
         );
     }
 
@@ -1579,7 +1579,7 @@ mod tests {
         assert_eq!(
             fix(47.0, 190.0, None),
             None,
-            "the C++ gates on QGeoCoordinate::isValid, which refuses a longitude past the antimeridian rather than wrapping a corrupt field into a confident wrong position"
+            "the C++ gates on coordinate validity, which refuses a longitude past the antimeridian rather than wrapping a corrupt field into a confident wrong position"
         );
         assert_eq!(fix(47.0, -181.0, None), None);
         assert_eq!(

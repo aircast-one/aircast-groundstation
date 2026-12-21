@@ -157,7 +157,7 @@ pub const TILE_SPACING_M: f64 = 30.0;
 const MAX_SAMPLES: usize = 10_000;
 const EARTH_MEAN_RADIUS_M: f64 = 6_371_007.2;
 
-pub fn qt_distance(from: (f64, f64), to: (f64, f64)) -> f64 {
+pub fn haversine_distance(from: (f64, f64), to: (f64, f64)) -> f64 {
     let (lat1, lat2) = (from.0.to_radians(), to.0.to_radians());
     let half = |delta: f64| (delta / 2.0).sin().powi(2);
     let y = half((to.0 - from.0).to_radians())
@@ -234,7 +234,7 @@ pub fn shaped_segment(
     let between = geodesic_distance(points[0], points[1]);
     let last_between = geodesic_distance(points[points.len() - 2], points[points.len() - 1]);
     let heights: Option<Vec<f64>> = points.iter().map(|(lat, lon)| height(*lat, *lon)).collect();
-    let total = qt_distance(from, to);
+    let total = haversine_distance(from, to);
     let heights = heights.unwrap_or_default();
     let slope = (to_alt - from_alt) / total;
     let collision = heights
@@ -1554,7 +1554,7 @@ mod tests {
     fn a_segment_samples_every_thirty_metres_and_collides_where_the_ground_rises_above_the_line() {
         let from = (-35.3632621, 149.1652375);
         let to = (-35.3632621, 149.1662375);
-        let total = qt_distance(from, to);
+        let total = haversine_distance(from, to);
         assert!(
             (total - 90.7).abs() < 0.2,
             "a thousandth of a degree east at this latitude is about 90.7 m, got {total}"
@@ -1654,7 +1654,7 @@ mod tests {
                 .map(|p| (p.distance, p.terrain_altitude, p.mission_altitude.is_nan()))
                 .collect::<Vec<_>>(),
             vec![(100.0, None, true), (400.0, None, true)],
-            "a Qt terrain-frame segment still waiting for heights is missing terrain with no flight line, as TerrainProfile draws it"
+            "a QGC terrain-frame segment still waiting for heights is missing terrain with no flight line, as TerrainProfile draws it"
         );
         let home = json!({ "homePosition": true, "coordinate": { "latitude": 47.0, "longitude": 8.0 }, "amslEntryAlt": 500.0 });
         let terrain_wp = json!({ "specifiesCoordinate": true, "altitudeFrame": TERRAIN_FRAME, "coordinate": { "latitude": 47.01, "longitude": 8.0 }, "amslEntryAlt": 550.0, "sequenceNumber": 1, "isTakeoffItem": true });
@@ -1901,7 +1901,7 @@ mod walking {
     }
 
     #[test]
-    fn terrain_samples_sit_where_qt_put_them_rather_than_spread_evenly() {
+    fn terrain_samples_sit_where_qgc_put_them_rather_than_spread_evenly() {
         let spaced = json!({ "kind": "object", "elements": [json!({
             "coord1AMSLAlt": 100.0, "coord2AMSLAlt": 200.0, "totalDistance": 100.0, "distanceBetween": 30.0,
             "amslTerrainHeights": [10.0, 20.0, 30.0], "terrainCollision": false,
@@ -1911,7 +1911,7 @@ mod walking {
         assert_eq!(
             along,
             vec![0.0, 30.0, 100.0],
-            "Qt steps the samples by distanceBetween and closes the last gap, so spreading them evenly moves every one of them"
+            "QGC steps the samples by distanceBetween and closes the last gap, so spreading them evenly moves every one of them"
         );
         assert_eq!(
             walked[1].mission_altitude, 130.0,

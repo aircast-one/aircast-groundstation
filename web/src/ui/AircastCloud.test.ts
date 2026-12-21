@@ -4,7 +4,7 @@ import { DEFAULT_ACCOUNT_SERVER, accountLine, accountState, adoptedApiBase, clou
 import { LinkDraft, LinkType } from './LinksScreen';
 
 describe('AircastCloudTest', () => {
-  it('fields validate like aircast cloud settings qml', () => {
+  it('fields validate like aircast cloud settings screen', () => {
     expect(cloudApiBaseValid('https://api.aircast.one')).toBe(true);
     expect(cloudApiBaseValid(' http://10.0.0.2:8080 ')).toBe(true);
     expect(cloudApiBaseValid('api.aircast.one')).toBe(false);

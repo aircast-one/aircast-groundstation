@@ -25,8 +25,8 @@ pub enum Event {
     Disconnected(String),
 }
 
-pub fn data_bits(qt: i64) -> DataBits {
-    match qt {
+pub fn data_bits(qgc: i64) -> DataBits {
+    match qgc {
         5 => DataBits::Five,
         6 => DataBits::Six,
         7 => DataBits::Seven,
@@ -34,23 +34,23 @@ pub fn data_bits(qt: i64) -> DataBits {
     }
 }
 
-pub fn parity(qt: i64) -> Parity {
-    match qt {
+pub fn parity(qgc: i64) -> Parity {
+    match qgc {
         2 => Parity::Even,
         3 => Parity::Odd,
         _ => Parity::None,
     }
 }
 
-pub fn stop_bits(qt: i64) -> StopBits {
-    match qt {
+pub fn stop_bits(qgc: i64) -> StopBits {
+    match qgc {
         2 => StopBits::Two,
         _ => StopBits::One,
     }
 }
 
-pub fn flow_control(qt: i64) -> FlowControl {
-    match qt {
+pub fn flow_control(qgc: i64) -> FlowControl {
+    match qgc {
         1 => FlowControl::Hardware,
         2 => FlowControl::Software,
         _ => FlowControl::None,
@@ -341,7 +341,7 @@ mod tests {
             [14400, 56000, 57600, 128000, 256000, 921600]
                 .iter()
                 .all(|rate| rates.contains(rate)),
-            "SerialConfiguration::supportedBaudRates adds the Q_OS_WIN rates to QSerialPortInfo::standardBaudRates"
+            "SerialConfiguration::supportedBaudRates adds the Windows rates to the standard baud rates"
         );
         assert!(
             !rates.contains(&50) && rates.is_sorted(),
@@ -352,7 +352,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn qt_framing_numbers_map_to_the_crate_settings() {
+    fn qgc_framing_numbers_map_to_the_crate_settings() {
         assert_eq!(
             (data_bits(7), data_bits(8), data_bits(99)),
             (DataBits::Seven, DataBits::Eight, DataBits::Eight)

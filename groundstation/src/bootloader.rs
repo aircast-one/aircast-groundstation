@@ -939,7 +939,7 @@ mod tests {
     }
 
     #[test]
-    fn a_silent_port_and_an_unsupported_bootloader_read_as_qt_words_them() {
+    fn a_silent_port_and_an_unsupported_bootloader_read_as_qgc_words_them() {
         struct Silent;
         impl Port for Silent {
             fn write(&mut self, _bytes: &[u8]) -> Result<(), String> {

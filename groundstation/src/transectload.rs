@@ -384,7 +384,7 @@ pub fn mission_item(saved: &Value) -> Result<Value, String> {
             Err(format!(
                 "Param {} incorrect type {}, must be double or null",
                 index + 1,
-                crate::plandoc::qt_json_type(param)
+                crate::plandoc::json_type(param)
             ))
         })?;
     let doubles: Vec<Value> = params

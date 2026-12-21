@@ -185,7 +185,7 @@ mod tests {
                 (
                     name.clone(),
                     ours == expected,
-                    format!("{name}\n  qt:   {expected}\n  rust: {ours}"),
+                    format!("{name}\n  qgc:   {expected}\n  rust: {ours}"),
                 )
             })
             .collect();
@@ -197,7 +197,7 @@ mod tests {
             .collect();
         assert!(
             wrong.is_empty(),
-            "{} of {} offsets differ from the Qt polygon:\n{}",
+            "{} of {} offsets differ from the QGC polygon:\n{}",
             wrong.len(),
             checked.len(),
             wrong.join("\n")
@@ -312,7 +312,7 @@ mod geometry {
                 )
             })
             .filter(|(_, ours, theirs)| (ours - theirs).abs() > 0.001)
-            .map(|(name, ours, theirs)| format!("{name} qt {theirs} rust {ours}"))
+            .map(|(name, ours, theirs)| format!("{name} qgc {theirs} rust {ours}"))
             .collect();
         assert!(wrong.is_empty(), "{wrong:?}");
         assert_eq!(shapes().len(), 3);
@@ -345,7 +345,7 @@ mod geometry {
                         )
                     })
                     .filter(|(_, ours, theirs)| ours != theirs)
-                    .map(|(where_, ours, theirs)| format!("{where_} qt {theirs} rust {ours}"))
+                    .map(|(where_, ours, theirs)| format!("{where_} qgc {theirs} rust {ours}"))
                     .collect::<Vec<String>>()
             })
             .collect();
@@ -391,7 +391,7 @@ mod geometry {
                     })
                     .filter(|(_, ours, theirs)| ours != theirs)
                     .map(|(where_, ours, theirs)| {
-                        format!("{where_}\n  qt:   {theirs}\n  rust: {ours}")
+                        format!("{where_}\n  qgc:   {theirs}\n  rust: {ours}")
                     })
                     .collect::<Vec<String>>()
             })
@@ -423,7 +423,9 @@ mod geometry {
                 ]
                 .into_iter()
                 .filter(|(_, ours, theirs)| ours != theirs)
-                .map(|(where_, ours, theirs)| format!("{where_}\n  qt:   {theirs}\n  rust: {ours}"))
+                .map(|(where_, ours, theirs)| {
+                    format!("{where_}\n  qgc:   {theirs}\n  rust: {ours}")
+                })
                 .collect::<Vec<String>>()
             })
             .collect();
@@ -561,7 +563,7 @@ mod equivalence {
             .collect();
         assert!(
             found.is_empty(),
-            "{} probes now tell these forms apart, so the recorded oracle no longer covers what the code does; record these from Qt before trusting either:\n{}",
+            "{} probes now tell these forms apart, so the recorded oracle no longer covers what the code does; record these from QGC before trusting either:\n{}",
             found.len(),
             found
                 .iter()

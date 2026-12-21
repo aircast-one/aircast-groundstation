@@ -17,7 +17,7 @@
                 "cells",
                 "lipo"
             ],
-            "image": "/qmlimages/Battery.svg",
+            "image": "/images/Battery.svg",
             "repeat": {
                 "paramPrefix": "BAT",
                 "probePostfix": "_SOURCE",
@@ -97,7 +97,7 @@
                 "pwm",
                 "electronic speed controller"
             ],
-            "image": "/qmlimages/Gears.svg",
+            "image": "/images/Gears.svg",
             "controls": [
                 {
                     "control": "label",

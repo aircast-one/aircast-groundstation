@@ -365,7 +365,7 @@ mod tests {
                 "vibration",
                 "wind"
             ],
-            "factGroupNames is a QMap key list: battery<id>/escStatus<id> sort among the fixed groups, distanceSensor is the group's name, orbitMapCircle is no fact group and apmSubInfo only comes with ArduSub"
+            "factGroupNames is sorted by key: battery<id>/escStatus<id> sort among the fixed groups, distanceSensor is the group's name, orbitMapCircle is no fact group and apmSubInfo only comes with ArduSub"
         );
         assert!(
             listed
@@ -416,7 +416,7 @@ mod tests {
         assert!(
             at("generator.status") < at("gimbal1154.gimbalRoll")
                 && at("gimbal1154.managerCompid") < at("gps.lat"),
-            "gimbal<manager><device> sorts between generator and gps in the QMap"
+            "gimbal<manager><device> sorts between generator and gps by key"
         );
         assert_eq!(
             listed

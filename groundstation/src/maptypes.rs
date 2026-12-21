@@ -145,7 +145,7 @@ mod tests {
                 "StreetsBasic",
                 "Map"
             ],
-            "QStringList::filter(QRegularExpression) is a substring match over every full name"
+            "the filter is a substring match over every full name"
         );
         assert!(map_type_list("Nope").is_empty());
         assert_eq!(

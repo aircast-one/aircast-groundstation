@@ -488,9 +488,6 @@ pub fn gcs_position_view(backend: &dyn Backend, _args: &[String]) -> Value {
         fill_from_host(&mut position, &read);
     }
     let mut snapshot = position.snapshot(wall);
-    // Every backend call blocks until the Qt thread services it, and the Qt thread reaches this
-    // same view through Watcher::_notified, so a guard held across one is a deadlock that wedges
-    // every bridge read for the life of the process rather than a slow path.
     let fix = position
         .usable(wall)
         .then(|| position.latitude.zip(position.longitude))
@@ -643,8 +640,6 @@ mod tests {
         }
         fn get_fields(&self, path: &str, _f: &str) -> String {
             match path {
-                // A nested read serialises an invalid QGeoCoordinate as a null rather than as
-                // valid:false, so a machine with nothing listening sends no point at all.
                 "positionManager" => json!({ "kind": "object",
                     "gcsPosition": if self.1 == 0 { Value::Null } else { json!({ "valid": true, "latitude": 47.397, "longitude": 8.546, "altitude": 12.0 }) },
                     "gcsHeading": 91.5, "gcsPositionHorizontalAccuracy": 3.0,
@@ -916,7 +911,7 @@ mod tests {
         assert_eq!(
             (ERROR_NONE, Error::from_code(ERROR_NONE)),
             (3, None),
-            "QGeoPositionInfoSource::NoError is the third code and names no error"
+            "NoError is the third code and names no error"
         );
     }
 
@@ -1175,7 +1170,7 @@ mod tests {
                 wrap_longitude(149.16599999999997)
             ),
             (-175.0, 175.0, 180.0, 149.16599999999997),
-            "a longitude already in range passes through untouched, as QGeoCoordinate keeps it"
+            "a longitude already in range passes through untouched, as QGC keeps it"
         );
         let mut position = listening(Source::InternalGps);
         position.on_update(
@@ -1416,7 +1411,7 @@ mod tests {
         assert_eq!(
             position.error,
             Some(Error::UpdateTimeout),
-            "a code Qt adds later must not read as 'everything is fine' and clobber a live timeout"
+            "a code QGC adds later must not read as 'everything is fine' and clobber a live timeout"
         );
         assert_eq!(
             position.on_error(ERROR_NONE),
@@ -1424,7 +1419,7 @@ mod tests {
         );
         assert_eq!(
             position.error, None,
-            "QGeoPositionInfoSource::NoError is a code the head pushes like any other, and it has to clear"
+            "NoError is a code the head pushes like any other, and it has to clear"
         );
         assert_eq!(
             Error::from_code(4).map(Error::token),

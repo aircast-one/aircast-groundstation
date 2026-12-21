@@ -40,7 +40,7 @@
                 "land",
                 "altitude"
             ],
-            "image": "/qmlimages/ReturnToHomeAltitude.svg",
+            "image": "/images/ReturnToHomeAltitude.svg",
             "showWhen": "controller.vehicle.multiRotor",
             "controls": [
                 {
@@ -103,7 +103,7 @@
                 "land",
                 "altitude"
             ],
-            "image": "/qmlimages/ReturnToHomeAltitude.svg",
+            "image": "/images/ReturnToHomeAltitude.svg",
             "showWhen": "controller.vehicle.fixedWing",
             "controls": [
                 {

@@ -121,7 +121,7 @@ mod tests {
         assert!((first.0 - 47.4).abs() < 1e-9 && (first.1 - 8.5).abs() < 1e-9);
         assert!(
             (east.0 - first.0).abs() < 1e-5 && east.1 > first.1,
-            "a great circle heading east drifts a hair south, as QGeoCoordinate does"
+            "a great circle heading east drifts a hair south, as QGC does"
         );
         assert!(north.0 > first.0 && (north.1 - first.1).abs() < 1e-6);
         assert!(

@@ -41,7 +41,7 @@ class TrackingDragTest {
         val request = trackingRequest(300.0, 150.0, 303.0, 152.0, letterboxed)
 
         assertTrue(
-            "Qt sends the point message when the drag is under ten pixels in both axes; a " +
+            "QGC sends the point message when the drag is under ten pixels in both axes; a " +
                 "rectangle of nearly no area would ask the camera to track nothing",
             request is TrackingRequest.Point,
         )
@@ -71,7 +71,7 @@ class TrackingDragTest {
         val sent = trackingPointObject(TrackingRequest.Point(0.5, 0.25, 0.1))
 
         assertEquals(
-            "QPointF is built from x and y alone - the radius rides beside it as the second " +
+            "a point is built from x and y alone - the radius rides beside it as the second " +
                 "argument, and it is the count of arguments that selects this overload over " +
                 "the rectangle one",
             setOf("x", "y"),

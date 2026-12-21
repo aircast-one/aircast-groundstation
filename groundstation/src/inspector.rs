@@ -353,7 +353,7 @@ mod tests {
         assert_eq!(listed[1]["name"], "ATTITUDE");
         assert_eq!(
             listed[1]["index"], 2,
-            "MavlinkInspector.swift feeds this index back into the raw Qt path mavlinkInspector.activeSystem.messages.N.fields, so it has to be the position in Qt's list: ATTITUDE sits at Qt index 2 even though it is the second row drawn, and enumerate() before filter_map() is the only reason that holds"
+            "MavlinkInspector.swift feeds this index back into the raw host path mavlinkInspector.activeSystem.messages.N.fields, so it has to be the position in QGC's list: ATTITUDE sits at QGC index 2 even though it is the second row drawn, and enumerate() before filter_map() is the only reason that holds"
         );
         assert_eq!(
             listed[1]["path"],

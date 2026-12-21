@@ -95,7 +95,7 @@ describe('LogTimeTextTest', () => {
     expect(logTimeText('not a time', 'known', fixed)).toBe('Date unknown');
   });
 
-  it('a Qt local time with no zone designator is what the bridge actually sends', () => {
+  it('a QGC local time with no zone designator is what the bridge actually sends', () => {
     const seen = { times: [] as Date[] };
     logTimeText('2026-09-08T01:20:00', 'known', (it) => {
       seen.times = [...seen.times, it];

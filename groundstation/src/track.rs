@@ -263,7 +263,7 @@ mod tests {
         assert_eq!(
             track.points.len(),
             2,
-            "flying on down the same leg moves the end rather than appending, as the Qt trail does"
+            "flying on down the same leg moves the end rather than appending, as the QGC trail does"
         );
         assert_eq!(track.points[1], twenty);
         track.observe(true, Some(east_of(twenty, 30.0)));

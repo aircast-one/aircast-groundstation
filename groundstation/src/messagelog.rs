@@ -219,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn the_log_reads_as_qt_formats_it_newest_first_with_a_component_tag_once_two_speak() {
+    fn the_log_reads_as_qgc_formats_it_newest_first_with_a_component_tag_once_two_speak() {
         let mut log = MessageLog::default();
         log.record(
             1,

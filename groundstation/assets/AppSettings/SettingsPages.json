@@ -1,0 +1,97 @@
+[
+  {
+    "keywords": "language, locale, units, metric, imperial, feet, meters, metres, altitude, distance, speed, temperature, area, colour, color, scheme, theme, dark, light, ui, scaling, font, size, brand, image, load, save, path, files, sd, card, audio, mute, sound, stream, gcs, position, follow, me, reset, all, settings",
+    "name": "General",
+    "summary": "Appearance, files, units"
+  },
+  {
+    "keywords": "preflight, checklist, multi-vehicle, panel, map, centered, telemetry, log, replay, status, bar, camera, controls, digicam, photo, video, recording, return, to, home, guided, commands, minimum, maximum, altitude, go, to, location, loiter, radius, mavlink, actions, joystick, virtual, joystick, throttle, left-handed, instrument, panel, compass, heading, nose-up, gimbal, tilt, pan, zoom, light, record, rc, channel, custom, controls, slider, toggle, switch, momentary, 3d, view, osm, building, height",
+    "name": "Fly View",
+    "summary": "Guided commands, instruments, camera controls"
+  },
+  {
+    "keywords": "default, mission, altitude, vtol, transition, distance, condition, gate, pattern, generation, takeoff, item, landing, sequences, survey, corridor, structure, scan",
+    "name": "Plan View",
+    "summary": "Mission defaults and pattern options"
+  },
+  {
+    "keywords": "3d, view, osm, building, height, terrain, map",
+    "name": "3D View",
+    "summary": "Buildings, terrain, 3D map"
+  },
+  {
+    "keywords": "camera, name, source, url, stream, rtsp, udp, tcp, connection, timeout, aspect, ratio, stop, recording, disarmed, low, latency, decode, priority, local, storage, file, format, delete, old, recordings, storage, limit",
+    "name": "Video",
+    "summary": "Cameras, stream, local storage"
+  },
+  {
+    "keywords": "ground, station, mavlink, system, id, heartbeat, mavlink, 2, signing, key, forwarding, host, name, logging, flight, log, csv, stream, rates, ardupilot",
+    "name": "Telemetry",
+    "summary": "Logging, forwarding, stream rates"
+  },
+  {
+    "keywords": "link, quality, signal, antenna, noise, margin, link, score, packets, lost, video, packets, radio, wifi, wi-fi, adapter, adaptive, link, wfb",
+    "name": "Packet Radio",
+    "summary": "Link quality, radio, adaptive link"
+  },
+  {
+    "keywords": "adsb, ads-b, traffic, feed, transponder, aircraft, host, port",
+    "name": "ADSB Server",
+    "summary": "ADS-B traffic feed"
+  },
+  {
+    "keywords": "auto, connect, nmea, gps, device, baudrate, udp, port, serial, tcp, bluetooth, link, type, options, connection, comm links",
+    "name": "Connections",
+    "summary": "Auto connect, NMEA GPS, links"
+  },
+  {
+    "keywords": "ntrip, rtk, rtcm, gps, corrections, caster, mountpoint, base, station",
+    "name": "NTRIP / RTK",
+    "summary": "RTK corrections over NTRIP"
+  },
+  {
+    "keywords": "map, provider, type, elevation, provider, offline, maps, import, export, tiles, tokens, mapbox, esri, vworld, account, map, style, custom, url, server, tile, cache",
+    "name": "Maps",
+    "summary": "Offline maps, tokens, tile cache"
+  },
+  {
+    "keywords": "remote, id, arm, status, gcs, gps, basic, id, operator, id, self, id, broadcast, message, ground, station, location, nmea, baudrate, udp, port, eu, vehicle, info",
+    "name": "Remote ID",
+    "summary": "Basic ID, operator ID, location"
+  },
+  {
+    "keywords": "px4, mavlink, logging, log, upload, email, address, description, upload, url, video, url, wind, speed, flight, rating, logs, saved, files",
+    "name": "PX4 Log Transfer",
+    "summary": "MAVLink logging, upload, saved files"
+  },
+  {
+    "keywords": "about, version, support, documentation, help",
+    "name": "Help",
+    "summary": "About and support"
+  },
+  {
+    "keywords": "application, messages, console, log, output",
+    "name": "Console",
+    "summary": "Application messages"
+  },
+  {
+    "keywords": "log, logging, category, debug, console, file",
+    "name": "App Logging",
+    "summary": "Log categories and console output"
+  },
+  {
+    "keywords": "mock, link, simulated, vehicle, test",
+    "name": "Mock Link",
+    "summary": "Simulated vehicle link"
+  },
+  {
+    "keywords": "debug, tools, developer",
+    "name": "Debug",
+    "summary": "Debug tools"
+  },
+  {
+    "keywords": "palette, preview, colours, colors, theme, test",
+    "name": "Palette Test",
+    "summary": "Palette preview"
+  }
+]

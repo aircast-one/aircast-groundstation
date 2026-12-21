@@ -105,7 +105,7 @@ pub fn refusal(control: &Value, fact: &Value, asked: &Value) -> Option<(&'static
                 if whole {
                     format!("{}", bound.trunc() as i64)
                 } else {
-                    crate::coreplan::qt_number(bound)
+                    crate::coreplan::six_digits(bound)
                 }
             };
             match () {
@@ -210,7 +210,7 @@ pub fn order_refusal(name: &str, asked: f64, held: &dyn Fn(&str) -> Option<f64>)
                 "{} cannot be {side} {} ({}).",
                 spoken(name, true),
                 spoken(&other, false),
-                crate::coreplan::qt_number(v)
+                crate::coreplan::six_digits(v)
             )
         })
 }
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!(
             check(altitude.clone(), json!(5000.0)),
             Some("outOfRange"),
-            "the bridge calls setCookedValue, which stores the value without Fact::validate, so a native head's out-of-range entry was kept where QML's FactTextField would have refused it"
+            "the bridge calls setCookedValue, which stores the value without Fact::validate, so a native head's out-of-range entry was kept where FactTextField would have refused it"
         );
         assert_eq!(check(altitude, json!("tall")), Some("notANumber"));
         let whole = fact(json!({ "typeIsInteger": true }));
@@ -653,7 +653,7 @@ mod tests {
         assert_eq!(
             check(id, json!("\u{1F681}".repeat(11))),
             Some("tooLong"),
-            "QString::length counts UTF-16 units, two per emoji"
+            "length counts UTF-16 units, two per emoji"
         );
         assert_eq!(
             check(fact(json!({ "readOnly": true })), json!(1)),
@@ -828,7 +828,7 @@ mod tests {
         assert_eq!(
             write(&vehicle, path, r#"{"value":50.5}"#)["reason"],
             "Invalid number",
-            "QString(\"50.5\").toInt fails, so FactTextField says Invalid number"
+            "\"50.5\" is no whole number, so FactTextField says Invalid number"
         );
         assert_eq!(
             write(&vehicle, path, r#"{"value":900,"force":true}"#)["result"],
@@ -1060,7 +1060,7 @@ mod tests {
         assert_eq!(
             (&asked("60", false)["ok"], &asked("60", false)["result"]),
             (&json!(true), &json!("")),
-            "Qt's shape: an empty result is a valid entry"
+            "QGC's shape: an empty result is a valid entry"
         );
         assert_eq!(asked("5000", false)["refusal"], "outOfRange");
         assert_eq!(
@@ -1087,7 +1087,7 @@ mod tests {
         assert_eq!(palette["result"], "", "a text setting takes digits as text");
         assert!(
             units.0.borrow().is_empty(),
-            "a fact is validated by the core without asking Qt"
+            "a fact is validated by the core without asking the backend"
         );
         let _ = validate(
             &units,
@@ -1097,7 +1097,7 @@ mod tests {
         assert_eq!(
             units.0.borrow().as_slice(),
             &["settings.appSettings.notAFact.validate".to_string()],
-            "a path that is not a fact is Qt's to answer"
+            "a path that is not a fact is the backend's to answer"
         );
     }
 }

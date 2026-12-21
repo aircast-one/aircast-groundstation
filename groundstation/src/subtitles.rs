@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(
             timestamp(3_723_450),
             "1:02:03.45",
-            "H:mm:ss.zz, the last digit chopped as QTime's zzz is"
+            "H:mm:ss.zz, the last digit chopped as QGC does"
         );
         assert_eq!(
             written.lines().count(),

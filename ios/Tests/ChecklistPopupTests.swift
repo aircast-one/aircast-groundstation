@@ -50,7 +50,7 @@ final class ChecklistPopupTests: XCTestCase {
         )
     }
 
-    func testThePopupIsDueOnlyWhenEveryFlagQtReadsIsSet() {
+    func testThePopupIsDueOnlyWhenEveryFlagQgcReadsIsSet() {
         XCTAssertTrue(checklistPopupIsDue(true, true, true, false))
         XCTAssertFalse(checklistPopupIsDue(false, true, true, false), "no vehicle, nothing to check")
         XCTAssertFalse(checklistPopupIsDue(true, false, true, false), "the operator turned the checklist off")

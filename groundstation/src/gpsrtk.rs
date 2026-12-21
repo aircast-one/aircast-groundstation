@@ -1716,7 +1716,7 @@ mod tests {
         assert_eq!(
             out.len(),
             1,
-            "and nothing else rides along; the kB/s figure the C++ computed lives inside QT_DEBUG behind a single qCDebug line"
+            "and nothing else rides along; the kB/s figure the C++ computed lives inside a debug-only log line"
         );
         session.rtcm(&[1u8; 100], 1_001);
         assert_eq!(session.facts(1_001)["rtcmBytes"], 500);

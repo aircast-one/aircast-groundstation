@@ -14,20 +14,6 @@ pub const DEPS: &[&str] = &[
     "settings.appSettings.preferredVehicleClass",
 ];
 
-pub(crate) fn kind(settings_url: &str) -> &'static str {
-    match settings_url {
-        "TcpSettings.qml" => "tcp",
-        "UdpSettings.qml" => "udp",
-        "SerialSettings.qml" => "serial",
-        "BluetoothSettings.qml" => "bluetooth",
-        "LogReplaySettings.qml" => "logReplay",
-        "MockLinkSettings.qml" => "mock",
-        "WebSocketSettings.qml" => "websocket",
-        "AircastCloudSettings.qml" => "aircastCloud",
-        _ => "other",
-    }
-}
-
 fn type_label(kind: &str, title: &str) -> String {
     match kind {
         "tcp" => "TCP".to_string(),
@@ -112,7 +98,12 @@ pub fn link_json_with(index: usize, element: &Value, quiet: &[String]) -> Value 
     };
     let flag = |key: &str| element.get(key).and_then(Value::as_bool).unwrap_or(false);
     let number = |key: &str| element.get(key).and_then(Value::as_i64);
-    let kind = kind(&text("settingsURL"));
+    let named = text("linkKind");
+    let kind = if named.is_empty() {
+        "other"
+    } else {
+        named.as_str()
+    };
     let connected = element
         .get("children")
         .and_then(Value::as_array)
@@ -410,30 +401,6 @@ mod tests {
     }
 
     #[test]
-    fn every_settings_page_the_core_writes_names_a_link_kind() {
-        let pages = [
-            "TcpSettings.qml",
-            "UdpSettings.qml",
-            "SerialSettings.qml",
-            "LogReplaySettings.qml",
-            "AircastCloudSettings.qml",
-            "WebSocketSettings.qml",
-            "BluetoothSettings.qml",
-            "MockLinkSettings.qml",
-        ];
-        let unnamed: Vec<_> = pages.iter().filter(|page| kind(page) == "other").collect();
-        assert!(
-            unnamed.is_empty(),
-            "corelinks.rs writes each of these as a link's settingsURL, and the heads pick the row icon and editor from view.links type, so {unnamed:?} showed as a generic link"
-        );
-        assert_eq!(
-            kind("AircastCloudSettings.qml"),
-            "aircastCloud",
-            "Android LinksScreen.kt, iOS LinksScreen.swift and the Windows LinkModel all key the cloud row on aircastCloud"
-        );
-    }
-
-    #[test]
     fn the_support_host_opens_empty_and_asks_for_the_address_instead_of_flagging_a_placeholder() {
         let group: Value = serde_json::from_str(include_str!(
             "../assets/Settings/Mavlink.SettingsGroup.json"
@@ -464,7 +431,7 @@ mod tests {
                 shipped["error"].as_str().is_some_and(|e| !e.is_empty())
             ),
             (json!(false), true),
-            "Mavlink.SettingsGroup.json ships this string as the VALUE of the setting, and UDPConfiguration::addHost splits it into two parts so the format check passes, then QString::toUInt returns 0 for xxxx with no ok pointer, then the name resolves so the DNS check passes. Three error paths each decline to fire and the page reports MAVLink is being forwarded to port 0"
+            "Mavlink.SettingsGroup.json ships this string as the VALUE of the setting, and UDPConfiguration::addHost splits it into two parts so the format check passes, then the port parse returns 0 for xxxx with no ok pointer, then the name resolves so the DNS check passes. Three error paths each decline to fire and the page reports MAVLink is being forwarded to port 0"
         );
 
         assert_eq!(judged("support.ardupilot.org:14550")["valid"], true);
@@ -515,7 +482,7 @@ mod tests {
         assert_eq!(
             judged("  padded:14550")["valid"],
             false,
-            "this asserted TRUE until the Android session probed it against a fresh library: LinkManager.cc:942 hands the stored value to addHost untrimmed, QHostInfo::fromName cannot resolve a name with a leading space, and UDPLink.cc:166 returns without appending a client. Trimming here judged a string QGC never uses - the verdict has to be about the value that will be dialled, not a cleaned copy of it"
+            "this asserted TRUE until the Android session probed it against a fresh library: LinkManager.cc:942 hands the stored value to addHost untrimmed, the name lookup cannot resolve a name with a leading space, and UDPLink.cc:166 returns without appending a client. Trimming here judged a string QGC never uses - the verdict has to be about the value that will be dialled, not a cleaned copy of it"
         );
         assert_eq!(
             support_host_view(&Nothing, &["a".to_string(), "b:14550".to_string()])["valid"],
@@ -611,7 +578,7 @@ mod tests {
     fn a_configuration_is_classified_by_its_settings_page() {
         let tcp = link_json(
             0,
-            &json!({ "name": "Ground", "settingsURL": "TcpSettings.qml", "settingsTitle": "TCP Link Settings", "summary": "", "host": "", "port": 5760, "children": ["link"] }),
+            &json!({ "name": "Ground", "linkKind": "tcp", "settingsTitle": "TCP Link Settings", "summary": "", "host": "", "port": 5760, "children": ["link"] }),
         );
         assert_eq!(tcp["type"], "tcp");
         assert_eq!(tcp["typeLabel"], "TCP");
@@ -625,7 +592,7 @@ mod tests {
         assert_eq!(tcp["heardVehicle"], false);
         let socket = link_json(
             0,
-            &json!({ "name": "sitl.aircast.one", "settingsURL": "WebSocketSettings.qml", "summary": "wss://sitl.aircast.one/ws/mavlink", "url": "wss://sitl.aircast.one/ws/mavlink", "children": ["link"], "linkDown": true, "lastError": "No MAVLink WebSocket answered at wss://sitl.aircast.one/ws/mavlink" }),
+            &json!({ "name": "sitl.aircast.one", "linkKind": "websocket", "summary": "wss://sitl.aircast.one/ws/mavlink", "url": "wss://sitl.aircast.one/ws/mavlink", "children": ["link"], "linkDown": true, "lastError": "No MAVLink WebSocket answered at wss://sitl.aircast.one/ws/mavlink" }),
         );
         assert_eq!(
             (socket["type"].as_str(), socket["typeLabel"].as_str()),
@@ -643,7 +610,7 @@ mod tests {
         assert_eq!(tcp["linkDown"], false);
         let cloud = link_json(
             1,
-            &json!({ "name": "Aircast cloud", "settingsURL": "AircastCloudSettings.qml", "summary": "Aircast cloud \u{b7} zzz", "apiBase": "https://api.aircast.one", "deviceId": "zzz" }),
+            &json!({ "name": "Aircast cloud", "linkKind": "aircastCloud", "summary": "Aircast cloud \u{b7} zzz", "apiBase": "https://api.aircast.one", "deviceId": "zzz" }),
         );
         assert_eq!(
             (
@@ -660,11 +627,11 @@ mod tests {
         );
         let heard = link_json(
             0,
-            &json!({ "name": "Ground", "settingsURL": "TcpSettings.qml", "summary": "", "host": "10.0.0.2", "children": ["link"], "heardVehicle": true }),
+            &json!({ "name": "Ground", "linkKind": "tcp", "summary": "", "host": "10.0.0.2", "children": ["link"], "heardVehicle": true }),
         );
         let quiet = link_json_with(
             0,
-            &json!({ "name": "Ground", "settingsURL": "TcpSettings.qml", "summary": "", "host": "10.0.0.2", "children": ["link"], "heardVehicle": true }),
+            &json!({ "name": "Ground", "linkKind": "tcp", "summary": "", "host": "10.0.0.2", "children": ["link"], "heardVehicle": true }),
             &["Ground".to_string()],
         );
         assert_eq!(
@@ -682,29 +649,29 @@ mod tests {
         );
         let silent = link_json(
             0,
-            &json!({ "name": "Ground", "settingsURL": "TcpSettings.qml", "summary": "", "host": "10.0.0.2", "children": [], "heardVehicle": true }),
+            &json!({ "name": "Ground", "linkKind": "tcp", "summary": "", "host": "10.0.0.2", "children": [], "heardVehicle": true }),
         );
         assert_eq!(silent["statusLine"], "Not connected");
         let udp = link_json(
             1,
-            &json!({ "name": "UDP 14550", "settingsURL": "UdpSettings.qml", "summary": "14550", "localPort": 14550, "children": [] }),
+            &json!({ "name": "UDP 14550", "linkKind": "udp", "summary": "14550", "localPort": 14550, "children": [] }),
         );
         assert_eq!(udp["port"], 14550);
         assert_eq!(udp["statusLine"], "Not connected");
         let other = link_json(
             2,
-            &json!({ "name": "wfb", "settingsURL": "WfbSettings.qml", "settingsTitle": "Packet Radio Settings", "summary": "2.4 GHz", "children": [] }),
+            &json!({ "name": "wfb", "linkKind": "other", "settingsTitle": "Packet Radio Settings", "summary": "2.4 GHz", "children": [] }),
         );
         assert_eq!(other["typeLabel"], "Packet Radio");
         assert_eq!(other["statusLine"], "Not connected \u{b7} 2.4 GHz");
         let replay = link_json(
             3,
-            &json!({ "name": "Replay", "settingsURL": "LogReplaySettings.qml", "filename": "/tmp/flight.tlog", "children": [] }),
+            &json!({ "name": "Replay", "linkKind": "logReplay", "filename": "/tmp/flight.tlog", "children": [] }),
         );
         assert_eq!(replay["logFileName"], "flight.tlog");
         let windows_replay = link_json(
             4,
-            &json!({ "name": "Replay", "settingsURL": "LogReplaySettings.qml", "filename": "C:\\Logs\\flight.tlog", "children": [] }),
+            &json!({ "name": "Replay", "linkKind": "logReplay", "filename": "C:\\Logs\\flight.tlog", "children": [] }),
         );
         assert_eq!(
             windows_replay["logFileName"], "flight.tlog",
@@ -728,7 +695,7 @@ mod tests {
         );
         let serial = link_json(
             4,
-            &json!({ "name": "Pixhawk", "settingsURL": "SerialSettings.qml", "summary": "", "portName": "/dev/cu.usbmodem1", "baud": 57600, "children": [] }),
+            &json!({ "name": "Pixhawk", "linkKind": "serial", "summary": "", "portName": "/dev/cu.usbmodem1", "baud": 57600, "children": [] }),
         );
         assert_eq!(serial["baud"], 57600);
         assert_eq!(
@@ -741,7 +708,8 @@ mod tests {
     #[test]
     fn a_failed_link_says_whether_retrying_could_ever_work() {
         let link = |error: &str, remedy: Value| {
-            let mut element = json!({ "name": "Ground", "settingsURL": "TcpSettings.qml", "host": "192.168.1.5", "port": 5760 });
+            let mut element =
+                json!({ "name": "Ground", "linkKind": "tcp", "host": "192.168.1.5", "port": 5760 });
             element["lastError"] = json!(error);
             if !remedy.is_null() {
                 element["lastErrorRemedy"] = remedy;
@@ -968,7 +936,7 @@ mod tests {
         assert_eq!(
             links_view(&Forwarding(true), &[])["supportForwarding"],
             json!(true),
-            "RemoteSupport.swift read this one field off the raw links object and no view served it, so that page was entirely on Qt for the first thing it needs"
+            "RemoteSupport.swift read this one field off the raw links object and no view served it, so that page was entirely on QGC for the first thing it needs"
         );
         assert_eq!(
             links_view(&Forwarding(false), &[])["supportForwarding"],

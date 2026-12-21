@@ -1120,7 +1120,7 @@ mod tests {
     }
 
     #[test]
-    fn px4_switches_follow_px4_flight_modes_qml() {
+    fn px4_switches_follow_px4_flight_modes() {
         assert!(
             !switch_applies("RC_MAP_TRANS_SW", false, true),
             "the transition switch is for a VTOL"
@@ -1485,7 +1485,7 @@ mod components {
     impl Backend for Vehicle {
         fn get(&self, path: &str) -> String {
             match path {
-                COMPONENTS => json!({ "kind": "value", "value": self.components.iter().map(|_| json!("QVariant(VehicleComponent*)")).collect::<Vec<_>>() }).to_string(),
+                COMPONENTS => json!({ "kind": "value", "value": self.components.iter().map(|_| json!("VehicleComponent")).collect::<Vec<_>>() }).to_string(),
                 _ => json!({ "kind": "null" }).to_string(),
             }
         }
@@ -1622,7 +1622,7 @@ mod components {
     impl Backend for Flying {
         fn get(&self, path: &str) -> String {
             match path {
-                COMPONENTS => json!({ "kind": "value", "value": self.components.iter().map(|_| json!("QVariant(VehicleComponent*)")).collect::<Vec<_>>() }).to_string(),
+                COMPONENTS => json!({ "kind": "value", "value": self.components.iter().map(|_| json!("VehicleComponent")).collect::<Vec<_>>() }).to_string(),
                 _ => json!({ "kind": "null" }).to_string(),
             }
         }
@@ -2041,7 +2041,7 @@ mod components {
         assert_eq!(
             screen_of(&boat, "Flight Safety"),
             NOT_SUPPORTED_SCREEN,
-            "APMFlightSafetyComponent::setupSource falls back to APMNotSupported.qml"
+            "APMFlightSafetyComponent::setupSource falls back to the not-supported page"
         );
         assert_eq!(screen_of(&boat, "Failsafes"), NOT_SUPPORTED_SCREEN);
         assert_eq!(

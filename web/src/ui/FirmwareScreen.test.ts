@@ -80,7 +80,7 @@ describe('FirmwareScreenTest', () => {
     expect(bootloaderOffered(true, false)).toBe(false);
   });
 
-  it('the last stack and ArduPilot vehicle are remembered like FirmwareUpgrade qml', () => {
+  it('the last stack and ArduPilot vehicle are remembered like FirmwareUpgrade screen', () => {
     expect(rememberedSource(12, 2)).toBe('px4:stable');
     expect(rememberedSource(3, 2)).toBe('ardupilot:plane:stable');
     expect(rememberedSource(3, null)).toBe('ardupilot:copter:stable');
@@ -92,7 +92,7 @@ describe('FirmwareScreenTest', () => {
     expect(sourceSettings('sik:stable')).toEqual([]);
   });
 
-  it('flashing names the board like FirmwareUpgrade qml', () => {
+  it('flashing names the board like FirmwareUpgrade screen', () => {
     expect(flashingLabel([FirmwarePort({ port: '/dev/bus/usb/1', description: 'Pixhawk 6C', bootloader: true })], '/dev/bus/usb/1')).toBe('Flashing - Pixhawk 6C');
     expect(flashingLabel([], '/dev/x')).toBe('Flashing - /dev/x');
   });
