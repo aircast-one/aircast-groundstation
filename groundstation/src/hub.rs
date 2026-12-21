@@ -8364,7 +8364,6 @@ pub struct Hub {
     link_kinds: LinkKinds,
     arrival: Vec<u8>,
     active: Option<u8>,
-    listed: Option<Vec<u8>>,
     selected: Vec<u8>,
     remote_inputs: Option<RemoteInputs>,
     log_inputs: LogInputs,
@@ -9302,13 +9301,7 @@ impl Hub {
         self.arrival.retain(|known| *known != id);
         self.selected.retain(|known| *known != id);
         if self.active == Some(id) {
-            let listed_first = self.listed.as_ref().and_then(|listed| {
-                listed
-                    .iter()
-                    .find(|known| self.vehicles.contains_key(known))
-                    .copied()
-            });
-            self.active = listed_first.or_else(|| self.arrival.first().copied());
+            self.active = self.arrival.first().copied();
             if let Some(vehicle) = self.active.and_then(|next| self.vehicles.get_mut(&next)) {
                 vehicle.shell = crate::shell::Shell::default();
             }
@@ -9331,10 +9324,6 @@ impl Hub {
             }
         }
         self.active = id;
-    }
-
-    pub fn set_listed(&mut self, ids: Vec<u8>) {
-        self.listed = Some(ids);
     }
 
     pub fn set_selected(&mut self, ids: Vec<u8>) {
@@ -9362,11 +9351,7 @@ impl Hub {
     }
 
     pub fn fleet_count(&self) -> usize {
-        self.listed.as_ref().unwrap_or(&self.arrival).len()
-    }
-
-    pub fn listed_count(&self) -> Option<usize> {
-        self.listed.as_ref().map(Vec::len)
+        self.arrival.len()
     }
 
     pub fn vehicle_link(&self, id: u8) -> Option<LinkId> {
@@ -9374,11 +9359,7 @@ impl Hub {
     }
 
     pub fn listed(&self, index: usize) -> Option<&Vehicle> {
-        self.listed
-            .as_ref()
-            .unwrap_or(&self.arrival)
-            .get(index)
-            .and_then(|id| self.vehicles.get(id))
+        self.arrival.get(index).and_then(|id| self.vehicles.get(id))
     }
 
     pub fn on_extra(
@@ -13901,18 +13882,8 @@ mod tests {
         assert_eq!(hub.active().map(|v| v.id), Some(3));
         hub.remove(3);
         assert_eq!(
-            hub.listed_count(),
-            None,
-            "the list is the host's until it reports one"
-        );
-        hub.set_listed(vec![7]);
-        assert_eq!(
-            (
-                hub.listed_count(),
-                hub.listed(0).map(|v| v.id),
-                hub.listed(1).map(|v| v.id)
-            ),
-            (Some(1), Some(7), None)
+            (hub.listed(0).map(|v| v.id), hub.listed(1).map(|v| v.id)),
+            (Some(7), None)
         );
         assert_eq!(
             hub.active().map(|v| v.id),

@@ -387,10 +387,7 @@ pub(crate) fn pump_once() {
             crate::mavlinklog::tick();
             let logged: Vec<crate::csvlog::Logged> = {
                 let hub = crate::hub::lock();
-                let count = hub
-                    .listed_count()
-                    .unwrap_or_else(|| hub.vehicle_ids().len());
-                (0..count)
+                (0..hub.vehicle_ids().len())
                     .filter_map(|listed| {
                         hub.listed(listed).map(|vehicle| crate::csvlog::Logged {
                             id: vehicle.id,

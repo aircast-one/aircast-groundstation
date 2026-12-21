@@ -10,12 +10,6 @@ pub type LinkId = u32;
 const MAX_BUFFER: usize = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Owner {
-    Core,
-    Host,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     Open,
     Closed,
@@ -34,7 +28,6 @@ pub struct Entry {
     pub id: LinkId,
     pub kind: String,
     pub name: String,
-    pub owner: Owner,
     pub state: State,
     pub up: bool,
     pub reason: String,
@@ -130,7 +123,7 @@ fn drain(
 }
 
 impl Registry {
-    pub fn open(&mut self, owner: Owner, kind: &str, name: &str) -> LinkId {
+    pub fn open(&mut self, kind: &str, name: &str) -> LinkId {
         self.next += 1;
         let id = self.next;
         self.links.insert(
@@ -139,7 +132,6 @@ impl Registry {
                 id,
                 kind: kind.to_string(),
                 name: name.to_string(),
-                owner,
                 state: State::Open,
                 up: true,
                 reason: String::new(),
@@ -270,7 +262,6 @@ impl Registry {
                     "id": e.id,
                     "kind": e.kind,
                     "name": e.name,
-                    "owner": match e.owner { Owner::Core => "core", Owner::Host => "host" },
                     "state": match e.state { State::Open => "open", State::Closed => "closed" },
                     "up": e.up,
                     "reason": e.reason,
@@ -300,7 +291,7 @@ mod tests {
     #[test]
     fn a_link_whose_relay_dropped_stays_open_but_reads_as_down() {
         let mut registry = Registry::default();
-        let id = registry.open(Owner::Core, "aircastCloud", "Aircast drone (cloud)");
+        let id = registry.open("aircastCloud", "Aircast drone (cloud)");
         assert!(registry.down_ids().is_empty());
         assert!(
             !registry.set_up(id, true, ""),
@@ -333,7 +324,7 @@ mod tests {
         let expected = frames.len() as u64;
         for chunk in [1usize, 7, 64, 300, 4096, stream.len()] {
             let mut registry = Registry::default();
-            let id = registry.open(Owner::Host, "usb", "Pixhawk");
+            let id = registry.open("usb", "Pixhawk");
             let seen: usize = stream
                 .chunks(chunk)
                 .map(|c| registry.bytes_in(id, c).len())
@@ -358,7 +349,7 @@ mod tests {
         let covered: Vec<u8> = raw[1..].iter().copied().chain([21u8]).collect();
         raw.extend(crate::mavinspect::x25(&covered).to_le_bytes());
         let mut registry = Registry::default();
-        let id = registry.open(Owner::Core, "udp", "UDP Link");
+        let id = registry.open("udp", "UDP Link");
         assert!(
             registry.bytes_in(id, &raw).is_empty(),
             "CONTROL_STATUS is not in the ardupilotmega dialect the core decodes"
@@ -384,7 +375,7 @@ mod tests {
     fn garbage_is_dropped_and_the_stream_resyncs() {
         let frames = frames_of_sample();
         let mut registry = Registry::default();
-        let id = registry.open(Owner::Core, "udp", "UDP Link");
+        let id = registry.open("udp", "UDP Link");
         let first = registry.bytes_in(id, &frames[0]);
         assert_eq!(first.len(), 1);
         assert_eq!(first[0].raw, frames[0]);
@@ -397,7 +388,7 @@ mod tests {
         let stats = &registry.entry(id).unwrap().stats;
         assert!(stats.dropped >= 1 && stats.frames_in == 1 + recovered as u64);
         let mut quiet = Registry::default();
-        let q = quiet.open(Owner::Host, "usb", "partial");
+        let q = quiet.open("usb", "partial");
         assert!(quiet.bytes_in(q, &frames[0][..1]).is_empty());
         assert_eq!(quiet.bytes_in(q, &frames[0][1..]).len(), 1);
     }
@@ -419,7 +410,7 @@ mod tests {
         let mut noisy = vec![0xFEu8, 0xFF, 1, 2, 3];
         (0..30).for_each(|_| noisy.extend_from_slice(&heartbeat));
         let mut registry = Registry::default();
-        let id = registry.open(Owner::Host, "usb", "v1 radio");
+        let id = registry.open("usb", "v1 radio");
         let frames = registry.bytes_in(id, &noisy);
         assert!(
             frames.iter().all(|f| f.raw == heartbeat),
@@ -432,10 +423,10 @@ mod tests {
     }
 
     #[test]
-    fn closed_links_take_no_bytes_and_the_snapshot_reports_both_owners() {
+    fn closed_links_take_no_bytes_and_the_snapshot_reports_them() {
         let mut registry = Registry::default();
-        let core = registry.open(Owner::Core, "tcp", "SITL");
-        let host = registry.open(Owner::Host, "bluetooth", "Radio");
+        let core = registry.open("tcp", "SITL");
+        let host = registry.open("bluetooth", "Radio");
         assert!(registry.wrote(core, 12));
         assert!(registry.close(host, "device unplugged"));
         assert!(registry.bytes_in(host, &[0xFD; 20]).is_empty());
@@ -449,7 +440,7 @@ mod tests {
         assert_eq!(registry.open_ids(), vec![core]);
         let mut many = Registry::default();
         (0..20).for_each(|i| {
-            let id = many.open(Owner::Host, "usb", "x");
+            let id = many.open("usb", "x");
             if i % 2 == 0 {
                 many.close(id, "gone");
             }
@@ -457,7 +448,7 @@ mod tests {
         many.prune_closed(4);
         assert_eq!(many.snapshot()["links"].as_array().unwrap().len(), 14);
         let mut flood = Registry::default();
-        let id = flood.open(Owner::Host, "usb", "noise");
+        let id = flood.open("usb", "noise");
         flood.bytes_in(id, &vec![0x00u8; MAX_BUFFER + 100]);
         assert!(flood.entry(id).unwrap().buffer.len() <= MAX_BUFFER);
     }

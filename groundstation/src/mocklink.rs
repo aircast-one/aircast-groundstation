@@ -17,7 +17,7 @@ use crate::mockgimbal::Gimbal;
 use crate::mocklog::Logs;
 use crate::mockmission::{Act, Guidance, Photos, Runner, lands, loiters, returns};
 use crate::mocktuning::{Failsafes, Fence, Reaction, Tuning};
-use crate::transport::{Owner, Registry};
+use crate::transport::Registry;
 
 const PX4_PARAMS: &str = include_str!("../assets/Comms/MockLink/PX4MockLink.params");
 const GENERIC_PARAMS: &str = include_str!("../assets/Comms/MockLink/GenericMockLink.params");
@@ -3662,7 +3662,7 @@ impl MockLink {
             }
             .starting_at(world.start);
             let mut parser = Registry::default();
-            let link = parser.open(Owner::Core, "mock", "parser");
+            let link = parser.open("mock", "parser");
             let started = Instant::now();
             Driver {
                 sim,
@@ -4701,7 +4701,7 @@ mod tests {
         .unwrap();
         assert!(link.write(&request));
         let mut parser = Registry::default();
-        let id = parser.open(Owner::Core, "mock", "test");
+        let id = parser.open("mock", "test");
         let found = std::iter::from_fn(|| received.recv_timeout(Duration::from_secs(2)).ok())
             .flat_map(|bytes| parser.bytes_in(id, &bytes))
             .find(|frame| matches!(&frame.message, MavMessage::PARAM_VALUE(v) if text_of(&v.param_id) == "FRAME_CLASS"));
@@ -5251,7 +5251,7 @@ mod tests {
         .unwrap();
         assert!(link.write(&request));
         let mut parser = Registry::default();
-        let id = parser.open(Owner::Core, "mock", "test");
+        let id = parser.open("mock", "test");
         let found = std::iter::from_fn(|| received.recv_timeout(Duration::from_secs(2)).ok())
             .flat_map(|bytes| parser.bytes_in(id, &bytes))
             .find(|frame| matches!(&frame.message, MavMessage::STATUSTEXT(t) if text_of(&t.text) == "PreArm: Compass not calibrated"));
@@ -5919,7 +5919,7 @@ mod tests {
 
     fn frames(received: &mpsc::Receiver<Vec<u8>>) -> impl Iterator<Item = MavMessage> + '_ {
         let mut parser = Registry::default();
-        let id = parser.open(Owner::Core, "mock", "test");
+        let id = parser.open("mock", "test");
         std::iter::from_fn(move || received.recv_timeout(Duration::from_secs(2)).ok()).flat_map(
             move |bytes| {
                 parser

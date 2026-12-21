@@ -4,14 +4,10 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::linkconfig::{self, Kind, LinkConfig};
 use crate::tcplink::{self, TcpConfig, TcpLink};
-use crate::transport::{Frame, LinkId, Owner, Registry, State};
+use crate::transport::{Frame, LinkId, Registry, State};
 use crate::udplink::{UdpConfig, UdpLink};
 
-pub type Writer = Arc<dyn Fn(LinkId, &[u8]) + Send + Sync>;
 pub type FrameSink = Arc<dyn Fn(&Frame) + Send + Sync>;
-pub type StateHook = Arc<dyn Fn() + Send + Sync>;
-pub type BytesSink = Arc<dyn Fn(LinkId, &[u8]) + Send + Sync>;
-pub type StateSink = Arc<dyn Fn(LinkId, bool, &str) + Send + Sync>;
 pub type ExtraSink = Arc<dyn Fn(&crate::transport::Extra) + Send + Sync>;
 const KEEP_CLOSED: usize = 16;
 
@@ -103,9 +99,6 @@ impl Owned {
 pub struct Shared {
     registry: Arc<Mutex<Registry>>,
     sink: Arc<Mutex<Option<FrameSink>>>,
-    state_hook: Arc<Mutex<Option<StateHook>>>,
-    bytes_sink: Arc<Mutex<Option<BytesSink>>>,
-    state_sink: Arc<Mutex<Option<StateSink>>>,
     extra_sink: Arc<Mutex<Option<ExtraSink>>>,
 }
 
@@ -116,10 +109,6 @@ impl Shared {
             let frames = registry.bytes_in(id, bytes);
             (frames, registry.take_extras(id))
         };
-        let raw = self.bytes_sink.lock().unwrap().clone();
-        if let Some(raw) = raw {
-            raw(id, bytes);
-        }
         let sink = self.sink.lock().unwrap().clone();
         if let Some(sink) = sink {
             frames.iter().for_each(|f| sink(f));
@@ -131,23 +120,11 @@ impl Shared {
     }
 
     fn relay_state(&self, id: LinkId, up: bool, reason: &str) {
-        let changed = self.registry.lock().unwrap().set_up(id, up, reason);
-        let hook = self.state_hook.lock().unwrap().clone();
-        if let Some(hook) = hook.filter(|_| changed) {
-            hook();
-        }
+        self.registry.lock().unwrap().set_up(id, up, reason);
     }
 
     fn closed_by_reader(&self, id: LinkId, reason: &str) {
         self.registry.lock().unwrap().close(id, reason);
-        let state = self.state_sink.lock().unwrap().clone();
-        if let Some(state) = state {
-            state(id, false, reason);
-        }
-        let hook = self.state_hook.lock().unwrap().clone();
-        if let Some(hook) = hook {
-            hook();
-        }
     }
 }
 
@@ -156,35 +133,18 @@ pub struct Transports {
     shared: Shared,
     owned: BTreeMap<LinkId, Arc<Owned>>,
     configs: BTreeMap<LinkId, LinkConfig>,
-    writer: Option<Writer>,
 }
 
 pub static TRANSPORTS: LazyLock<Mutex<Transports>> =
     LazyLock::new(|| Mutex::new(Transports::default()));
 
 impl Transports {
-    pub fn set_writer(&mut self, writer: Option<Writer>) {
-        self.writer = writer;
-    }
-
     pub fn set_frame_sink(&mut self, sink: Option<FrameSink>) {
         *self.shared.sink.lock().unwrap() = sink;
     }
 
-    pub fn set_state_hook(&mut self, hook: Option<StateHook>) {
-        *self.shared.state_hook.lock().unwrap() = hook;
-    }
-
-    pub fn set_bytes_sink(&mut self, sink: Option<BytesSink>) {
-        *self.shared.bytes_sink.lock().unwrap() = sink;
-    }
-
     pub fn set_extra_sink(&mut self, sink: Option<ExtraSink>) {
         *self.shared.extra_sink.lock().unwrap() = sink;
-    }
-
-    pub fn set_state_sink(&mut self, sink: Option<StateSink>) {
-        *self.shared.state_sink.lock().unwrap() = sink;
     }
 
     pub fn open_ids(&self) -> Vec<LinkId> {
@@ -246,11 +206,6 @@ impl Transports {
         if let Some(links) = snapshot.get_mut("links").and_then(Value::as_array_mut) {
             links.iter_mut().for_each(|link| {
                 let id = link.get("id").and_then(Value::as_u64).unwrap_or(0) as LinkId;
-                let owner = link
-                    .get("owner")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_string();
                 let state = link
                     .get("state")
                     .and_then(Value::as_str)
@@ -258,7 +213,7 @@ impl Transports {
                     .to_string();
                 let frames = link.get("framesIn").and_then(Value::as_u64).unwrap_or(0);
                 link["summary"] = json!(format!(
-                    "{} link, {owner}-owned, {state}, {frames} frames",
+                    "{} link, {state}, {frames} frames",
                     link.get("kind").and_then(Value::as_str).unwrap_or("")
                 ));
                 link["config"] = self
@@ -531,11 +486,12 @@ pub fn open(transports: &Mutex<Transports>, config: LinkConfig) -> Result<LinkId
     reap(transports);
     let (shared, id) = {
         let guard = transports.lock().unwrap();
-        let id = guard.shared.registry.lock().unwrap().open(
-            Owner::Core,
-            kind_name(&config.kind),
-            &config.name,
-        );
+        let id = guard
+            .shared
+            .registry
+            .lock()
+            .unwrap()
+            .open(kind_name(&config.kind), &config.name);
         (guard.shared.clone(), id)
     };
     match build(&shared, id, &config) {
@@ -644,30 +600,6 @@ pub fn change_mock_conditions(
         .count()
 }
 
-pub fn host_open(transports: &Mutex<Transports>, kind: &str, name: &str) -> LinkId {
-    reap(transports);
-    let shared = transports.lock().unwrap().shared.clone();
-    let id = shared
-        .registry
-        .lock()
-        .unwrap()
-        .open(Owner::Host, kind, name);
-    id
-}
-
-pub fn host_closed(transports: &Mutex<Transports>, id: LinkId, reason: &str) -> bool {
-    forget_sequence(id);
-    let shared = transports.lock().unwrap().shared.clone();
-    let closed = shared.registry.lock().unwrap().close(id, reason);
-    reap(transports);
-    closed
-}
-
-pub fn host_bytes(transports: &Mutex<Transports>, id: LinkId, bytes: &[u8]) {
-    let shared = transports.lock().unwrap().shared.clone();
-    shared.deliver(id, bytes)
-}
-
 pub fn write(transports: &Mutex<Transports>, id: LinkId, bytes: &[u8]) -> bool {
     if bytes.is_empty() {
         return false;
@@ -680,13 +612,9 @@ pub fn write(transports: &Mutex<Transports>, id: LinkId, bytes: &[u8]) -> bool {
     }
     let signed = crate::signing::lock().outbound(id, &sequenced);
     let bytes = signed.as_slice();
-    let (owned, writer, shared) = {
+    let (owned, shared) = {
         let guard = transports.lock().unwrap();
-        (
-            guard.owned.get(&id).cloned(),
-            guard.writer.clone(),
-            guard.shared.clone(),
-        )
+        (guard.owned.get(&id).cloned(), guard.shared.clone())
     };
     let open = shared
         .registry
@@ -697,22 +625,7 @@ pub fn write(transports: &Mutex<Transports>, id: LinkId, bytes: &[u8]) -> bool {
     if !open {
         return false;
     }
-    let sent = match (owned, writer) {
-        (Some(link), _) => link.write(bytes),
-        (None, Some(writer)) => {
-            let host_owned = shared
-                .registry
-                .lock()
-                .unwrap()
-                .entry(id)
-                .is_some_and(|e| e.owner == Owner::Host);
-            host_owned && {
-                writer(id, bytes);
-                true
-            }
-        }
-        (None, None) => false,
-    };
+    let sent = owned.is_some_and(|link| link.write(bytes));
     sent && shared.registry.lock().unwrap().wrote(id, bytes.len())
 }
 
@@ -868,14 +781,6 @@ mod tests {
             .set_frame_sink(Some(Arc::new(move |_| {
                 counter.fetch_add(1, Ordering::Relaxed);
             })));
-        let raw_seen = Arc::new(AtomicUsize::new(0));
-        let raw_counter = Arc::clone(&raw_seen);
-        transports
-            .lock()
-            .unwrap()
-            .set_bytes_sink(Some(Arc::new(move |_, bytes| {
-                raw_counter.fetch_add(bytes.len(), Ordering::Relaxed);
-            })));
         let port = local_port(&transports, id);
         assert_eq!(
             transports.lock().unwrap().snapshot()["links"][0]["localPort"],
@@ -889,55 +794,25 @@ mod tests {
             wait_for(|| seen.load(Ordering::Relaxed) == 1),
             "a sink set after open still receives frames"
         );
-        assert_eq!(raw_seen.load(Ordering::Relaxed), 21);
         assert!(write(&transports, id, &frame));
         let mut back = [0u8; 64];
         assert_eq!(peer.recv_from(&mut back).unwrap().0, frame.len());
         let snapshot = transports.lock().unwrap().snapshot();
         let link = &snapshot["links"][0];
         assert_eq!(
-            (
-                link["owner"].as_str(),
-                link["framesIn"].as_u64(),
-                link["bytesOut"].as_u64()
-            ),
-            (Some("core"), Some(1), Some(21))
+            (link["framesIn"].as_u64(), link["bytesOut"].as_u64()),
+            (Some(1), Some(21))
         );
         assert_eq!(link["config"]["kind"], "udp");
-        assert!(link["summary"].as_str().unwrap().contains("core-owned"));
+        assert!(link["summary"].as_str().unwrap().contains("udp link, open"));
         assert!(close(&transports, id, "test done"));
         assert!(!write(&transports, id, &frame));
         assert!(!write(&transports, id, &[]));
     }
 
     #[test]
-    fn a_host_link_frames_pushed_bytes_and_writes_through_the_writer() {
+    fn failed_opens_leave_no_entry() {
         let transports = Mutex::new(Transports::default());
-        let written = Arc::new(Mutex::new(Vec::new()));
-        let sink = Arc::clone(&written);
-        transports
-            .lock()
-            .unwrap()
-            .set_writer(Some(Arc::new(move |id, bytes| {
-                sink.lock().unwrap().push((id, bytes.to_vec()))
-            })));
-        let id = host_open(&transports, "usb", "Pixhawk");
-        let frame = heartbeat();
-        host_bytes(&transports, id, &frame[..10]);
-        host_bytes(&transports, id, &frame[10..]);
-        assert!(write(&transports, id, b"cmd"));
-        assert_eq!(*written.lock().unwrap(), vec![(id, b"cmd".to_vec())]);
-        let snapshot = transports.lock().unwrap().snapshot();
-        assert_eq!(
-            (
-                snapshot["links"][0]["owner"].as_str(),
-                snapshot["links"][0]["framesIn"].as_u64()
-            ),
-            (Some("host"), Some(1))
-        );
-        assert!(host_closed(&transports, id, "unplugged"));
-        assert!(!write(&transports, id, b"x"));
-        assert_eq!(written.lock().unwrap().len(), 1);
         assert!(
             open_json(
                 &transports,
@@ -952,40 +827,19 @@ mod tests {
             )
             .is_err()
         );
-        assert_eq!(
+        assert!(
             transports.lock().unwrap().snapshot()["links"]
                 .as_array()
                 .unwrap()
-                .len(),
-            1,
-            "failed opens leave no entry"
+                .is_empty()
         );
     }
 
     #[test]
-    fn a_peer_closing_a_tcp_link_reaps_it_and_fires_the_hook() {
+    fn a_peer_closing_a_tcp_link_closes_and_reaps_it() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let transports = Mutex::new(Transports::default());
-        let fired = Arc::new(AtomicUsize::new(0));
-        let hook = Arc::clone(&fired);
-        transports
-            .lock()
-            .unwrap()
-            .set_state_hook(Some(Arc::new(move || {
-                hook.fetch_add(1, Ordering::Relaxed);
-            })));
-        let reasons = Arc::new(Mutex::new(Vec::new()));
-        let reasons_sink = Arc::clone(&reasons);
-        transports
-            .lock()
-            .unwrap()
-            .set_state_sink(Some(Arc::new(move |id, open, reason| {
-                reasons_sink
-                    .lock()
-                    .unwrap()
-                    .push((id, open, reason.to_string()))
-            })));
         let id = open_json(
             &transports,
             &format!(r#"{{"kind":"tcp","name":"SITL","host":"127.0.0.1","port":{port}}}"#),
@@ -993,14 +847,11 @@ mod tests {
         .unwrap();
         let (socket, _) = listener.accept().unwrap();
         drop(socket);
-        assert!(wait_for(|| fired.load(Ordering::Relaxed) == 1));
-        let recorded = reasons.lock().unwrap().clone();
-        assert_eq!(recorded.len(), 1);
-        assert_eq!((recorded[0].0, recorded[0].1), (id, false));
+        assert!(wait_for(|| {
+            transports.lock().unwrap().snapshot()["links"][0]["state"] == "closed"
+        }));
         assert!(!write(&transports, id, b"x"));
-        let snapshot = transports.lock().unwrap().snapshot();
-        assert_eq!(snapshot["links"][0]["state"], "closed");
-        host_open(&transports, "usb", "next");
+        reap(&transports);
         assert!(
             transports.lock().unwrap().owned.is_empty(),
             "the dead link was reaped"

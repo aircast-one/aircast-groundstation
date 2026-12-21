@@ -1,5 +1,3 @@
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
-
 use serde_json::{Value, json};
 
 use crate::videostate::{SOURCE_UDP_H264, SOURCE_UDP_H265};
@@ -811,88 +809,13 @@ fn reported_snapshot(args: &[String]) -> Result<Value, String> {
     .snapshot(0))
 }
 
-static HOST_REPORT: LazyLock<Mutex<Option<PacketRadio>>> = LazyLock::new(|| Mutex::new(None));
-
-fn reported() -> MutexGuard<'static, Option<PacketRadio>> {
-    HOST_REPORT.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-pub fn host_report(report: &Value) -> bool {
-    let Some(status) = report
-        .get("status")
-        .and_then(Value::as_str)
-        .and_then(Status::parse)
-    else {
-        return false;
-    };
-    let antennas = |key: &str| -> Option<[i32; ANTENNA_COUNT]> {
-        let listed = report.get(key)?.as_array()?;
-        match listed.is_empty() {
-            true => None,
-            false => Some(std::array::from_fn(|index| {
-                listed
-                    .get(index)
-                    .and_then(Value::as_i64)
-                    .unwrap_or_default() as i32
-            })),
-        }
-    };
-    let reading = antennas("antennaRssi").map(|rssi_raw| Reading {
-        rssi_raw,
-        snr: antennas("antennaSnr").unwrap_or_default(),
-        score: antennas("linkScore").unwrap_or_default(),
-        packets_lost: report
-            .get("packetLoss")
-            .and_then(Value::as_i64)
-            .unwrap_or_default() as i32,
-        at_ms: 0,
-    });
-    *reported() = Some(PacketRadio::reported(
-        status,
-        report.get("statusText").and_then(Value::as_str),
-        report
-            .get("adapter")
-            .and_then(Value::as_str)
-            .filter(|name| !name.is_empty()),
-        report
-            .get("adapters")
-            .and_then(Value::as_array)
-            .map(|names| {
-                names
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default(),
-        reading,
-        report.get("videoPackets").and_then(Value::as_i64),
-        report.get("startError").and_then(Value::as_str),
-    ));
-    true
-}
-
-pub fn host_forgotten() {
-    *reported() = None;
-}
-
 pub fn packet_radio_view(_backend: &dyn crate::router::Backend, args: &[String]) -> Value {
-    if let Some(driven) = args
-        .is_empty()
-        .then(|| crate::wfbhost::snapshot(crate::hub::now_ms()))
-        .flatten()
-    {
-        return driven;
-    }
     match args.is_empty() {
-        true => reported()
-            .as_ref()
-            .map(|radio| radio.snapshot(0))
-            .unwrap_or_else(|| {
-                crate::read::refused(
-                    "no host has reported a packet radio yet, so there is nothing to say about one",
-                )
-            }),
+        true => crate::wfbhost::snapshot(crate::hub::now_ms()).unwrap_or_else(|| {
+            crate::read::refused(
+                "no host has reported a packet radio yet, so there is nothing to say about one",
+            )
+        }),
         false => reported_snapshot(args).unwrap_or_else(|reason| crate::read::refused(&reason)),
     }
 }
@@ -900,16 +823,6 @@ pub fn packet_radio_view(_backend: &dyn crate::router::Backend, args: &[String])
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    static THE_REPORTED_HOST: Mutex<()> = Mutex::new(());
-
-    fn holding_the_reported_host() -> MutexGuard<'static, ()> {
-        let held = THE_REPORTED_HOST
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        host_forgotten();
-        held
-    }
 
     fn settings() -> Settings {
         Settings {
@@ -951,50 +864,6 @@ mod tests {
 
     fn strings(args: &[&str]) -> Vec<String> {
         args.iter().map(|arg| arg.to_string()).collect()
-    }
-
-    #[test]
-    fn the_host_reports_every_adapter_and_the_raw_signal() {
-        let _host = holding_the_reported_host();
-        assert!(host_report(
-            &json!({ "status": "receiving", "adapter": "ALFA [1]", "adapters": ["ALFA [1]", "RTL [2]"], "antennaRssi": [60, 70], "antennaSnr": [20, 25] })
-        ));
-        let view = packet_radio_view(&Nothing, &[]);
-        assert_eq!(
-            view["adapters"],
-            json!(["ALFA [1]", "RTL [2]"]),
-            "PacketRadioSettings.qml lists them under Automatic"
-        );
-        assert_eq!(
-            view["antennaRssiRaw"],
-            json!([60, 70]),
-            "QGC shows the raw 0-126 signal per antenna"
-        );
-    }
-
-    #[test]
-    fn the_status_sentence_travels_beside_the_token() {
-        let _host = holding_the_reported_host();
-        assert!(host_report(
-            &json!({ "status": "noAdapter", "statusText": "No supported Wi-Fi adapter found" })
-        ));
-        let view = packet_radio_view(&Nothing, &[]);
-        assert_eq!(
-            view["status"], "noAdapter",
-            "the token is the state a head keys on"
-        );
-        assert_eq!(
-            view["statusText"], "No supported Wi-Fi adapter found",
-            "and the sentence is what it shows: QGC composes it, and several statuses interpolate an adapter name or a driver error that only it has"
-        );
-
-        assert!(host_report(&json!({ "status": "noAdapter" })));
-        assert_eq!(
-            packet_radio_view(&Nothing, &[])["statusText"],
-            Value::Null,
-            "a report carrying no sentence gets none invented for it here"
-        );
-        host_forgotten();
     }
 
     struct Nothing;
@@ -1603,7 +1472,6 @@ mod tests {
 
     #[test]
     fn the_view_answers_from_its_arguments_alone_and_refuses_the_ones_it_cannot_read() {
-        let _host = holding_the_reported_host();
         let args = strings(&[
             "receiving",
             "ALFA AWUS036ACM [1]",
