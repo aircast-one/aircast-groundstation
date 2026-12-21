@@ -8,7 +8,7 @@ on:
       - '.github/workflows/ios-native.yml'
   push:
     branches:
-      - main
+      - master
     paths:
       - 'ios/**'
       - 'groundstation/**'

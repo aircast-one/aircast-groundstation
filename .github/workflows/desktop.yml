@@ -39,7 +39,7 @@ on:
       - 'groundstation/**'
       - '.github/workflows/desktop.yml'
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - 'web/**'
       - 'groundstation/**'

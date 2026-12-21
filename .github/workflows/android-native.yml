@@ -10,7 +10,7 @@ on:
       - '.github/workflows/android-native.yml'
   push:
     branches:
-      - main
+      - master
     paths:
       - 'android/**'
       - 'groundstation/**'

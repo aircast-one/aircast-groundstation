@@ -12,7 +12,7 @@ on:
     - cron: "0 4 * * 1"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - ".github/workflows/gstreamer-cache.yml"
       - ".github/workflows/aircast-release.yml"

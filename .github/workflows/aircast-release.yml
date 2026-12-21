@@ -31,9 +31,11 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "short_version=${VERSION#aircast-}" >> "$GITHUB_OUTPUT"
-          echo "version_code=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "short_version=${VERSION#aircast-}"
+            echo "version_code=$((GITHUB_RUN_NUMBER + 1000))"
+          } >> "$GITHUB_OUTPUT"
 
           if [[ "$VERSION" =~ ^aircast-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "is_production=true" >> "$GITHUB_OUTPUT"
