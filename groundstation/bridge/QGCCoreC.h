@@ -20,13 +20,7 @@ void qgc_core_set_event_handler(QGCCoreEventFn handler);
 void qgc_core_free(char *text);
 
 void qgc_core_settings_open(const char *path);
-void qgc_core_setting_written(const char *key, const char *text);
-void qgc_core_set_active_vehicle(int32_t id);
-void qgc_core_set_vehicle_order(const int32_t *ids, size_t count);
-void qgc_core_set_selected_vehicles(const int32_t *ids, size_t count);
-bool qgc_core_owns_vehicle(void);
 void qgc_core_set_map_cache_path(const char *path);
-bool qgc_core_post_notice(const char *kind, const char *title, const char *text);
 void qgc_core_set_application_name(const char *name);
 void qgc_core_set_application_version(const char *version);
 void qgc_core_gcs_position_source(const char *token);
@@ -34,24 +28,8 @@ void qgc_core_gcs_position_update(double latitude, double longitude, double alti
 void qgc_core_gcs_position_error(int64_t code);
 bool qgc_core_video_take_restart(int channel);
 
-char *qgc_core_tile_open(const char *path);
-void qgc_core_tile_close(void);
-long long qgc_core_tile_size(const char *hash);
-long long qgc_core_tile_copy(const char *hash, unsigned char *into, long long capacity);
-char *qgc_core_tile_hash(int provider, int x, int y, int z);
-int qgc_core_tile_provider(const char *name);
-
-
-typedef void (*QGCCoreLinkWriterFn)(uint32_t id, const uint8_t *bytes, size_t len, void *user);
-
 char *qgc_core_link_open(const char *config_json);
 bool qgc_core_link_close(uint32_t id, const char *reason);
-bool qgc_core_link_write(uint32_t id, const uint8_t *bytes, size_t len);
-char *qgc_core_host_link_open(const char *kind, const char *name);
-void qgc_core_host_link_bytes(uint32_t id, const uint8_t *bytes, size_t len);
-bool qgc_core_host_link_closed(uint32_t id, const char *reason);
-bool qgc_core_packet_radio_report(const char *report_json);
-void qgc_core_packet_radio_forgotten(void);
 
 typedef struct QGCPacketRadioNative {
     char *(*devices)(void);
@@ -65,20 +43,8 @@ typedef struct QGCPacketRadioNative {
     void (*free)(char *text);
 } QGCPacketRadioNative;
 
-bool qgc_core_packet_radio_register(const QGCPacketRadioNative *native);
-void qgc_core_set_link_writer(QGCCoreLinkWriterFn writer, void *user);
-void qgc_core_link_announce_on_state(void);
 char *qgc_core_guided(const char *action_json);
-char *qgc_core_parameter(const char *request_json);
 char *qgc_core_mission(const char *request_json);
-char *qgc_core_remote_id(const char *request_json);
-char *qgc_core_log(const char *request_json);
-char *qgc_core_calibrate(const char *request_json);
-
-typedef void (*QGCCoreLinkBytesSinkFn)(uint32_t id, const uint8_t *bytes, size_t len, void *user);
-typedef void (*QGCCoreLinkStateSinkFn)(uint32_t id, bool open, const char *reason, void *user);
-void qgc_core_set_link_bytes_sink(QGCCoreLinkBytesSinkFn sink, void *user);
-void qgc_core_set_link_state_sink(QGCCoreLinkStateSinkFn sink, void *user);
 
 typedef struct QGCNativeDebugHooks {
     char *(*windows)(void);

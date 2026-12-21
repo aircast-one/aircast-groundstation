@@ -127,17 +127,6 @@ pub unsafe extern "C" fn qgc_core_invoke(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_post_notice(
-    kind: *const c_char,
-    title: *const c_char,
-    body: *const c_char,
-) -> bool {
-    let posted = crate::noticeboard::post(&text(kind), &text(title), &text(body));
-    announce_notices();
-    posted
-}
-
-#[unsafe(no_mangle)]
 pub unsafe extern "C" fn qgc_core_set_application_name(name: *const c_char) {
     crate::noticeboard::set_application_name(&text(name));
 }
@@ -213,18 +202,6 @@ pub unsafe extern "C" fn qgc_core_set_event_handler(handler: EventFn) {
 pub unsafe extern "C" fn qgc_core_free(text: *mut c_char) {
     if !text.is_null() {
         drop(unsafe { CString::from_raw(text) });
-    }
-}
-
-type LinkWriterFn = Option<unsafe extern "C" fn(u32, *const u8, usize, *mut std::ffi::c_void)>;
-
-struct WriterUser(*mut std::ffi::c_void);
-unsafe impl Send for WriterUser {}
-unsafe impl Sync for WriterUser {}
-
-impl WriterUser {
-    fn ptr(&self) -> *mut std::ffi::c_void {
-        self.0
     }
 }
 
@@ -540,75 +517,6 @@ pub(crate) fn pump_once() {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_parameter(request_json: *const c_char) -> *mut c_char {
-    let request: serde_json::Value =
-        serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
-    let vehicle = request
-        .get("vehicle")
-        .and_then(serde_json::Value::as_u64)
-        .map(|id| id as u8);
-    let sent = crate::hub::lock().parameter_request(vehicle, &request, crate::hub::now_ms());
-    give(match sent {
-        Ok(outbound) => {
-            deliver(outbound);
-            serde_json::json!({ "ok": true }).to_string()
-        }
-        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
-    })
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_log(request_json: *const c_char) -> *mut c_char {
-    let request: serde_json::Value =
-        serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
-    let vehicle = request
-        .get("vehicle")
-        .and_then(serde_json::Value::as_u64)
-        .map(|id| id as u8);
-    let sent = crate::hub::lock().log_request(vehicle, &request, crate::hub::now_ms());
-    give(match sent {
-        Ok(outbound) => {
-            deliver(outbound);
-            serde_json::json!({ "ok": true }).to_string()
-        }
-        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
-    })
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_calibrate(request_json: *const c_char) -> *mut c_char {
-    let request: serde_json::Value =
-        serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
-    let vehicle = request
-        .get("vehicle")
-        .and_then(serde_json::Value::as_u64)
-        .map(|id| id as u8);
-    let sent = crate::hub::lock().calibrate_request(vehicle, &request, crate::hub::now_ms());
-    give(match sent {
-        Ok(outbound) => {
-            start_pump();
-            deliver(outbound);
-            serde_json::json!({ "ok": true }).to_string()
-        }
-        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
-    })
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_remote_id(request_json: *const c_char) -> *mut c_char {
-    let request: serde_json::Value =
-        serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
-    let vehicle = request
-        .get("vehicle")
-        .and_then(serde_json::Value::as_u64)
-        .map(|id| id as u8);
-    give(match crate::hub::lock().remote_request(vehicle, &request) {
-        Ok(()) => serde_json::json!({ "ok": true }).to_string(),
-        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
-    })
-}
-
-#[unsafe(no_mangle)]
 pub unsafe extern "C" fn qgc_core_mission(request_json: *const c_char) -> *mut c_char {
     let request: serde_json::Value =
         serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
@@ -744,85 +652,6 @@ pub unsafe extern "C" fn qgc_core_link_close(id: u32, reason: *const c_char) -> 
     closed
 }
 
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_link_write(id: u32, bytes: *const u8, len: usize) -> bool {
-    if bytes.is_null() || len == 0 {
-        return false;
-    }
-    let data = unsafe { std::slice::from_raw_parts(bytes, len) };
-    crate::linkhost::write(&crate::linkhost::TRANSPORTS, id, data)
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_host_link_open(
-    kind: *const c_char,
-    name: *const c_char,
-) -> *mut c_char {
-    install_hub_sink();
-    outcome(Ok(crate::linkhost::host_open(
-        &crate::linkhost::TRANSPORTS,
-        &text(kind),
-        &text(name),
-    )))
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_host_link_bytes(id: u32, bytes: *const u8, len: usize) {
-    if bytes.is_null() || len == 0 {
-        return;
-    }
-    let copied = unsafe { std::slice::from_raw_parts(bytes, len) }.to_vec();
-    crate::linkhost::host_bytes(&crate::linkhost::TRANSPORTS, id, &copied)
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_packet_radio_report(report_json: *const c_char) -> bool {
-    match serde_json::from_str::<serde_json::Value>(&text(report_json)) {
-        Ok(report) => crate::packetradio::host_report(&report),
-        Err(_) => false,
-    }
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_packet_radio_register(
-    native: *const crate::wfbhost::Native,
-) -> bool {
-    match unsafe { native.as_ref() } {
-        Some(native) => crate::wfbhost::register(crate::wfbhost::Native { ..*native }),
-        None => false,
-    }
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_packet_radio_forgotten() {
-    crate::packetradio::host_forgotten()
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_host_link_closed(id: u32, reason: *const c_char) -> bool {
-    let closed = crate::linkhost::host_closed(&crate::linkhost::TRANSPORTS, id, &text(reason));
-    crate::hub::lock().link_closed(id);
-    closed
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_set_link_writer(
-    writer: LinkWriterFn,
-    user: *mut std::ffi::c_void,
-) {
-    let user = WriterUser(user);
-    let boxed: Option<crate::linkhost::Writer> = writer.map(|w| {
-        let holder = user;
-        std::sync::Arc::new(move |id: u32, bytes: &[u8]| unsafe {
-            w(id, bytes.as_ptr(), bytes.len(), holder.ptr())
-        }) as crate::linkhost::Writer
-    });
-    crate::linkhost::TRANSPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_writer(boxed);
-}
-
 fn announce(path: &str, json: &str) {
     let handler = *HEAD.lock().unwrap();
     if let Some(handler) = handler {
@@ -835,15 +664,6 @@ fn announce_plan() {
     CORE.on_event(crate::coreplan::CHANGED, "null")
         .iter()
         .for_each(|(path, json)| announce(path, json));
-}
-
-fn announce_transports() {
-    let snapshot = crate::linkhost::TRANSPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .snapshot()
-        .to_string();
-    announce("view.transports", &snapshot);
 }
 
 fn announce_detections() {
@@ -860,105 +680,11 @@ fn announce_adsb() {
     announce("view.adsbTraffic", &snapshot);
 }
 
-type LinkBytesSinkFn = Option<unsafe extern "C" fn(u32, *const u8, usize, *mut std::ffi::c_void)>;
-type LinkStateSinkFn =
-    Option<unsafe extern "C" fn(u32, bool, *const c_char, *mut std::ffi::c_void)>;
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_set_link_bytes_sink(
-    sink: LinkBytesSinkFn,
-    user: *mut std::ffi::c_void,
-) {
-    let holder = WriterUser(user);
-    let boxed: Option<crate::linkhost::BytesSink> = sink.map(|f| {
-        std::sync::Arc::new(move |id: u32, bytes: &[u8]| unsafe {
-            f(id, bytes.as_ptr(), bytes.len(), holder.ptr())
-        }) as crate::linkhost::BytesSink
-    });
-    crate::linkhost::TRANSPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_bytes_sink(boxed);
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_set_link_state_sink(
-    sink: LinkStateSinkFn,
-    user: *mut std::ffi::c_void,
-) {
-    let holder = WriterUser(user);
-    let boxed: Option<crate::linkhost::StateSink> = sink.map(|f| {
-        std::sync::Arc::new(move |id: u32, open: bool, reason: &str| {
-            let reason = c(reason);
-            unsafe { f(id, open, reason.as_ptr(), holder.ptr()) }
-        }) as crate::linkhost::StateSink
-    });
-    crate::linkhost::TRANSPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_state_sink(boxed);
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_link_announce_on_state() {
-    crate::linkhost::TRANSPORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_state_hook(Some(std::sync::Arc::new(announce_transports)));
-}
-
-static TILE_CACHE: std::sync::Mutex<Option<crate::tilecache::Cache>> = std::sync::Mutex::new(None);
-
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn qgc_core_settings_open(path: *const c_char) {
     crate::settingsstore::open(std::path::Path::new(&text(path)));
     crate::applog::load_categories();
     crate::diaglog::start();
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_setting_written(key: *const c_char, text_value: *const c_char) {
-    crate::settingsstore::written(&text(key), &text(text_value));
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_set_active_vehicle(id: i32) {
-    crate::hub::lock().set_active(u8::try_from(id).ok());
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_set_vehicle_order(ids: *const i32, count: usize) {
-    let listed = if ids.is_null() {
-        &[][..]
-    } else {
-        unsafe { std::slice::from_raw_parts(ids, count) }
-    };
-    crate::hub::lock().set_listed(
-        listed
-            .iter()
-            .filter_map(|id| u8::try_from(*id).ok())
-            .collect(),
-    );
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_owns_vehicle() -> bool {
-    crate::vehiclefacade::switched_on()
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_set_selected_vehicles(ids: *const i32, count: usize) {
-    let selected = if ids.is_null() {
-        &[][..]
-    } else {
-        unsafe { std::slice::from_raw_parts(ids, count) }
-    };
-    crate::hub::lock().set_selected(
-        selected
-            .iter()
-            .filter_map(|id| u8::try_from(*id).ok())
-            .collect(),
-    );
 }
 
 #[unsafe(no_mangle)]
@@ -1012,73 +738,4 @@ pub unsafe extern "C" fn qgc_core_set_map_cache_path(path: *const c_char) {
     crate::terrainservice::set_cache_path(
         (!path.is_empty()).then(|| std::path::PathBuf::from(path)),
     );
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_open(path: *const c_char) -> *mut c_char {
-    let opened = crate::tilecache::Cache::serve(std::path::Path::new(&text(path)));
-    let answer = match &opened {
-        Ok(_) => serde_json::json!({ "ok": true }),
-        Err(reason) => serde_json::json!({ "ok": false, "reason": reason.to_string() }),
-    };
-    *TILE_CACHE.lock().unwrap() = opened.ok();
-    give(answer.to_string())
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_close() {
-    *TILE_CACHE.lock().unwrap() = None;
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_size(hash: *const c_char) -> i64 {
-    match TILE_CACHE
-        .lock()
-        .unwrap()
-        .as_ref()
-        .map(|cache| cache.tile(&text(hash)))
-    {
-        Some(Ok(Some(tile))) => tile.image.len() as i64,
-        Some(Ok(None)) | None => -1,
-        Some(Err(error)) => {
-            eprintln!("qgc_core_tile_size: the tile database could not be read: {error}");
-            -3
-        }
-    }
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_copy(
-    hash: *const c_char,
-    into: *mut u8,
-    capacity: i64,
-) -> i64 {
-    let tile = match TILE_CACHE
-        .lock()
-        .unwrap()
-        .as_ref()
-        .map(|cache| cache.tile(&text(hash)))
-    {
-        Some(Ok(Some(tile))) => tile,
-        Some(Ok(None)) | None => return -1,
-        Some(Err(error)) => {
-            eprintln!("qgc_core_tile_copy: the tile database could not be read: {error}");
-            return -3;
-        }
-    };
-    if into.is_null() || capacity < tile.image.len() as i64 {
-        return -2;
-    }
-    unsafe { std::ptr::copy_nonoverlapping(tile.image.as_ptr(), into, tile.image.len()) };
-    tile.image.len() as i64
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_hash(provider: i32, x: i32, y: i32, z: i32) -> *mut c_char {
-    give(crate::tilecache::tile_hash(provider, x, y, z))
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn qgc_core_tile_provider(name: *const c_char) -> i32 {
-    crate::tilecache::provider_hash(&text(name)).unwrap_or(0)
 }
