@@ -414,7 +414,7 @@ jobs:
           echo "::warning::Publishing a partial pre-release. Did not build: $MISSING"
           echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: qgc-*
           merge-multiple: true
