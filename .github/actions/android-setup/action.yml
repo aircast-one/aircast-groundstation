@@ -38,6 +38,11 @@ runs:
           echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/${NDK}"
         } >> "$GITHUB_ENV"
 
+    - uses: lukka/get-cmake@v4.3.2
+      with:
+        useCloudCache: false
+        useLocalCache: true
+
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-disabled: true

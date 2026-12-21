@@ -18,7 +18,7 @@ if(NOT DEFINED _gst_IGNORED_SYSTEM_LIBRARIES)
     endif()
 endif()
 if(NOT DEFINED _gst_SRT_REGEX_PATCH)
-    set(_gst_SRT_REGEX_PATCH "^:lib(.+)\\.(a|so|lib|dylib)$")
+    set(_gst_SRT_REGEX_PATCH "^-?l?:lib(.+)\\.(a|so|lib|dylib)$")
 endif()
 
 # CMake's FindPkgConfig can split pkg-config paths containing escaped spaces
