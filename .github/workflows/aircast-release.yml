@@ -25,6 +25,7 @@ jobs:
       short_version: ${{ steps.config.outputs.short_version }}
       environment: ${{ steps.config.outputs.environment }}
       is_production: ${{ steps.config.outputs.is_production }}
+      version_code: ${{ steps.config.outputs.version_code }}
     steps:
       - id: config
         env:
@@ -32,6 +33,7 @@ jobs:
         run: |
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "short_version=${VERSION#aircast-}" >> "$GITHUB_OUTPUT"
+          echo "version_code=$((GITHUB_RUN_NUMBER + 1000))" >> "$GITHUB_OUTPUT"
 
           if [[ "$VERSION" =~ ^aircast-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "is_production=true" >> "$GITHUB_OUTPUT"
@@ -170,7 +172,7 @@ jobs:
           AIRCAST_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && env.QT_ANDROID_KEYSTORE_PATH || '' }}
           AIRCAST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_STORE_PASSWORD }}
           AIRCAST_KEY_ALIAS: ${{ env.QT_ANDROID_KEYSTORE_ALIAS }}
-          AIRCAST_VERSION_CODE: ${{ github.run_number }}
+          AIRCAST_VERSION_CODE: ${{ needs.setup.outputs.version_code }}
           RELEASE_TAG: ${{ needs.setup.outputs.version }}
         run: |
           export AIRCAST_VERSION_NAME="${RELEASE_TAG#aircast-v}"
@@ -287,7 +289,7 @@ jobs:
             || (secrets.ANDROID_KEYSTORE_BASE64 != '' && env.QT_ANDROID_KEYSTORE_PATH || '') }}
           AIRCAST_KEYSTORE_PASSWORD: ${{ env.HAS_PLAY_UPLOAD_KEYSTORE == 'true' && secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_STORE_PASSWORD }}
           AIRCAST_KEY_ALIAS: ${{ env.HAS_PLAY_UPLOAD_KEYSTORE == 'true' && 'aircast-upload' || env.QT_ANDROID_KEYSTORE_ALIAS }}
-          AIRCAST_VERSION_CODE: ${{ github.run_number }}
+          AIRCAST_VERSION_CODE: ${{ needs.setup.outputs.version_code }}
           RELEASE_TAG: ${{ needs.setup.outputs.version }}
           OTEL_BETA_INGEST_TOKEN: ${{ needs.setup.outputs.environment == 'beta' && secrets.OTEL_BETA_INGEST_TOKEN || '' }}
         run: |
