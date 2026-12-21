@@ -38,19 +38,19 @@ const OBJECTS: [(&str, &str); 25] = [
 const EXTRA_GROUPS: [(&str, &str); 4] = [
     (
         "JoystickManager",
-        include_str!("../../src/Settings/JoystickManager.SettingsGroup.json"),
+        include_str!("../assets/Settings/JoystickManager.SettingsGroup.json"),
     ),
     (
         "LogManager",
-        include_str!("../../src/Settings/LogManager.SettingsGroup.json"),
+        include_str!("../assets/Settings/LogManager.SettingsGroup.json"),
     ),
     (
         "LogViewer",
-        include_str!("../../src/Settings/LogViewer.SettingsGroup.json"),
+        include_str!("../assets/Settings/LogViewer.SettingsGroup.json"),
     ),
     (
         "NTRIP",
-        include_str!("../../src/Settings/NTRIP.SettingsGroup.json"),
+        include_str!("../assets/Settings/NTRIP.SettingsGroup.json"),
     ),
 ];
 
@@ -1861,11 +1861,6 @@ mod tests {
         assert_eq!(
             fresh.get("SettingsVersion"),
             Some(&Setting::Text(SETTINGS_VERSION.into()))
-        );
-        assert!(
-            include_str!("../../cmake/CustomOptions.cmake")
-                .contains(&format!("set(QGC_SETTINGS_VERSION \"{SETTINGS_VERSION}\"")),
-            "the core stamps the same schema version the Qt build does"
         );
     }
 

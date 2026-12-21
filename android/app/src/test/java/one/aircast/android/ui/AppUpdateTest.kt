@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppUpdateTest {
-    private val apk = "/sdcard/Updates/AircastAndroid-v5.6.5-beta.22.apk"
+    private val apk = "/sdcard/Updates/AircastAndroidCore-v5.6.5-beta.22.apk"
 
     private fun reading(
         phase: String,
@@ -28,7 +28,7 @@ class AppUpdateTest {
     ) = appUpdateReading(
         JSONObject(
             """{"class":"AppUpdate","current":"5.6.5-beta.21","channel":"beta","phase":"$phase","latest":"$latest",
-            "notes":"## Fixes\n\n- a [link](https://x) here\n\n**bold**","releaseUrl":"https://github.com/r","assetName":"AircastAndroid-v5.6.5-beta.22.apk",
+            "notes":"## Fixes\n\n- a [link](https://x) here\n\n**bold**","releaseUrl":"https://github.com/r","assetName":"AircastAndroidCore-v5.6.5-beta.22.apk",
             "assetUrl":"https://dl/a.apk","sizeBytes":151340969,"progress":$progress,"file":"$file","error":"$error",
             "checkedAt":"2026-10-31T10:00:00Z","autoCheck":true,"skipped":"$skipped","later":$later,"updatedFrom":"$updatedFrom","canInstall":$canInstall}""",
         ),
@@ -121,7 +121,7 @@ class AppUpdateTest {
         assertEquals(InstallFailure.DifferentBuild, installFailureFor(failed, reading("ready")))
         assertNull(installFailureFor(failed, reading("ready", canInstall = false)))
         assertNull(installFailureFor(failed, reading("available")))
-        assertNull(installFailureFor(failed, reading("ready", latest = "5.6.5-beta.23", file = "/sdcard/Updates/AircastAndroid-v5.6.5-beta.23.apk")))
+        assertNull(installFailureFor(failed, reading("ready", latest = "5.6.5-beta.23", file = "/sdcard/Updates/AircastAndroidCore-v5.6.5-beta.23.apk")))
         assertNull(installFailureFor(null, reading("ready")))
     }
 

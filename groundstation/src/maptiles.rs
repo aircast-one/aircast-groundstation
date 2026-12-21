@@ -15,7 +15,7 @@ const TILE_TIMEOUT: Duration = Duration::from_secs(10);
 const TILE_THREADS: usize = 6;
 const TILE_THREAD_NAME: &str = "qgc-tiles";
 const TILES_WAITING: usize = 64;
-const BING_NO_TILE: &[u8] = include_bytes!("../../resources/BingNoTileBytes.dat");
+const BING_NO_TILE: &[u8] = include_bytes!("../assets/BingNoTileBytes.dat");
 const ELEVATION_PROVIDER: &str = "Copernicus";
 const DISK_LIMIT_PATH: &str = "settings.mapsSettings.maxCacheDiskSize";
 const DEFAULT_DISK_LIMIT_MB: u64 = 1024;
@@ -620,7 +620,7 @@ mod tests {
     #[test]
     fn building_tiles_are_cached_as_vector_tiles_and_served_as_footprints() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-10240-6105.pbf",
+            "{}/tests/fixtures/openfreemap-14-10240-6105.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap();

@@ -101,8 +101,7 @@ mod tests {
     #[test]
     fn a_field_the_rig_can_never_leave_unknown_is_still_declared_nullable() {
         let shapes: Value =
-            serde_json::from_str(include_str!("../../test/Bridge/fixtures/view-shapes.json"))
-                .unwrap();
+            serde_json::from_str(include_str!("../tests/fixtures/view-shapes.json")).unwrap();
         let declared = |path: &str| -> String {
             let top = shapes
                 .as_object()

@@ -30,9 +30,9 @@ export const useSetupStateColor = (state: SetupState): string => {
 };
 
 const SECTION_IMAGES = {
-  ...import.meta.glob<string>('../../../src/Toolbar/Images/{Battery,Gears}.svg', { query: '?url', import: 'default', eager: true }),
+  ...import.meta.glob<string>('../../../groundstation/assets/Toolbar/Images/{Battery,Gears}.svg', { query: '?url', import: 'default', eager: true }),
   ...import.meta.glob<string>(
-    '../../../src/AutoPilotPlugins/PX4/Images/{DatalinkLoss,GeoFence,LandModeCopter,LowBattery,ObjectAvoidance,RCLoss,ReturnToHomeAltitude,ReturnToHomeAltitudeCopter}.svg',
+    '../../../groundstation/assets/AutoPilotPlugins/PX4/Images/{DatalinkLoss,GeoFence,LandModeCopter,LowBattery,ObjectAvoidance,RCLoss,ReturnToHomeAltitude,ReturnToHomeAltitudeCopter}.svg',
     { query: '?url', import: 'default', eager: true },
   ),
 };

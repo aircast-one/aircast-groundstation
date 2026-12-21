@@ -13,7 +13,7 @@ pub const DEPS: &[&str] = &[
 
 pub const APPLY: &str = "px4Airframe.apply";
 pub const RESET: &str = "px4Airframe.reset";
-const AIRFRAMES_XML: &str = include_str!("../../src/AutoPilotPlugins/PX4/AirframeFactMetaData.xml");
+const AIRFRAMES_XML: &str = include_str!("../assets/AutoPilotPlugins/PX4/AirframeFactMetaData.xml");
 const PRIORITY_TYPES: [&str; 3] = ["Quadrotor x", "Standard Plane", "Standard VTOL"];
 const AUTOSTART: &str = "vehicle.parameterManager.getParameter(-1,SYS_AUTOSTART)";
 const AUTOCONFIG: &str = "vehicle.parameterManager.getParameter(-1,SYS_AUTOCONFIG)";

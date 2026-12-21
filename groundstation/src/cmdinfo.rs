@@ -37,28 +37,28 @@ pub struct Command {
     pub hidden: BTreeSet<u8>,
 }
 
-const COMMON: &str = include_str!("../../src/MissionManager/MavCmdInfoCommon.json");
-const FIXED_WING: &str = include_str!("../../src/MissionManager/MavCmdInfoFixedWing.json");
-const MULTI_ROTOR: &str = include_str!("../../src/MissionManager/MavCmdInfoMultiRotor.json");
-const VTOL: &str = include_str!("../../src/MissionManager/MavCmdInfoVTOL.json");
-const SUB: &str = include_str!("../../src/MissionManager/MavCmdInfoSub.json");
-const ROVER: &str = include_str!("../../src/MissionManager/MavCmdInfoRover.json");
-const PX4_COMMON: &str = include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoCommon.json");
+const COMMON: &str = include_str!("../assets/MissionManager/MavCmdInfoCommon.json");
+const FIXED_WING: &str = include_str!("../assets/MissionManager/MavCmdInfoFixedWing.json");
+const MULTI_ROTOR: &str = include_str!("../assets/MissionManager/MavCmdInfoMultiRotor.json");
+const VTOL: &str = include_str!("../assets/MissionManager/MavCmdInfoVTOL.json");
+const SUB: &str = include_str!("../assets/MissionManager/MavCmdInfoSub.json");
+const ROVER: &str = include_str!("../assets/MissionManager/MavCmdInfoRover.json");
+const PX4_COMMON: &str = include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoCommon.json");
 const PX4_FIXED_WING: &str =
-    include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoFixedWing.json");
+    include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoFixedWing.json");
 const PX4_MULTI_ROTOR: &str =
-    include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoMultiRotor.json");
-const PX4_VTOL: &str = include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoVTOL.json");
-const PX4_SUB: &str = include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoSub.json");
-const PX4_ROVER: &str = include_str!("../../src/FirmwarePlugin/PX4/PX4-MavCmdInfoRover.json");
-const APM_COMMON: &str = include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoCommon.json");
+    include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoMultiRotor.json");
+const PX4_VTOL: &str = include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoVTOL.json");
+const PX4_SUB: &str = include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoSub.json");
+const PX4_ROVER: &str = include_str!("../assets/FirmwarePlugin/PX4/PX4-MavCmdInfoRover.json");
+const APM_COMMON: &str = include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoCommon.json");
 const APM_FIXED_WING: &str =
-    include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoFixedWing.json");
+    include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoFixedWing.json");
 const APM_MULTI_ROTOR: &str =
-    include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoMultiRotor.json");
-const APM_VTOL: &str = include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoVTOL.json");
-const APM_SUB: &str = include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoSub.json");
-const APM_ROVER: &str = include_str!("../../src/FirmwarePlugin/APM/APM-MavCmdInfoRover.json");
+    include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoMultiRotor.json");
+const APM_VTOL: &str = include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoVTOL.json");
+const APM_SUB: &str = include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoSub.json");
+const APM_ROVER: &str = include_str!("../assets/FirmwarePlugin/APM/APM-MavCmdInfoRover.json");
 
 fn file(firmware: Firmware, vehicle: VehicleClass) -> Option<&'static str> {
     let text = match (firmware, vehicle) {

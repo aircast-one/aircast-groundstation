@@ -19,13 +19,13 @@ use crate::mockmission::{Act, Guidance, Photos, Runner, lands, loiters, returns}
 use crate::mocktuning::{Failsafes, Fence, Reaction, Tuning};
 use crate::transport::{Owner, Registry};
 
-const PX4_PARAMS: &str = include_str!("../../src/Comms/MockLink/PX4MockLink.params");
-const GENERIC_PARAMS: &str = include_str!("../../src/Comms/MockLink/GenericMockLink.params");
+const PX4_PARAMS: &str = include_str!("../assets/Comms/MockLink/PX4MockLink.params");
+const GENERIC_PARAMS: &str = include_str!("../assets/Comms/MockLink/GenericMockLink.params");
 const COPTER_PARAMS: &str =
-    include_str!("../../src/FirmwarePlugin/APM/Copter.OfflineEditing.params");
-const PLANE_PARAMS: &str = include_str!("../../src/FirmwarePlugin/APM/Plane.OfflineEditing.params");
-const SUB_PARAMS: &str = include_str!("../../src/FirmwarePlugin/APM/Sub.OfflineEditing.params");
-const ROVER_PARAMS: &str = include_str!("../../src/FirmwarePlugin/APM/Rover.OfflineEditing.params");
+    include_str!("../assets/FirmwarePlugin/APM/Copter.OfflineEditing.params");
+const PLANE_PARAMS: &str = include_str!("../assets/FirmwarePlugin/APM/Plane.OfflineEditing.params");
+const SUB_PARAMS: &str = include_str!("../assets/FirmwarePlugin/APM/Sub.OfflineEditing.params");
+const ROVER_PARAMS: &str = include_str!("../assets/FirmwarePlugin/APM/Rover.OfflineEditing.params");
 
 pub const AUTOPILOT: u8 = 1;
 const REMOTE_ID: u8 = 236;
@@ -3789,7 +3789,7 @@ mod tests {
     #[test]
     fn the_default_home_is_open_ground_in_irchelpark_and_not_inside_a_building() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-buildings-around-mock-home.pbf",
+            "{}/tests/fixtures/openfreemap-14-8580-5736-buildings-around-mock-home.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the recorded buildings around the mock home");
@@ -6524,7 +6524,7 @@ mod tests {
     #[test]
     fn a_rover_on_the_roads_keeps_its_wheels_on_rolling_ground_for_five_minutes() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
+            "{}/tests/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the recorded roads around the mock home");
@@ -6556,7 +6556,7 @@ mod tests {
     #[test]
     fn a_rover_on_the_roads_drives_the_streets_without_leaving_them() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
+            "{}/tests/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the recorded roads around the mock home");

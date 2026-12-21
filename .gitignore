@@ -6,17 +6,12 @@
 # IDEs & Editors
 # ------------------------------------------------------------------------------
 .idea/
-.qt/
-.qtcreator/
 .fleet/
 .vs/
 .settings/
 .codex/
 
-# VS Code - track .default files, ignore personal overrides
-.vscode/*
-!.vscode/extensions.json
-!.vscode/*.default.json
+.vscode/
 
 # Editor temp/backup files
 *.swp
@@ -29,12 +24,9 @@ tags
 # Build System & CMake
 # ------------------------------------------------------------------------------
 build*/
-!.github/actions/build*/
 cmake-build-*/
 out/
 CMakeFiles
-CMakeLists.txt.user*
-CMakeUserPresets.json
 compile_commands.json
 cpm_modules
 .cache/
@@ -42,18 +34,6 @@ cpm_modules
 
 # CTest working files created in the source tree when tests run
 Testing/
-
-# ------------------------------------------------------------------------------
-# Qt Generated Files
-# ------------------------------------------------------------------------------
-*_qmlcache.qrc
-qrc_*.cpp
-moc_*
-ui_*
-*.moc
-*.prl
-*.qm
-.qmlls.ini
 
 # ------------------------------------------------------------------------------
 # Compiled Objects & Binaries
@@ -69,7 +49,6 @@ tmp/
 obj/
 debug/
 release/
-/qgroundcontrol
 bin/*.exe
 bin/*.txt
 bin/mac
@@ -136,11 +115,7 @@ android/assets/ssl/
 # ------------------------------------------------------------------------------
 # Dependencies & Third Party
 # ------------------------------------------------------------------------------
-# Node.js (vitepress for user guide)
 node_modules/
-docs/.vitepress/cache/
-docs/.vitepress/dist/
-docs/api/
 
 # Python
 *.pyc
@@ -158,12 +133,6 @@ __pycache__/
 *.coverage
 
 # ------------------------------------------------------------------------------
-# Vagrant
-# ------------------------------------------------------------------------------
-.vagrant/
-Qt*-linux*.tar.*
-
-# ------------------------------------------------------------------------------
 # Local Development Tools
 # ------------------------------------------------------------------------------
 
@@ -179,19 +148,13 @@ Qt*-linux*.tar.*
 .import_linter_cache/
 .venv/
 
-# Vale prose linter (downloaded via `vale sync`)
-.github/styles/
-
 # direnv / version managers
 .envrc
 .direnv/
 .tool-versions
 .python-version
-!tools/.python-version
 
 # Local test artifacts and credentials
-CMakeUserPresets.json
-cpm_modules
 auto.crt
 auto.key
 mav.parm
@@ -200,54 +163,7 @@ mav.tlog.raw
 __pycache__/
 /manifest.json
 
-# In-source CMake/Qt build output. The build belongs in build/ (see the
-# in-source guard in CMakeLists.txt); these patterns clean up trees configured
-# before that guard existed.
-.qt/
-.rcc/
-.lupdate/
-qmltypes/
-meta_types/
-/qml/
-/Testing/
-/CPackConfig.cmake
-/CPackSourceConfig.cmake
-/compile_commands.json
-cmake_install.cmake
-CTestTestfile.cmake
-src/**/Makefile
-libs/**/Makefile
-test/**/Makefile
-
-# CPM dependency checkouts fetched into the source tree. Each is its own git
-# repo, which is why IDEs report thousands of "modified" files that are not ours.
-libs/eigen/
-libs/libevents/libevents/
-libs/OpenSSL/android_openssl/
-libs/qmdnsengine/
-libs/qmlglsink/gst-plugins-good/
-libs/shapelib/
-libs/xz-embedded/
-
-# Qt-generated plugin import stub and CPM-fetched GPS drivers
-/src/QtLocationPlugin/QGCLocation_init.cpp
-/src/GPS/Drivers/
-.codex/
-
 groundstation/target/
-
-# QGC downloads the firmware manifest into whatever the process cwd was; /manifest.json
-# above only catches it at the repo root.
 groundstation/manifest.json
 
-# androiddeployqt runs gradle inside the package template
-deploy/android/.gradle/
-deploy/android/build/
-
-# Generated Android head configuration (see tools/android/studio.py)
 android/qgc.properties
-
-# GStreamer byproducts the Android configure copies into the package source dir
-deploy/android/assets/fontconfig/
-deploy/android/assets/ssl/
-deploy/android/src/org/freedesktop/

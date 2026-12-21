@@ -1,7 +1,7 @@
 use regex::RegexBuilder;
 use serde_json::Value;
 
-pub const BUNDLED: &str = include_str!("../../src/Comms/USBBoardInfo.json");
+pub const BUNDLED: &str = include_str!("../assets/Comms/USBBoardInfo.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoardType {

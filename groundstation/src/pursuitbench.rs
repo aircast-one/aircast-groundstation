@@ -674,7 +674,7 @@ fn flown(
 
 pub fn network() -> Arc<crate::roads::Network> {
     let raw = std::fs::read(format!(
-        "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
+        "{}/tests/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
         env!("CARGO_MANIFEST_DIR")
     ))
     .expect("the recorded roads around the mock home");

@@ -35,37 +35,37 @@ pub const FRAMES: [Frame; 6] = [
         name: "BlueROV1",
         value: 0,
         param_file: None,
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/bluerov-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/bluerov-frame.png"),
     },
     Frame {
         name: "BlueROV2/Vectored",
         value: 1,
         param_file: Some("bluerov2"),
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/vectored-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/vectored-frame.png"),
     },
     Frame {
         name: "Vectored-6DOF",
         value: 2,
         param_file: Some("bluerov2-heavy"),
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/vectored6dof-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/vectored6dof-frame.png"),
     },
     Frame {
         name: "SimpleROV-3",
         value: 4,
         param_file: None,
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/simple3-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/simple3-frame.png"),
     },
     Frame {
         name: "SimpleROV-4",
         value: 5,
         param_file: None,
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/simple4-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/simple4-frame.png"),
     },
     Frame {
         name: "SimpleROV-5",
         value: 6,
         param_file: None,
-        image: include_bytes!("../../src/AutoPilotPlugins/APM/Images/simple5-frame.png"),
+        image: include_bytes!("../assets/AutoPilotPlugins/APM/Images/simple5-frame.png"),
     },
 ];
 

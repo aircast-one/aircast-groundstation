@@ -2446,10 +2446,8 @@ mod tests {
     }
 
     fn example() -> Value {
-        serde_json::from_str(include_str!(
-            "../../test/Vehicle/ComponentInformation/actuators.example.json"
-        ))
-        .expect("the QGC example is JSON")
+        serde_json::from_str(include_str!("../tests/fixtures/actuators.example.json"))
+            .expect("the QGC example is JSON")
     }
 
     #[test]

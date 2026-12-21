@@ -2621,7 +2621,7 @@ mod tests {
             ),
             (0, 1, 2, 6, 4)
         );
-        let header = include_str!("../../src/Bridge/QGCVideoC.h");
+        let header = include_str!("../bridge/QGCVideoC.h");
         [
             "#define QGC_VIDEO_MAIN 0",
             "#define QGC_VIDEO_PIP 1",
@@ -2631,7 +2631,7 @@ mod tests {
         .iter()
         .for_each(|line| assert!(header.contains(line), "QGCVideoC.h no longer says {line}"));
         assert!(
-            include_str!("../../src/Bridge/QGCVideoC.cc").contains(&format!(
+            include_str!("../bridge/QGCVideoC.cc").contains(&format!(
                 "int qgc_video_abi_version(void)\n{{\n    return {VIDEO_ABI_VERSION};"
             )),
             "the library answers the ABI this core speaks"
@@ -2655,7 +2655,7 @@ mod tests {
             "a channel the core does not have never restarts"
         );
         assert!(
-            include_str!("../../src/Bridge/QGCCoreC.h")
+            include_str!("../bridge/QGCCoreC.h")
                 .contains("bool qgc_core_video_take_restart(int channel);"),
             "the iOS head reaches it through QGCCoreC.h"
         );

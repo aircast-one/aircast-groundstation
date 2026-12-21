@@ -23,7 +23,6 @@ play {
 }
 
 val coreCrate = rootProject.file("../groundstation")
-val coreBridgeSources = layout.buildDirectory.dir("core/bridge")
 val instrumentIconAssets = layout.buildDirectory.dir("instrumentIcons")
 val cesiumVersion = "1.139.1"
 val cesiumIntegrity = "sha512-Wj7OGuozqHgkj+Ij0B9j+YUQxiviEKf4AKfOC8bp84UcyyY9r92EfRWXiePP4Or6MI7OaM3YkGtGSaLRXhNvLg=="
@@ -79,7 +78,6 @@ android {
 
     flavorDimensions += "host"
     productFlavors {
-        create("qt") { dimension = "host" }
         create("core") {
             dimension = "host"
             (findProperty("aircast.coreApplicationId") as String?)?.let { applicationId = it } ?: run { applicationIdSuffix = ".core" }
@@ -89,9 +87,6 @@ android {
         getByName("main") {
             assets.srcDir(instrumentIconAssets)
             assets.srcDir(syntheticViewAssets)
-        }
-        getByName("core") {
-            java.srcDir(coreBridgeSources)
         }
         coreBuildTypes.forEach { buildType ->
             maybeCreate("core${buildType.replaceFirstChar(Char::uppercase)}").apply {
@@ -112,31 +107,24 @@ android {
 }
 
 val copyInstrumentIcons by tasks.registering(Copy::class) {
-    from(rootProject.file("../resources/InstrumentValueIcons"))
+    from(rootProject.file("../groundstation/assets/InstrumentValueIcons"))
     into(instrumentIconAssets.map { it.dir("InstrumentValueIcons") })
 }
 
 val copyAirframeImages by tasks.registering(Copy::class) {
-    from(rootProject.file("../src/AutoPilotPlugins/Common/Images")) { include("*.svg") }
+    from(rootProject.file("../groundstation/assets/AutoPilotPlugins/Common/Images")) { include("*.svg") }
     into(instrumentIconAssets.map { it.dir("Airframe") })
 }
 
 val copySectionImages by tasks.registering(Copy::class) {
-    from(rootProject.file("../src/Toolbar/Images")) { include("Battery.svg", "Gears.svg") }
-    from(rootProject.file("../src/AutoPilotPlugins/PX4/Images")) {
+    from(rootProject.file("../groundstation/assets/Toolbar/Images")) { include("Battery.svg", "Gears.svg") }
+    from(rootProject.file("../groundstation/assets/AutoPilotPlugins/PX4/Images")) {
         include(
             "DatalinkLoss.svg", "GeoFence.svg", "LandModeCopter.svg", "LowBattery.svg", "ObjectAvoidance.svg",
             "RCLoss.svg", "ReturnToHomeAltitude.svg", "ReturnToHomeAltitudeCopter.svg",
         )
     }
     into(instrumentIconAssets.map { it.dir("SetupSections") })
-}
-
-val copyCoreBridge by tasks.registering(Copy::class) {
-    from(rootProject.file("../deploy/android/src")) {
-        include(listOf("QGCBridge", "QGCUsbSerialManager", "QGCUsbSerialProber", "QGCUsbId", "QGCFtdiDriver", "QGCFtdiSerialDriver", "QGCLogger").map { "org/mavlink/qgroundcontrol/$it.java" })
-    }
-    into(coreBridgeSources)
 }
 
 val downloadCesium by tasks.registering {
@@ -236,7 +224,7 @@ coreBuildTypes.forEach { buildType ->
     val variant = "Core${buildType.replaceFirstChar(Char::uppercase)}"
     val built = listOf(buildCoreLibrary.get(), buildCoreVideo.getValue(buildType).get())
     tasks.matching { it.name == "pre${variant}Build" }.configureEach {
-        dependsOn(copyCoreBridge, buildCoreVideo.getValue(buildType))
+        dependsOn(buildCoreVideo.getValue(buildType))
     }
     tasks.matching { it.name == "merge${variant}JniLibFolders" }.configureEach {
         doLast {
@@ -249,8 +237,8 @@ coreBuildTypes.forEach { buildType ->
 }
 
 dependencies {
-    "qtImplementation"(files(qgc("aar")))
-    "coreImplementation"(files(rootProject.file("../deploy/android/libs/d2xx.jar")))
+    implementation(files("libs/d2xx.jar"))
+    implementation(project(":bridge"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("com.github.mik3y:usb-serial-for-android:3.10.0")
     implementation("androidx.activity:activity-compose:1.9.3")

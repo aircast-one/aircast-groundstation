@@ -621,7 +621,7 @@ mod tests {
     #[test]
     fn the_rewritten_fixture_is_what_this_writer_produces_from_the_one_qt_wrote() {
         let written_by_qt = include_str!("../tests/fixtures/qgc-settings.ini");
-        let recorded = include_str!("../../test/Bridge/fixtures/qgc-settings-rewritten.ini");
+        let recorded = include_str!("../tests/fixtures/qgc-settings-rewritten.ini");
         assert_eq!(
             write(&read(written_by_qt)),
             recorded,

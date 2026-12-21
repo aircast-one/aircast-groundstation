@@ -1231,7 +1231,7 @@ pub fn camera_definition_view(_backend: &dyn Backend, args: &[String]) -> Value 
 mod tests {
     use super::*;
 
-    const EXAMPLE: &str = include_str!("../../src/Camera/camera_definition_example.xml");
+    const EXAMPLE: &str = include_str!("../assets/Camera/camera_definition_example.xml");
     const CONSTANTS: &str =
         "<definition version=\"1\"><model>m</model><vendor>v</vendor></definition>";
 
@@ -2348,7 +2348,7 @@ mod tests {
     fn the_view_reports_the_definition_it_was_handed_and_says_so_when_it_cannot() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../src/Camera/camera_definition_example.xml"
+            "/assets/Camera/camera_definition_example.xml"
         );
         let view = camera_definition_view(&Fake, &[path.to_string()]);
         assert_eq!(view["valid"], true);

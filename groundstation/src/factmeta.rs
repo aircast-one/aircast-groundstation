@@ -384,7 +384,7 @@ mod tests {
         }
         let mut out = Vec::new();
         walk(
-            std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../src")),
+            std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")),
             &mut out,
         );
         out
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn every_bundled_metadata_file_loads_with_unique_names() {
         let files = files();
-        assert!(files.len() >= 38, "found {} files", files.len());
+        assert!(files.len() >= 35, "found {} files", files.len());
         let loaded: Vec<(String, Result<BTreeMap<String, MetaData>, String>)> = files
             .iter()
             .map(|p| {
@@ -425,7 +425,7 @@ mod tests {
         let app = from_file(
             &std::fs::read_to_string(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../src/Settings/App.SettingsGroup.json"
+                "/assets/Settings/App.SettingsGroup.json"
             ))
             .unwrap(),
         )

@@ -277,10 +277,7 @@ mod tests {
     use super::*;
 
     fn fixture(name: &str) -> String {
-        format!(
-            "{}/../test/Utilities/Geo/{name}",
-            env!("CARGO_MANIFEST_DIR")
-        )
+        format!("{}/tests/fixtures/Geo/{name}", env!("CARGO_MANIFEST_DIR"))
     }
 
     #[test]

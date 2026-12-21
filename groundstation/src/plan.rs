@@ -633,7 +633,7 @@ pub fn plan_action(backend: &dyn Backend, action: PlanAction, path: &str, args: 
 mod tests {
 
     fn declared(name: &str, value: f64, shown: &str, units: &str) -> Value {
-        const APP: &str = include_str!("../../src/Settings/App.SettingsGroup.json");
+        const APP: &str = include_str!("../assets/Settings/App.SettingsGroup.json");
         let facts: Vec<Value> = serde_json::from_str::<Value>(APP).unwrap()["QGC.MetaData.Facts"]
             .as_array()
             .cloned()
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn none_of_the_three_plan_defaults_declares_a_ceiling() {
-        const APP: &str = include_str!("../../src/Settings/App.SettingsGroup.json");
+        const APP: &str = include_str!("../assets/Settings/App.SettingsGroup.json");
         let facts: Vec<Value> = serde_json::from_str::<Value>(APP).unwrap()["QGC.MetaData.Facts"]
             .as_array()
             .cloned()

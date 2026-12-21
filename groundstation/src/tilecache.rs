@@ -744,7 +744,7 @@ mod tests {
 
     fn fixture(name: &str) -> Value {
         let text = std::fs::read_to_string(format!(
-            "{}/../test/Bridge/fixtures/{name}",
+            "{}/tests/fixtures/{name}",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the fixture is recorded by QGCCoreCTest");

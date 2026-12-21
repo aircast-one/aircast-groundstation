@@ -50,8 +50,6 @@ For enterprise-grade support, consulting, and custom development, please contact
 We welcome contributions of all kinds:
 
 - **Source Repository**: <https://github.com/mavlink/qgroundcontrol>
-- **Contribution Guide**: See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process, coding standards, and PR requirements
-- **Coding Standards**: See [CODING_STYLE.md](../CODING_STYLE.md) for naming, formatting, and architecture patterns
 
 ---
 

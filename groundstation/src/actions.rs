@@ -1489,28 +1489,6 @@ mod tests {
         );
     }
 
-    #[test]
-    #[ignore = "run by android/tools/qtpaths.py with QTPATHS_QUERY naming a file of kind<TAB>path lines"]
-    fn claims_for_qtpaths() {
-        let Ok(query) = std::env::var("QTPATHS_QUERY") else {
-            return;
-        };
-        for line in std::fs::read_to_string(query)
-            .expect("QTPATHS_QUERY names a readable file")
-            .lines()
-        {
-            let Some((kind, path)) = line.split_once('\t') else {
-                continue;
-            };
-            let claimed = match kind {
-                "set" => owns_write(path),
-                "invoke" => owns(path),
-                _ => false,
-            };
-            println!("CLAIM\t{kind}\t{path}\t{claimed}");
-        }
-    }
-
     struct Plan {
         mission: Value,
         calls: Mutex<Vec<(String, String)>>,
@@ -1790,7 +1768,7 @@ mod tests {
             Some("noShape")
         );
         let pline = format!(
-            "{}/../test/Utilities/Geo/pline.shp",
+            "{}/tests/fixtures/Geo/pline.shp",
             env!("CARGO_MANIFEST_DIR")
         );
         assert_eq!(

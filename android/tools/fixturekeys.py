@@ -44,18 +44,6 @@ def produced():
         for block in re.findall(r"struct\s+\w+\s*\{([^}]*)\}", body, re.S):
             fields = re.findall(r"(?:pub\s+)?([a-z_][a-z0-9_]*)\s*:", block)
             keys |= set(fields) | {camel(f) for f in fields}
-    for path in (QGC / "src").rglob("*.h"):
-        source = path.read_text(errors="ignore")
-        keys |= set(
-            re.findall(r"Q_PROPERTY\s*\(\s*[\w:<>\s\*]+?\s+(\w+)\s+(?:READ|MEMBER)", source)
-        )
-        keys |= set(re.findall(r"Q_INVOKABLE[^;]*?\b(\w+)\s*\(", source))
-    for path in (QGC / "src/Bridge").rglob("*.cc"):
-        keys |= set(
-            re.findall(
-                r'QStringLiteral\("([A-Za-z_][A-Za-z0-9_]*)"\)', path.read_text(errors="ignore")
-            )
-        )
     for path in sources("main"):
         keys |= set(re.findall(r'\.put\(\s*"([A-Za-z_][A-Za-z0-9_]*)"', path.read_text()))
     for path in (HEAD / "app/src/test/resources/aircastd").glob("*.json"):

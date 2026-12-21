@@ -213,7 +213,7 @@ mod tests {
     fn the_repository_fixture_parses() {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/MissionManager/MissionPlanner.waypoints"
+            "/tests/fixtures/MissionManager/MissionPlanner.waypoints"
         ))
         .unwrap();
         let file = parse(&text).unwrap();
@@ -226,7 +226,7 @@ mod tests {
     fn a_written_file_reads_back_equal() {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/MissionManager/MissionPlanner.waypoints"
+            "/tests/fixtures/MissionManager/MissionPlanner.waypoints"
         ))
         .unwrap();
         let file = parse(&text).unwrap();

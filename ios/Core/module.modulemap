@@ -1,10 +1,10 @@
 module QGCCore {
-    header "../../src/Bridge/QGCBridgeC.h"
-    header "../../src/Bridge/QGCCoreC.h"
-    header "../../src/Bridge/QGCEntry.h"
-    header "../../src/Bridge/QGCMapTileC.h"
-    header "../../src/Bridge/QGCSyntheticC.h"
-    header "../../src/Bridge/QGCVideoC.h"
+    header "../../groundstation/bridge/QGCBridgeC.h"
+    header "../../groundstation/bridge/QGCCoreC.h"
+    header "../../groundstation/bridge/QGCEntry.h"
+    header "../../groundstation/bridge/QGCMapTileC.h"
+    header "../../groundstation/bridge/QGCSyntheticC.h"
+    header "../../groundstation/bridge/QGCVideoC.h"
     header "GStreamerPlugins.h"
     export *
 }

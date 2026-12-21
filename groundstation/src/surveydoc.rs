@@ -139,13 +139,13 @@ pub fn regenerate(survey: &Value) -> Value {
     changed
 }
 
-const SURVEY_META: &str = include_str!("../../src/MissionManager/Survey.SettingsGroup.json");
+const SURVEY_META: &str = include_str!("../assets/MissionManager/Survey.SettingsGroup.json");
 const TRANSECT_META: &str =
-    include_str!("../../src/MissionManager/TransectStyle.SettingsGroup.json");
-const CAMERA_META: &str = include_str!("../../src/MissionManager/CameraCalc.FactMetaData.json");
+    include_str!("../assets/MissionManager/TransectStyle.SettingsGroup.json");
+const CAMERA_META: &str = include_str!("../assets/MissionManager/CameraCalc.FactMetaData.json");
 const CAMERA_SPEC_META: &str =
-    include_str!("../../src/MissionManager/CameraSpec.FactMetaData.json");
-const CAMERA_LIST: &str = include_str!("../../src/Camera/CameraMetaData.json");
+    include_str!("../assets/MissionManager/CameraSpec.FactMetaData.json");
+const CAMERA_LIST: &str = include_str!("../assets/Camera/CameraMetaData.json");
 const MANUAL_CAMERA: &str = "Manual (no camera specs)";
 const CUSTOM_CAMERA: &str = "Custom Camera";
 const DEFAULT_DECIMAL_PLACES: i64 = 3;
@@ -1314,7 +1314,7 @@ pub fn fresh(fresh: &Fresh) -> Value {
 }
 
 const CORRIDOR_META: &str =
-    include_str!("../../src/MissionManager/CorridorScan.SettingsGroup.json");
+    include_str!("../assets/MissionManager/CorridorScan.SettingsGroup.json");
 
 pub fn fresh_corridor(fresh: &Fresh) -> Value {
     let polyline: Vec<Value> = crate::missionkinds::default_line(fresh.center.0, fresh.center.1)
@@ -1333,7 +1333,7 @@ pub fn fresh_corridor(fresh: &Fresh) -> Value {
 }
 
 const STRUCTURE_META: &str =
-    include_str!("../../src/MissionManager/StructureScan.SettingsGroup.json");
+    include_str!("../assets/MissionManager/StructureScan.SettingsGroup.json");
 
 pub fn fresh_structure(fresh: &Fresh) -> Value {
     let calc = fresh_calc(fresh, "StructureScan", false);

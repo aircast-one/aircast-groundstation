@@ -7,19 +7,19 @@ use crate::read::{flag, object};
 use crate::router::Backend;
 
 const APM_FLIGHT_SAFETY: &str =
-    include_str!("../../src/AutoPilotPlugins/APM/VehicleConfig/APMFlightSafety.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/APM/VehicleConfig/APMFlightSafety.VehicleConfig.json");
 const APM_FAILSAFES: &str =
-    include_str!("../../src/AutoPilotPlugins/APM/VehicleConfig/APMFailsafes.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/APM/VehicleConfig/APMFailsafes.VehicleConfig.json");
 const APM_LOGGING: &str =
-    include_str!("../../src/AutoPilotPlugins/APM/VehicleConfig/APMLogging.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/APM/VehicleConfig/APMLogging.VehicleConfig.json");
 const APM_POWER: &str =
-    include_str!("../../src/AutoPilotPlugins/APM/VehicleConfig/APMPower.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/APM/VehicleConfig/APMPower.VehicleConfig.json");
 const APM_TUNING_COPTER: &str =
-    include_str!("../../src/AutoPilotPlugins/APM/VehicleConfig/APMTuningCopter.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/APM/VehicleConfig/APMTuningCopter.VehicleConfig.json");
 const PX4_SAFETY: &str =
-    include_str!("../../src/AutoPilotPlugins/PX4/VehicleConfig/Safety.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/PX4/VehicleConfig/Safety.VehicleConfig.json");
 const PX4_POWER: &str =
-    include_str!("../../src/AutoPilotPlugins/PX4/VehicleConfig/Power.VehicleConfig.json");
+    include_str!("../assets/AutoPilotPlugins/PX4/VehicleConfig/Power.VehicleConfig.json");
 
 const APM_GIMBAL: &str = include_str!("vehicleconfig/APMGimbal.VehicleConfig.json");
 const APM_AIRSPEED: &str = include_str!("vehicleconfig/APMAirspeed.VehicleConfig.json");

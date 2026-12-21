@@ -38,7 +38,7 @@ targets:
       - path: Vendor/Cesium
         type: folder
         buildPhase: resources
-      - path: ../src/Bridge/QGCVideoC.cc
+      - path: ../groundstation/bridge/QGCVideoC.cc
     dependencies:
       - framework: Vendor/MapLibre.xcframework
         embed: true
@@ -58,7 +58,7 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         CLANG_CXX_LANGUAGE_STANDARD: c++20
         SWIFT_INCLUDE_PATHS: $(SRCROOT)/Core
-        HEADER_SEARCH_PATHS: $(QGC_ROOT)/src/Bridge $(GSTREAMER_IOS)/Headers
+        HEADER_SEARCH_PATHS: $(QGC_ROOT)/groundstation/bridge $(GSTREAMER_IOS)/Headers
         GCC_PREPROCESSOR_DEFINITIONS[sdk=iphoneos*]: $(inherited) QGC_GST_STREAMING=1
         CORE_LIB_DIR_iphoneos: $(QGC_ROOT)/groundstation/target/aarch64-apple-ios/release
         CORE_LIB_DIR_iphonesimulator: $(QGC_ROOT)/groundstation/target/aarch64-apple-ios-sim/release
@@ -91,7 +91,7 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Aircast.app/Aircast
         BUNDLE_LOADER: $(TEST_HOST)
         SWIFT_INCLUDE_PATHS: $(SRCROOT)/Core
-        HEADER_SEARCH_PATHS: $(QGC_ROOT)/src/Bridge
+        HEADER_SEARCH_PATHS: $(QGC_ROOT)/groundstation/bridge
 
 schemes:
   Aircast:

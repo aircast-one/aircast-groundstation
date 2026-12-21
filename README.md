@@ -38,7 +38,7 @@ The 5.6 line, published as pre-releases tagged `aircast-v5.6.*`, adds two ground
 
 | Platform | Asset on the newest [pre-release](https://github.com/aircast-one/aircast-groundstation/releases) | Notes |
 | --- | --- | --- |
-| Android 9 or newer | `AircastAndroid-<version>.apk` | Sideload; arm64 and armv7 in one APK |
+| Android 9 or newer | `AircastAndroidCore-<version>.apk` | Sideload; arm64; the same app as Google Play |
 | macOS on Apple silicon | `AircastQGCNative-<version>.dmg` | Signed and notarized |
 | Windows 10/11 x64 | `AircastQGCNative-<version>-windows-x64-setup.exe` | Per-user install, no admin rights |
 | Windows 11 ARM64 | `AircastQGCNative-<version>-windows-arm64-setup.exe` | Snapdragon and other ARM laptops |
@@ -47,11 +47,19 @@ No drone yet? Fly → **Add a link** → **Simulated vehicle** runs the whole ap
 
 ## Download
 
-Installers for macOS, Windows, Linux, and Android are on the [**Releases**](https://github.com/aircast-one/aircast-groundstation/releases/latest) page. Every asset ships with a `.sha256` checksum.
+Installers for macOS, Windows, and Android are on the [**Releases**](https://github.com/aircast-one/aircast-groundstation/releases/latest) page. Every asset ships with a `.sha256` checksum.
 
 ## Build
 
-Build instructions match upstream QGroundControl — see the [Developer Guide](https://dev.qgroundcontrol.com/en/) and [build instructions](https://dev.qgroundcontrol.com/en/getting_started/). Releases are cut with `make release.<patch|minor|major>`, which tags `aircast-v*` and triggers the release workflow.
+| Part | Where | Run it |
+| --- | --- | --- |
+| Rust flight core | `groundstation/` | `cd groundstation && cargo test` |
+| Web app | `web/` | `just web`, `just web-checks` |
+| Desktop app (Tauri) | `web/src-tauri/` | `just desktop`, `just desktop-bundle` |
+| Android | `android/` | `just android`, `just android-checks` |
+| iOS | `ios/` | `just ios`, `just ios-checks` |
+
+Releases are cut with `make release.<patch|minor|major>`, which tags `aircast-v*` and triggers the release workflow.
 
 ---
 

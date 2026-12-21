@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use crate::factmeta::{MetaData, ValueType};
 
 pub const BUNDLED: &str =
-    include_str!("../../src/FirmwarePlugin/PX4/PX4ParameterFactMetaData.json");
+    include_str!("../assets/FirmwarePlugin/PX4/PX4ParameterFactMetaData.json");
 
 pub fn bundled() -> &'static BTreeMap<String, MetaData> {
     static PARSED: std::sync::LazyLock<BTreeMap<String, MetaData>> =

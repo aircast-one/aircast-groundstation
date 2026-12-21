@@ -41,14 +41,12 @@ val qgcSettings = mapOf(
     "minSdk" to pinned("min_sdk"),
     "ndkVersion" to pinned("ndk_full_version"),
     "javaVersion" to pinned("java_version"),
-    "aar" to generated("aar", "AIRCAST_QGC_AAR"),
     "abi" to generated("abi", "AIRCAST_ABI"),
     "versionName" to generated("versionName", "AIRCAST_VERSION_NAME"),
     "versionCode" to generated("versionCode", "AIRCAST_VERSION_CODE"),
 )
 
 val qgcHints = mapOf(
-    "aar" to "AIRCAST_QGC_AAR",
     "abi" to "AIRCAST_ABI",
     "versionName" to "AIRCAST_VERSION_NAME",
     "versionCode" to "AIRCAST_VERSION_CODE",

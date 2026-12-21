@@ -5,8 +5,6 @@ on:
     paths:
       - 'web/**'
       - 'groundstation/**'
-      - 'src/**'
-      - 'resources/**'
       - 'android/app/src/main/res/**'
       - '.github/workflows/web.yml'
       - '.github/workflows/aircast-release.yml'
@@ -17,8 +15,6 @@ on:
     paths:
       - 'web/**'
       - 'groundstation/**'
-      - 'src/**'
-      - 'resources/**'
       - 'android/app/src/main/res/**'
       - '.github/workflows/web.yml'
       - '.github/workflows/aircast-release.yml'

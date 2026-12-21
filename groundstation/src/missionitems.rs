@@ -2197,7 +2197,7 @@ mod from_the_document {
     #[test]
     fn the_flight_status_of_the_core_plan_is_qts() {
         status_matches(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             35.0,
             include_str!("../tests/fixtures/summary-SectionTest-by-qt.json"),
         );
@@ -2262,7 +2262,7 @@ mod from_the_document {
     #[test]
     fn the_rows_of_a_plan_the_core_holds_are_the_rows_qt_shows_for_it() {
         let loaded = crate::plandoc::load(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
         )
         .unwrap();

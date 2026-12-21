@@ -1489,7 +1489,7 @@ fn link_host(url: &str) -> &str {
         .unwrap_or(url)
 }
 
-const SETTINGS_PAGES_MODEL: &str = include_str!("../../src/AppSettings/SettingsPagesModel.qml");
+const SETTINGS_PAGES_MODEL: &str = include_str!("../assets/AppSettings/SettingsPagesModel.qml");
 const QGC_PAGE_NAMES: &[(&str, &[&str])] = &[
     (VIDEO_SOURCES_PAGE, &["Video"]),
     ("3D Viewer", &["3D View"]),
@@ -1535,9 +1535,9 @@ pub fn page_keywords(title: &str) -> String {
 }
 
 const SETTINGS_UI_PAGES: [&str; 3] = [
-    include_str!("../../src/AppSettings/pages/Logging.SettingsUI.json"),
-    include_str!("../../src/AppSettings/pages/NTRIP.SettingsUI.json"),
-    include_str!("../../src/AppSettings/pages/Viewer3D.SettingsUI.json"),
+    include_str!("../assets/AppSettings/pages/Logging.SettingsUI.json"),
+    include_str!("../assets/AppSettings/pages/NTRIP.SettingsUI.json"),
+    include_str!("../assets/AppSettings/pages/Viewer3D.SettingsUI.json"),
 ];
 
 fn fact_keywords(group: &str, name: &str) -> String {
@@ -2036,15 +2036,15 @@ mod tests {
         let groups = [
             (
                 "appSettings",
-                include_str!("../../src/Settings/App.SettingsGroup.json"),
+                include_str!("../assets/Settings/App.SettingsGroup.json"),
             ),
             (
                 "flyViewSettings",
-                include_str!("../../src/Settings/FlyView.SettingsGroup.json"),
+                include_str!("../assets/Settings/FlyView.SettingsGroup.json"),
             ),
             (
                 "videoSettings",
-                include_str!("../../src/Settings/Video.SettingsGroup.json"),
+                include_str!("../assets/Settings/Video.SettingsGroup.json"),
             ),
         ];
         let loose: Vec<String> = groups
@@ -2856,71 +2856,71 @@ mod tests {
         const GROUPS: &[(&str, &str)] = &[
             (
                 "App",
-                include_str!("../../src/Settings/App.SettingsGroup.json"),
+                include_str!("../assets/Settings/App.SettingsGroup.json"),
             ),
             (
                 "Video",
-                include_str!("../../src/Settings/Video.SettingsGroup.json"),
+                include_str!("../assets/Settings/Video.SettingsGroup.json"),
             ),
             (
                 "RTK",
-                include_str!("../../src/Settings/RTK.SettingsGroup.json"),
+                include_str!("../assets/Settings/RTK.SettingsGroup.json"),
             ),
             (
                 "FlyView",
-                include_str!("../../src/Settings/FlyView.SettingsGroup.json"),
+                include_str!("../assets/Settings/FlyView.SettingsGroup.json"),
             ),
             (
                 "PacketRadio",
-                include_str!("../../src/Settings/PacketRadio.SettingsGroup.json"),
+                include_str!("../assets/Settings/PacketRadio.SettingsGroup.json"),
             ),
             (
                 "Viewer3D",
-                include_str!("../../src/Settings/Viewer3D.SettingsGroup.json"),
+                include_str!("../assets/Settings/Viewer3D.SettingsGroup.json"),
             ),
             (
                 "NTRIP",
-                include_str!("../../src/Settings/NTRIP.SettingsGroup.json"),
+                include_str!("../assets/Settings/NTRIP.SettingsGroup.json"),
             ),
             (
                 "MavlinkActions",
-                include_str!("../../src/Settings/MavlinkActions.SettingsGroup.json"),
+                include_str!("../assets/Settings/MavlinkActions.SettingsGroup.json"),
             ),
             (
                 "Mavlink",
-                include_str!("../../src/Settings/Mavlink.SettingsGroup.json"),
+                include_str!("../assets/Settings/Mavlink.SettingsGroup.json"),
             ),
             (
                 "ADSBVehicleManager",
-                include_str!("../../src/Settings/ADSBVehicleManager.SettingsGroup.json"),
+                include_str!("../assets/Settings/ADSBVehicleManager.SettingsGroup.json"),
             ),
             (
                 "APMMavlinkStreamRate",
-                include_str!("../../src/Settings/APMMavlinkStreamRate.SettingsGroup.json"),
+                include_str!("../assets/Settings/APMMavlinkStreamRate.SettingsGroup.json"),
             ),
             (
                 "AutoConnect",
-                include_str!("../../src/Settings/AutoConnect.SettingsGroup.json"),
+                include_str!("../assets/Settings/AutoConnect.SettingsGroup.json"),
             ),
             (
                 "LogManager",
-                include_str!("../../src/Settings/LogManager.SettingsGroup.json"),
+                include_str!("../assets/Settings/LogManager.SettingsGroup.json"),
             ),
             (
                 "PlanView",
-                include_str!("../../src/Settings/PlanView.SettingsGroup.json"),
+                include_str!("../assets/Settings/PlanView.SettingsGroup.json"),
             ),
             (
                 "RemoteID",
-                include_str!("../../src/Settings/RemoteID.SettingsGroup.json"),
+                include_str!("../assets/Settings/RemoteID.SettingsGroup.json"),
             ),
             (
                 "GimbalController",
-                include_str!("../../src/Settings/GimbalController.SettingsGroup.json"),
+                include_str!("../assets/Settings/GimbalController.SettingsGroup.json"),
             ),
             (
                 "FlightMode",
-                include_str!("../../src/Settings/FlightMode.SettingsGroup.json"),
+                include_str!("../assets/Settings/FlightMode.SettingsGroup.json"),
             ),
         ];
         let declares = |name: &str| -> Vec<&str> {

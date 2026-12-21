@@ -86,5 +86,5 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        version="$(python3 tools/setup/read_config.py --get rust.cargo_ndk_version)"
+        version="$(jq -r .rust.cargo_ndk_version .github/build-config.json)"
         cargo install cargo-ndk --locked --version "${version}"

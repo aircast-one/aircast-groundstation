@@ -3535,7 +3535,7 @@ mod tests {
     #[test]
     fn a_wood_grows_crowns_on_the_ground_coloured_like_the_canopy_and_none_on_a_road() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8581-5738-zurich-lake-shore.pbf",
+            "{}/tests/fixtures/openfreemap-14-8581-5738-zurich-lake-shore.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap();

@@ -184,7 +184,7 @@ mod tests {
 
     fn tile() -> Vec<u8> {
         std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-10240-6105.pbf",
+            "{}/tests/fixtures/openfreemap-14-10240-6105.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("a recorded OpenFreeMap tile")
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn a_lake_shore_tile_serves_its_woods_parks_and_water_as_rings() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8581-5738-zurich-lake-shore.pbf",
+            "{}/tests/fixtures/openfreemap-14-8581-5738-zurich-lake-shore.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("a recorded Zurich lake shore tile");

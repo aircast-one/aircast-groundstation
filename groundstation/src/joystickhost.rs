@@ -63,7 +63,7 @@ fn gimbal_speed() -> f64 {
 }
 const AXIS_GROUP: &str = "JoystickAxisSettingsArray";
 const STORED_TRANSMITTER_MODE: u8 = 2;
-const SETTINGS_JSON: &str = include_str!("../../src/Settings/Joystick.SettingsGroup.json");
+const SETTINGS_JSON: &str = include_str!("../assets/Settings/Joystick.SettingsGroup.json");
 const ACTIVE_NAME: &str = "JoystickManager/activeJoystickName";
 const ENABLED_VEHICLES: &str = "JoystickManager/joystickEnabledVehiclesIds";
 const SETTINGS_PREFIX: &str = "JoystickSettingsV2";

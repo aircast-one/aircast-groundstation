@@ -294,7 +294,7 @@ mod tests {
     fn oracle() -> Value {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/Bridge/fixtures/structure-scan.json"
+            "/tests/fixtures/structure-scan.json"
         ))
         .expect("the oracle is recorded by QGCCoreCTest");
         serde_json::from_str(&text).expect("the oracle is JSON")
@@ -733,7 +733,7 @@ mod upload {
     fn oracle() -> Value {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/Bridge/fixtures/structure-scan-items.json"
+            "/tests/fixtures/structure-scan-items.json"
         ))
         .expect("the oracle is recorded by QGCCoreCTest");
         serde_json::from_str(&text).expect("the oracle is JSON")

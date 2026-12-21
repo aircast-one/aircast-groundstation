@@ -1,0 +1,43 @@
+name: Android Setup
+description: Install the JDK, Android SDK, NDK and Gradle that .github/build-config.json pins
+
+outputs:
+  java_version:
+    description: Pinned JDK version
+    value: ${{ steps.pins.outputs.java_version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pins
+      id: pins
+      shell: bash
+      run: |
+        jq -r '.android | "java_version=\(.java_version)", "platform=\(.platform)", "build_tools=\(.build_tools)", "cmdline_tools=\(.cmdline_tools)", "ndk=\(.ndk_full_version)"' \
+          "${GITHUB_WORKSPACE}/.github/build-config.json" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: ${{ steps.pins.outputs.java_version }}
+
+    - uses: android-actions/setup-android@v4
+      with:
+        cmdline-tools-version: ${{ steps.pins.outputs.cmdline_tools }}
+        packages: 'platform-tools platforms;android-${{ steps.pins.outputs.platform }} build-tools;${{ steps.pins.outputs.build_tools }} ndk;${{ steps.pins.outputs.ndk }}'
+        log-accepted-android-sdk-licenses: false
+
+    - name: Point the NDK variables at the pinned NDK
+      shell: bash
+      env:
+        NDK: ${{ steps.pins.outputs.ndk }}
+      run: |
+        test -d "${ANDROID_SDK_ROOT}/ndk/${NDK}"
+        {
+          echo "ANDROID_NDK_ROOT=${ANDROID_SDK_ROOT}/ndk/${NDK}"
+          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/${NDK}"
+        } >> "$GITHUB_ENV"
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-disabled: true

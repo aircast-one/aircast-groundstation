@@ -336,7 +336,7 @@ mod tests {
     fn fixture() -> String {
         std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/MissionManager/SectionTest.plan"
+            "/tests/fixtures/MissionManager/SectionTest.plan"
         ))
         .expect("the SectionTest fixture")
     }
@@ -429,7 +429,7 @@ mod tests {
     fn a_waypoints_file_becomes_a_plan_like_load_text_mission_file() {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/MissionManager/MissionPlanner.waypoints"
+            "/tests/fixtures/MissionManager/MissionPlanner.waypoints"
         ))
         .unwrap();
         let file = crate::waypoints::parse(&text).unwrap();

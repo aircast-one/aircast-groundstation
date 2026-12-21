@@ -4,7 +4,6 @@
   "description": "Centralized version numbers and build settings for QGroundControl CI",
   "type": "object",
   "required": [
-    "qt",
     "android",
     "apple",
     "build",
@@ -15,27 +14,6 @@
     "$schema": {
       "type": "string",
       "description": "JSON Schema reference (ignored by validators)"
-    },
-    "qt": {
-      "type": "object",
-      "required": ["version", "minimum_version"],
-      "additionalProperties": false,
-      "properties": {
-        "version": {
-          "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-          "description": "Target Qt version"
-        },
-        "minimum_version": {
-          "type": "string",
-          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-          "description": "Minimum supported Qt version"
-        },
-        "modules": {
-          "type": "string",
-          "description": "Space-separated list of Qt modules to install"
-        }
-      }
     },
     "android": {
       "type": "object",

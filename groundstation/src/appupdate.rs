@@ -10,11 +10,9 @@ const RELEASES_URL: &str =
     "https://api.github.com/repos/aircast-one/aircast-groundstation/releases?per_page=20";
 const TAG_PREFIX: &str = "aircast-v";
 const NATIVE_PREFIX: &str = "AircastQGCNative-";
-const ANDROID_PREFIX: &str = "AircastAndroid-";
 const ANDROID_CORE_PREFIX: &str = "AircastAndroidCore-";
 const WINDOWS_X64_INSTALLER: (&str, &str) = (NATIVE_PREFIX, "-windows-x64-setup.exe");
 const WINDOWS_ARM64_INSTALLER: (&str, &str) = (NATIVE_PREFIX, "-windows-arm64-setup.exe");
-const ANDROID_INSTALLER: (&str, &str) = (ANDROID_PREFIX, ".apk");
 const ANDROID_CORE_INSTALLER: (&str, &str) = (ANDROID_CORE_PREFIX, ".apk");
 const MACOS_INSTALLER: (&str, &str) = (NATIVE_PREFIX, ".dmg");
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -160,31 +158,14 @@ pub fn asset_pattern(os: &str, arch: &str) -> Option<(&'static str, &'static str
     match (os, arch) {
         ("windows", "x86_64") => Some(WINDOWS_X64_INSTALLER),
         ("windows", "aarch64") => Some(WINDOWS_ARM64_INSTALLER),
-        ("android", _) => Some(ANDROID_INSTALLER),
+        ("android", _) => Some(ANDROID_CORE_INSTALLER),
         ("macos", _) => Some(MACOS_INSTALLER),
         _ => None,
     }
 }
 
-pub fn host_asset_pattern(
-    os: &str,
-    arch: &str,
-    qt_hosted: bool,
-    native_ui: bool,
-) -> Option<(&'static str, &'static str)> {
-    match (os, qt_hosted) {
-        ("android", false) => Some(ANDROID_CORE_INSTALLER),
-        _ => asset_pattern(os, arch).filter(|_| !qt_hosted || native_ui),
-    }
-}
-
 fn host_pattern() -> Option<(&'static str, &'static str)> {
-    host_asset_pattern(
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-        crate::qthost::present(),
-        crate::qthost::native_ui(),
-    )
+    asset_pattern(std::env::consts::OS, std::env::consts::ARCH)
 }
 
 fn asset_of(assets: &[Value], (prefix, suffix): (&str, &str)) -> Option<Asset> {
@@ -269,7 +250,6 @@ pub fn installer_version(file_name: &str) -> Option<semver::Version> {
     [
         WINDOWS_X64_INSTALLER,
         WINDOWS_ARM64_INSTALLER,
-        ANDROID_INSTALLER,
         ANDROID_CORE_INSTALLER,
         MACOS_INSTALLER,
     ]
@@ -833,8 +813,8 @@ mod tests {
                     "AircastQGCNative-v5.6.5-beta.22-windows-x64-setup.exe",
                     "AircastQGCNative-v5.6.5-beta.22.dmg",
                     "AircastQGCNative-v5.6.5-beta.22.dmg.sha256",
-                    "AircastAndroid-v5.6.5-beta.22.apk",
-                    "AircastAndroid-v5.6.5-beta.22.apk.sha256",
+                    "AircastAndroidCore-v5.6.5-beta.22.apk",
+                    "AircastAndroidCore-v5.6.5-beta.22.apk.sha256",
                 ],
             ),
             release("aircast-v5.6.5-beta.23", true, true, &[]),
@@ -925,37 +905,9 @@ mod tests {
         );
         assert_eq!(
             on("android", "aarch64").unwrap().name,
-            "AircastAndroid-v5.6.5-beta.22.apk"
+            "AircastAndroidCore-v5.6.5-beta.22.apk"
         );
         assert_eq!(on("android", "aarch64").unwrap().size, 1234);
-        assert_eq!(
-            host_asset_pattern("macos", "aarch64", true, true),
-            Some((NATIVE_PREFIX, ".dmg")),
-            "the shipped AircastQGCNative.app is Qt hosting the Swift head"
-        );
-        assert_eq!(
-            host_asset_pattern("macos", "aarch64", true, false),
-            None,
-            "the classic Qt desktop app is never offered the native installer"
-        );
-        assert_eq!(
-            host_asset_pattern("android", "aarch64", true, true),
-            Some((ANDROID_PREFIX, ".apk"))
-        );
-        assert_eq!(host_asset_pattern("android", "aarch64", true, false), None);
-        assert_eq!(
-            host_asset_pattern("android", "aarch64", false, false),
-            Some((ANDROID_CORE_PREFIX, ".apk")),
-            "the Rust-core app, the one on Google Play, updates to the Rust-core APK, never the Qt host's"
-        );
-        assert_eq!(
-            installer_version("AircastAndroidCore-v5.6.6-beta.1.apk"),
-            installer_version("AircastAndroid-v5.6.6-beta.1.apk")
-        );
-        assert_eq!(
-            host_asset_pattern("windows", "aarch64", false, false),
-            Some((NATIVE_PREFIX, "-windows-arm64-setup.exe"))
-        );
         assert_eq!(asset_pattern("linux", "x86_64"), None);
         assert_eq!(asset_pattern("ios", "aarch64"), None);
         assert_eq!(asset_pattern("unknown", "wasm32"), None);
@@ -988,7 +940,7 @@ mod tests {
     }
 
     fn android_asset(version: &str) -> Asset {
-        let name = format!("AircastAndroid-v{version}.apk");
+        let name = format!("AircastAndroidCore-v{version}.apk");
         Asset {
             url: format!("https://dl/{name}"),
             checksum_url: format!("https://dl/{name}.sha256"),
@@ -1001,11 +953,11 @@ mod tests {
     fn a_restart_keeps_newer_downloads_and_drops_what_is_already_installed() {
         let current = "5.6.5-beta.21";
         assert!(!outdated_download(
-            "AircastAndroid-v5.6.5-beta.22.apk",
+            "AircastAndroidCore-v5.6.5-beta.22.apk",
             current
         ));
         assert!(!outdated_download(
-            "AircastAndroid-v5.6.5-beta.22.apk.part",
+            "AircastAndroidCore-v5.6.5-beta.22.apk.part",
             current
         ));
         assert!(!outdated_download("AircastQGCNative-v5.6.6.dmg", current));
@@ -1014,7 +966,7 @@ mod tests {
             current
         ));
         assert!(
-            outdated_download("AircastAndroid-v5.6.5-beta.21.apk", current),
+            outdated_download("AircastAndroidCore-v5.6.5-beta.21.apk", current),
             "the version now running"
         );
         assert!(outdated_download(
@@ -1024,17 +976,17 @@ mod tests {
         assert!(outdated_download("notes.txt", current));
         assert!(
             outdated_download(
-                "AircastAndroid-v5.6.5-beta.22.apk",
+                "AircastAndroidCore-v5.6.5-beta.22.apk",
                 "aircast-v5.6.5-beta.21-3-gc21767c98d"
             ),
             "a dev build has no update to keep a download for"
         );
         let dir = folder("prune");
         [
-            "AircastAndroid-v5.6.5-beta.20.apk",
-            "AircastAndroid-v5.6.5-beta.21.apk.part",
-            "AircastAndroid-v5.6.5-beta.22.apk",
-            "AircastAndroid-v5.6.5-beta.23.apk.part",
+            "AircastAndroidCore-v5.6.5-beta.20.apk",
+            "AircastAndroidCore-v5.6.5-beta.21.apk.part",
+            "AircastAndroidCore-v5.6.5-beta.22.apk",
+            "AircastAndroidCore-v5.6.5-beta.23.apk.part",
             "stray.tmp",
         ]
         .iter()
@@ -1047,8 +999,8 @@ mod tests {
         assert_eq!(
             kept,
             [
-                "AircastAndroid-v5.6.5-beta.22.apk".to_string(),
-                "AircastAndroid-v5.6.5-beta.23.apk.part".to_string()
+                "AircastAndroidCore-v5.6.5-beta.22.apk".to_string(),
+                "AircastAndroidCore-v5.6.5-beta.23.apk.part".to_string()
             ]
             .into_iter()
             .collect()
@@ -1165,7 +1117,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("appupdate-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        dir.join("AircastAndroid-v5.6.5-beta.22.apk.part")
+        dir.join("AircastAndroidCore-v5.6.5-beta.22.apk.part")
     }
 
     type Answer = Result<(u16, Option<String>, Flaky), String>;

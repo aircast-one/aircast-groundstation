@@ -801,7 +801,7 @@ mod tests {
 
     fn mock_home_tile() -> Network {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
+            "{}/tests/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the recorded roads around the mock home");
@@ -840,7 +840,7 @@ mod tests {
     #[test]
     fn footpaths_and_tunnels_are_not_roads_and_one_way_streets_only_go_one_way() {
         let raw = std::fs::read(format!(
-            "{}/../test/Bridge/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
+            "{}/tests/fixtures/openfreemap-14-8580-5736-roads-around-mock-home.pbf",
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("fixture");

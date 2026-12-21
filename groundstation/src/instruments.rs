@@ -504,8 +504,8 @@ mod tests {
             "arrow-thick-up.svg"
         );
         assert_eq!(glyph("wind", "speed", "Wind Speed"), "wind.svg");
-        let icons = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../resources/InstrumentValueIcons");
+        let icons =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/InstrumentValueIcons");
         let missing: Vec<&str> = READING_ICONS
             .iter()
             .chain(GROUP_ICONS)

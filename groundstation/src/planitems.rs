@@ -195,7 +195,10 @@ mod tests {
     use serde_json::json;
 
     fn section_test() -> Value {
-        serde_json::from_str(include_str!("../../test/MissionManager/SectionTest.plan")).unwrap()
+        serde_json::from_str(include_str!(
+            "../tests/fixtures/MissionManager/SectionTest.plan"
+        ))
+        .unwrap()
     }
 
     #[test]
@@ -350,13 +353,15 @@ mod qt_oracle {
         let sent = include_str!("../tests/fixtures/sectiontest-sent-by-qt.json");
         let terrain_under_home = 0.0;
         agrees_with_home_altitude(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             sent,
             Some(terrain_under_home),
         );
         let file_home = flatten(
-            &serde_json::from_str(include_str!("../../test/MissionManager/SectionTest.plan"))
-                .unwrap(),
+            &serde_json::from_str(include_str!(
+                "../tests/fixtures/MissionManager/SectionTest.plan"
+            ))
+            .unwrap(),
         )
         .unwrap()[0]
             .params[6];

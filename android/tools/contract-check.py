@@ -6,7 +6,7 @@ import sys
 
 CONTRACT = os.environ.get(
     "VIEW_SHAPES",
-    os.path.expanduser("~/Code/aircast/qgroundcontrol/test/Bridge/fixtures/view-shapes.json"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../groundstation/tests/fixtures/view-shapes.json"),
 )
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unread-baseline.txt")
 READS = re.compile(r'\b(?:opt(?:Text|Boolean|Int|Long|Double|JSONObject|JSONArray|String)|isNull)\(\s*"([A-Za-z][A-Za-z0-9]*)"')

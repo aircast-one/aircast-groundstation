@@ -147,9 +147,7 @@ fun liveCircles(circled: Set<String>, fences: List<FencePolygon>, surveys: List<
 
 fun replaceShape(target: ShapeTarget, vertices: List<TrackPoint>): Boolean =
     vertices.size >= target.minimum &&
-        // qtpaths: plan.geoFenceController.polygons.0.clear, plan.missionController.visualItems.0.surveyAreaPolygon.clear, plan.missionController.visualItems.0.corridorPolyline.clear
         invokeOk("${target.path}.clear") &&
-        // qtpaths: plan.geoFenceController.polygons.0.appendVertices, plan.missionController.visualItems.0.surveyAreaPolygon.appendVertices, plan.missionController.visualItems.0.corridorPolyline.appendVertices
         invokeOk("${target.path}.appendVertices", vertices.joinToString(",", "[[", "]]") { coordinateJson(it) })
 
 const val CORRIDOR_PROPERTY = "corridorPolyline"

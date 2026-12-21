@@ -14,7 +14,7 @@ const GREEN = 0xff008000;
 export const NO_COLOUR = 0;
 export const RANGE_COLOURS: readonly number[] = [GREEN, 0xffffff00, 0xffffa500, 0xffff0000, 0xff0000ff, 0xffffffff, NO_COLOUR];
 
-const ICON_URLS = import.meta.glob<string>('../../../resources/InstrumentValueIcons/*.svg', { query: '?url', import: 'default', eager: true });
+const ICON_URLS = import.meta.glob<string>('../../../groundstation/assets/InstrumentValueIcons/*.svg', { query: '?url', import: 'default', eager: true });
 
 export type RangeType = { readonly name: 'None' | 'Color' | 'Opacity' | 'Icon'; readonly ordinal: number; readonly label: string };
 

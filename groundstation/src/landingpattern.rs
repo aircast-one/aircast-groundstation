@@ -69,9 +69,9 @@ fn flag(pattern: &Value, key: &str) -> bool {
 }
 
 const FIXED_WING_META: &str =
-    include_str!("../../src/MissionManager/FWLandingPattern.FactMetaData.json");
+    include_str!("../assets/MissionManager/FWLandingPattern.FactMetaData.json");
 const VTOL_META: &str =
-    include_str!("../../src/MissionManager/VTOLLandingPattern.FactMetaData.json");
+    include_str!("../assets/MissionManager/VTOLLandingPattern.FactMetaData.json");
 pub const WIZARD: &str = "wizardMode";
 
 pub struct Fresh {

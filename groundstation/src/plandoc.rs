@@ -3383,7 +3383,7 @@ mod tests {
     #[test]
     fn an_old_format_plan_is_written_back_the_way_qt_upgrades_it() {
         resaves_as_qt(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             include_str!("../tests/fixtures/sectiontest-resaved-by-qt.plan"),
         );
     }
@@ -3448,7 +3448,7 @@ mod tests {
 
     fn section() -> Document {
         load(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
         )
         .unwrap()
@@ -5218,7 +5218,7 @@ mod tests {
     #[test]
     fn every_plan_in_the_repository_loads_and_is_sent_as_it_was_written_when_nothing_is_reordered()
     {
-        let plans: Vec<std::path::PathBuf> = ["../test/MissionManager", "tests/fixtures"]
+        let plans: Vec<std::path::PathBuf> = ["tests/fixtures/MissionManager", "tests/fixtures"]
             .iter()
             .flat_map(|folder| {
                 std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(folder))
@@ -6258,7 +6258,7 @@ mod tests {
     #[test]
     fn version_one_fences_and_rally_points_are_dropped_as_qt_drops_them() {
         let doc = load(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
         )
         .unwrap();

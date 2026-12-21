@@ -36,7 +36,6 @@
 
 ## Checklist
 <!-- Go over all the following points, and put an 'x' in all the boxes that apply -->
-- [ ] I have read the [Contribution Guidelines](CONTRIBUTING.md)
 - [ ] I have read the [Code of Conduct](CODE_OF_CONDUCT.md)
 - [ ] My code follows the project's coding standards
 - [ ] I have added tests that prove my fix/feature works

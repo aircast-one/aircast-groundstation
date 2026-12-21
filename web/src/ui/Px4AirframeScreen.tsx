@@ -14,7 +14,7 @@ export const PX4_AIRFRAME_RESET = 'px4Airframe.reset';
 export type AirframeChoice = { name: string; autostartId: number };
 export type AirframeGroup = { name: string; airframes: readonly AirframeChoice[]; image: string };
 
-const AIRFRAME_IMAGES = import.meta.glob<string>('../../../src/AutoPilotPlugins/Common/Images/*.svg', { query: '?url', import: 'default', eager: true });
+const AIRFRAME_IMAGES = import.meta.glob<string>('../../../groundstation/assets/AutoPilotPlugins/Common/Images/*.svg', { query: '?url', import: 'default', eager: true });
 
 export const airframeImageAsset = (image: string): string | null => {
   if (image.trim() === '') return null;

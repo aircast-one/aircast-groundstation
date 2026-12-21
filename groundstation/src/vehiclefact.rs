@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use crate::batteryfacts::BatteryFacts;
 use crate::factmeta::{MetaData, ValueType};
 
-const BATTERY_META: &str = include_str!("../../src/Vehicle/FactGroups/BatteryFact.json");
-const GPS_META: &str = include_str!("../../src/Vehicle/FactGroups/GPSFact.json");
+const BATTERY_META: &str = include_str!("../assets/Vehicle/FactGroups/BatteryFact.json");
+const GPS_META: &str = include_str!("../assets/Vehicle/FactGroups/GPSFact.json");
 const GPS_ANSWERED: [&str; 17] = [
     "lat",
     "lon",
@@ -202,7 +202,7 @@ pub fn battery_group(id: u8, battery: &BatteryFacts) -> Value {
     )
 }
 
-const VIBRATION_META: &str = include_str!("../../src/Vehicle/FactGroups/VibrationFact.json");
+const VIBRATION_META: &str = include_str!("../assets/Vehicle/FactGroups/VibrationFact.json");
 const VIBRATION_FACT_NAMES: [&str; 6] = [
     "xAxis",
     "yAxis",
@@ -348,7 +348,7 @@ pub fn spec_property(
 
 pub const ESTIMATOR: GroupSpec = GroupSpec {
     class: "VehicleEstimatorStatusFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/EstimatorStatusFactGroup.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/EstimatorStatusFactGroup.json"),
     properties: &[
         ("goodAttitudeEstimate", "goodAttitudeEsimate"),
         ("goodHorizVelEstimate", "goodHorizVelEstimate"),
@@ -449,7 +449,7 @@ const ROTATIONS: [(&str, u32); 10] = [
 
 pub const DISTANCE: GroupSpec = GroupSpec {
     class: "VehicleDistanceSensorFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/DistanceSensorFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/DistanceSensorFact.json"),
     properties: &[
         ("rotationNone", "rotationNone"),
         ("rotationYaw45", "rotationYaw45"),
@@ -498,7 +498,7 @@ pub fn distance_raw(
 
 pub const RADIO: GroupSpec = GroupSpec {
     class: "RadioStatusFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/RadioStatusFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/RadioStatusFact.json"),
     properties: &[
         ("lrssi", "lrssi"),
         ("rrssi", "rrssi"),
@@ -790,7 +790,7 @@ pub fn clock_raw(local: chrono::DateTime<chrono::Local>, name: &str) -> Value {
 
 pub const TEMPERATURE: GroupSpec = GroupSpec {
     class: "VehicleTemperatureFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/TemperatureFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/TemperatureFact.json"),
     properties: &[
         ("temperature1", "temperature1"),
         ("temperature2", "temperature2"),
@@ -811,7 +811,7 @@ pub fn temperature_raw(t: &crate::sensorfacts::TemperatureFacts, name: &str) -> 
 
 pub const ESC: GroupSpec = GroupSpec {
     class: "EscStatusFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/EscStatusFactGroup.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/EscStatusFactGroup.json"),
     properties: &[
         ("id", "id"),
         ("rpm", "rpm"),
@@ -890,7 +890,7 @@ pub fn esc_list(escs: &crate::sensorfacts::Escs) -> Value {
 
 pub const TERRAIN: GroupSpec = GroupSpec {
     class: "TerrainFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/TerrainFactGroup.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/TerrainFactGroup.json"),
     properties: &[
         ("blocksPending", "blocksPending"),
         ("blocksLoaded", "blocksLoaded"),
@@ -908,7 +908,7 @@ pub fn terrain_raw((pending, loaded): (u16, u16), name: &str) -> Value {
 
 pub const SUB_INFO: GroupSpec = GroupSpec {
     class: "APMSubmarineFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/SubmarineFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/SubmarineFact.json"),
     properties: &[
         ("cameraTilt", "cameraTilt"),
         ("tetherTurns", "tetherTurns"),
@@ -941,7 +941,7 @@ pub fn sub_info_raw(s: &crate::sensorfacts::SubInfoFacts, name: &str) -> Value {
 
 pub const RPM: GroupSpec = GroupSpec {
     class: "VehicleRPMFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/RPMFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/RPMFact.json"),
     properties: &[
         ("rpm1", "rpm1"),
         ("rpm2", "rpm2"),
@@ -959,7 +959,7 @@ pub fn rpm_raw(r: &crate::sensorfacts::RpmFacts, name: &str) -> Value {
 
 pub const EFI: GroupSpec = GroupSpec {
     class: "VehicleEFIFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/EFIFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/EFIFact.json"),
     properties: &[
         ("health", "health"),
         ("ecuIndex", "ecuIndex"),
@@ -1016,7 +1016,7 @@ pub fn efi_raw(e: &crate::sensorfacts::EfiFacts, name: &str) -> Value {
 
 pub const GENERATOR: GroupSpec = GroupSpec {
     class: "VehicleGeneratorFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/GeneratorFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/GeneratorFact.json"),
     properties: &[
         ("status", "status"),
         ("genSpeed", "genSpeed"),
@@ -1079,7 +1079,7 @@ pub fn generator_flags(g: &crate::sensorfacts::GeneratorFacts) -> Value {
 
 pub const HYGROMETER: GroupSpec = GroupSpec {
     class: "VehicleHygrometerFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/HygrometerFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/HygrometerFact.json"),
     properties: &[
         ("hygroTemp", "temperature"),
         ("hygroHumi", "humidity"),
@@ -1099,7 +1099,7 @@ pub fn hygrometer_raw(h: &crate::sensorfacts::HygrometerFacts, name: &str) -> Va
 
 pub const SETPOINT: GroupSpec = GroupSpec {
     class: "VehicleSetpointFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/SetpointFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/SetpointFact.json"),
     properties: &[
         ("roll", "roll"),
         ("pitch", "pitch"),
@@ -1126,7 +1126,7 @@ pub fn setpoint_raw(s: &crate::sensorfacts::SetpointFacts, name: &str) -> Value 
 
 pub const WIND: GroupSpec = GroupSpec {
     class: "VehicleWindFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/WindFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/WindFact.json"),
     properties: &[
         ("direction", "direction"),
         ("speed", "speed"),
@@ -1147,7 +1147,7 @@ pub fn wind_raw(w: &crate::sensorfacts::WindFacts, name: &str) -> Value {
 
 pub const LOCAL_POSITION: GroupSpec = GroupSpec {
     class: "VehicleLocalPositionFactGroup",
-    meta: include_str!("../../src/Vehicle/FactGroups/LocalPositionFact.json"),
+    meta: include_str!("../assets/Vehicle/FactGroups/LocalPositionFact.json"),
     properties: &[
         ("x", "x"),
         ("y", "y"),
@@ -1177,9 +1177,9 @@ pub fn local_position_raw(p: &crate::sensorfacts::LocalPositionFacts, name: &str
     if p.seen { json!(value) } else { Value::Null }
 }
 
-const VEHICLE_META: &str = include_str!("../../src/Vehicle/FactGroups/VehicleFact.json");
+const VEHICLE_META: &str = include_str!("../assets/Vehicle/FactGroups/VehicleFact.json");
 
-const CIRCLE_META: &str = include_str!("../../src/QmlControls/QGCMapCircle.Facts.json");
+const CIRCLE_META: &str = include_str!("../assets/QmlControls/QGCMapCircle.Facts.json");
 
 fn orbit_center(circle: Option<(f32, i32, i32)>) -> Option<Value> {
     circle.map(|(_, x, y)| json!({ "altitude": null, "latitude": f64::from(x) / 1e7, "longitude": f64::from(y) / 1e7, "valid": true }))
@@ -1237,7 +1237,7 @@ pub fn trigger_points_part(points: &[(f64, f64, f64)], part: &str) -> Option<Val
     }
 }
 
-const GIMBAL_META: &str = include_str!("../../src/Gimbal/GimbalFact.json");
+const GIMBAL_META: &str = include_str!("../assets/Gimbal/GimbalFact.json");
 pub const GIMBAL_GROUP_PREFIX: &str = "gimbal";
 pub const GIMBAL_FACT_NAMES: [&str; 6] = [
     "gimbalRoll",
@@ -1333,8 +1333,8 @@ pub fn gimbal_listing() -> Value {
     listing(GIMBAL_META, same_names(&GIMBAL_FACT_NAMES))
 }
 
-const CLOCK_META: &str = include_str!("../../src/Vehicle/FactGroups/ClockFact.json");
-const AIRCAST_LINK_META: &str = include_str!("../../src/Vehicle/FactGroups/AircastLinkFact.json");
+const CLOCK_META: &str = include_str!("../assets/Vehicle/FactGroups/ClockFact.json");
+const AIRCAST_LINK_META: &str = include_str!("../assets/Vehicle/FactGroups/AircastLinkFact.json");
 const GPS_PROPERTIES: [&str; 17] = [
     "lat",
     "lon",

@@ -6,7 +6,6 @@
 .*/fixtures/.*
 
 # Generated documentation (not handwritten - READMEs should still be scanned)
-docs/.*\.md$
 CHANGELOG\.md$
 
 # Dependencies

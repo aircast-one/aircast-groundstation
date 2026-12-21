@@ -5005,7 +5005,7 @@ mod tests {
 
     fn kml_fixture(name: &str) -> String {
         crate::kml::read(&format!(
-            "{}/../test/MissionManager/{name}",
+            "{}/tests/fixtures/MissionManager/{name}",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap()
@@ -5923,7 +5923,7 @@ mod tests {
     #[test]
     fn an_item_reads_edited_until_the_plan_it_is_in_is_saved() {
         let saved = plandoc::load(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
         )
         .unwrap();
@@ -6091,7 +6091,7 @@ mod tests {
     #[test]
     fn a_sequence_number_selects_the_row_that_holds_it_as_qt_selects_it() {
         let doc = plandoc::load(
-            include_str!("../../test/MissionManager/SectionTest.plan"),
+            include_str!("../tests/fixtures/MissionManager/SectionTest.plan"),
             2,
         )
         .unwrap();
@@ -7111,7 +7111,7 @@ fn speed_in_force(document: &Document, before: usize, hover: f64, cruise: f64) -
 }
 
 const BREACH_RETURN_META: &str =
-    include_str!("../../src/MissionManager/BreachReturn.FactMetaData.json");
+    include_str!("../assets/MissionManager/BreachReturn.FactMetaData.json");
 fn breach_altitude_now() -> Option<f64> {
     let (fence, pending) = {
         let state = held();

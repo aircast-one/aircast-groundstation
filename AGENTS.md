@@ -1,95 +1,40 @@
 # AGENTS.md
 
-Instructions for AI coding agents (Codex, Claude Code, etc.) working on QGroundControl.
+Instructions for AI coding agents working on the Aircast ground station.
 
-## Quick References
-
-- [CODING_STYLE.md](CODING_STYLE.md) — Naming, formatting, C++20 features, QML style, logging
-- [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) — Architecture patterns (Fact System, Multi-Vehicle, FirmwarePlugin)
-- [tools/README.md](tools/README.md) — Development scripts and tooling
-- [test/README.md](test/README.md) — Test framework, base classes, CTest labels, MultiSignalSpy, coverage
-- [.github/ci-overview.md](.github/ci-overview.md) — CI workflow/action/script layout and conventions
-- [.pre-commit-config.yaml](.pre-commit-config.yaml) — All enforced linters (clang-format, clang-tidy, ruff, pyright, shellcheck, actionlint, zizmor, qmllint, clazy, vehicle-null-check, check-no-qassert, check-no-qtest-ignore-message)
-
-## Golden Rules (enforced — violations fail CI)
-
-These are the non-negotiables. The first four are QGC's core architecture patterns; the rest are
-enforced by pre-commit hooks, so ignoring them wastes a build cycle. Full list with code examples:
-[.github/CONTRIBUTING.md#architecture-patterns](.github/CONTRIBUTING.md#architecture-patterns) and
-[CODING_STYLE.md#common-pitfalls](CODING_STYLE.md#common-pitfalls).
-
-- **Fact System** — ALL vehicle parameters flow through Facts; never create custom parameter storage.
-- **Multi-Vehicle** — ALWAYS null-check `activeVehicle()` / `Vehicle*` before dereferencing (`vehicle-null-check`).
-- **Firmware Plugin** — use `vehicle->firmwarePlugin()` for firmware-specific behavior, not `if (px4)` branches.
-- **QML Integration** — register types with `QML_ELEMENT`/`QML_SINGLETON`/`QML_UNCREATABLE`; expose state via `Q_PROPERTY`.
-- **No `Q_ASSERT` in production code** — use defensive checks with early returns (`check-no-qassert`).
-- **No `QTest::ignoreMessage`** in tests — use `expectLogMessage`/`ignoreLogMessage` (`check-no-qtest-ignore-message`).
-- **No fixed-delay `QTest::qWait(<n>)`** — use `QTRY_*_WITH_TIMEOUT` or `QSignalSpy::wait` (`check-no-fixed-qwait`).
-
-## Critical Files (Read First!)
-
-1. `src/FactSystem/Fact.h` — Parameter system foundation
-2. `src/Vehicle/Vehicle.h` — Core vehicle model
-3. `src/FirmwarePlugin/FirmwarePlugin.h` — Firmware abstraction
-
-## Code Structure
-
-Key modules (full tree under `src/` — ~33 subdirectories):
+## Layout
 
 ```text
-src/
-├── Vehicle/          # Vehicle state/comms
-├── Comms/            # Link layer (serial, UDP, TCP, Bluetooth)
-├── FactSystem/       # Parameter management
-├── FirmwarePlugin/   # PX4/ArduPilot abstraction
-├── AutoPilotPlugins/ # Vehicle setup UI
-├── MissionManager/   # Mission planning
-├── MAVLink/          # Protocol handling
-├── VideoManager/     # Video pipeline (GStreamer)
-├── FlyView/          # In-flight UI
-├── PlanView/         # Mission planning UI
-├── QmlControls/      # Reusable QML components
-└── Settings/         # Persistent settings
+groundstation/   Rust flight core: MAVLink, vehicles, plans, settings, video, maps
+  assets/        data files the core bundles (fact metadata, parameters, icons)
+  bridge/        C ABI headers the native heads link against, plus the GStreamer and wfb glue
+  tests/fixtures shared test fixtures
+web/             web app; web/src-tauri is the desktop app for macOS and Windows
+android/         Android app (Kotlin + Compose, flavor `core`) over the Rust core
+ios/             iOS app over the Rust core
+libs/wfb/        packet radio library the Android video build links
+tools/edgetx/    EdgeTX radio scripts
 ```
 
-## Build & Test Commands
-
-The `just` recipes are the canonical workflow — see [tools/README.md](tools/README.md) for the full list.
-[.github/ci-overview.md](.github/ci-overview.md) documents how CI invokes builds and tests; match CI, don't guess.
+## Build and test
 
 ```bash
-just configure          # CMake configure (pulls submodules first)
-just build              # incremental build; uses all cores (override with JOBS=N)
-just test               # ctest, LABELS="Unit|Integration" EXCLUDE="Flaky|Network"
-just lint               # fast pre-commit gate (clang-format, ruff, qmllint, ...)
-just check              # lint + test (run before declaring done)
-just format-fix         # apply clang-format / ruff-format
-just info               # print resolved versions (Qt, CMake, GStreamer)
+cd groundstation && cargo fmt --check && cargo test --locked
+cd groundstation && cargo test --locked --features synthetic
+just web-checks          # web typecheck, unit tests and bundle
+just android-checks      # Android unit tests (writes android/qgc.properties first)
+just ios-checks          # iOS simulator build and tests
+just lint                # pre-commit, including actionlint and zizmor
 ```
 
-- **Build incrementally** — rebuild every few file edits during multi-file C++/Qt work, not just at the end; fix build errors before continuing.
-- **Tight test loops** — iterate one test with `ctest -R <name>` (or `--gtest_filter`); only run the full label on the final pass. CI runs `ctest --output-on-failure -L Unit`.
-- **Match CI** — before running tests/lint locally, use the same command CI runs ([.github/ci-overview.md](.github/ci-overview.md)), not a local guess.
+The core's ArduPilot parameter tests read `.cache/CPM/ardupilotparams/main`, a clone of
+`https://github.com/ArduPilot/ParameterRepository`; `QGC_APM_PARAMS_DIR` overrides the path.
 
-## Definition of Done
+## Releases
 
-Before considering a change complete:
+`make release.<patch|minor|major>` tags `aircast-v*`, which runs
+`.github/workflows/aircast-release.yml`. Never create tags by hand.
 
-1. `just build` succeeds.
-2. `just lint` (or `pre-commit run --all-files` for the full sweep) passes.
-3. Relevant tests pass (`ctest -R <name>` for the touched area; full `-L Unit` on the final pass).
-4. Commit message follows Conventional Commits (below).
+## Commits
 
-## Commit & Review Conventions
-
-Commit messages follow **Conventional Commits** — the type drives release automation
-(`.releaserc.json` → semantic-release). Use: `feat`, `fix`, `perf`, `revert` (release-triggering);
-`docs`, `style`, `chore`, `refactor`, `test`, `build`, `ci` (no release). Example: `fix(Vehicle): guard null activeVehicle in telemetry handler`.
-
-Your output will be reviewed by another AI agent before being accepted. Keep changes focused and
-minimal, use clear naming, and leave explanatory commit messages. Avoid unrelated changes,
-commented-out code, or ambiguous TODOs.
-
----
-
-**Key Principle**: Match the style of code you're editing. See [CODING_STYLE.md](CODING_STYLE.md) for conventions and [CODING_STYLE.md#examples](CODING_STYLE.md#examples) for canonical Vehicle/Fact/QML snippets.
+Conventional Commits (`feat`, `fix`, `refactor`, `chore`, `ci`, `test`, `docs`, ...).

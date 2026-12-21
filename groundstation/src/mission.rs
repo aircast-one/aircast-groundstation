@@ -141,7 +141,7 @@ mod tests {
 
     fn fixture(name: &str) -> String {
         std::fs::read_to_string(format!(
-            "{}/../test/MissionManager/{name}.mission",
+            "{}/tests/fixtures/MissionManager/{name}.mission",
             env!("CARGO_MANIFEST_DIR")
         ))
         .or_else(|_| {

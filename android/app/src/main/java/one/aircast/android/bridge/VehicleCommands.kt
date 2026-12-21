@@ -43,7 +43,6 @@ internal object VehicleCommands {
     fun returnToLaunchRefusal(smart: Boolean): String? = Qgc.refusalOf(VEHICLE_RETURN_TO_LAUNCH, smart)
     fun pauseRefusal(): String? = Qgc.refusalOf(VEHICLE_PAUSE)
     fun changeSpeedRefusal(command: String, metersSecond: Double): String? =
-        // qtpaths: vehicle.guidedModeChangeGroundSpeedMetersSecond, vehicle.guidedModeChangeEquivalentAirspeedMetersSecond
         Qgc.refusalOf("vehicle.$command", metersSecond)
     fun changeAltitudeRefusal(deltaMeters: Double, pause: Boolean): String? = Qgc.refusalOf(VEHICLE_CHANGE_ALTITUDE, deltaMeters, pause)
     fun startMissionRefusal(): String? = Qgc.refusalOf(VEHICLE_START_MISSION)

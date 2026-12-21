@@ -29,15 +29,6 @@ def wake():
         time.sleep(2)
 
 
-def freshness():
-    out = subprocess.run(
-        f"python3 {TOOLS}/fresh.py", shell=True, capture_output=True, text=True
-    )
-    for line in out.stdout.splitlines():
-        if "STALE" in line:
-            print(f"  rig: {line.strip()}")
-
-
 def vehicle_present():
     raw = sh(f"{TOOLS}/probe.sh get vehicle.vehicleLinkManager.communicationLost")
     if '"value": true' in raw or '"value":true' in raw:
@@ -50,7 +41,6 @@ def vehicle_present():
 
 def ensure_app():
     wake()
-    freshness()
     vehicle_present()
     if "REFUSED" in sh(f"{TOOLS}/ui.sh text 2>&1"):
         sh(f"adb shell am start -n {APP}/one.aircast.android.MainActivity")

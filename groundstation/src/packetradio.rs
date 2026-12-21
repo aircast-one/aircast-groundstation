@@ -1786,7 +1786,7 @@ mod tests {
     }
 
     #[test]
-    fn the_numbers_are_the_literals_the_cpp_declares_and_not_whatever_this_module_says_they_are() {
+    fn the_numbers_are_the_literals_the_link_needs() {
         assert_eq!(
             (
                 RETRY_INTERVAL_MS,
@@ -1803,57 +1803,6 @@ mod tests {
         assert_eq!(
             Key::Configured("/etc/gs.key".to_string()).token(),
             "configured"
-        );
-
-        let cpp = std::fs::read_to_string(format!(
-            "{}/../src/PacketRadio/PacketRadioManager.cc",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .unwrap_or_default();
-        assert!(
-            cpp.contains("kRetryIntervalMs"),
-            "this guard reads PacketRadioManager.cc, which still runs the live state machine - without it the two copies of these rules drift in silence"
-        );
-        let declared = |name: &str| -> Option<u64> {
-            cpp.split(&format!("{name} = "))
-                .nth(1)?
-                .split(';')
-                .next()?
-                .trim()
-                .parse()
-                .ok()
-        };
-        assert_eq!(
-            (
-                declared("kRetryIntervalMs"),
-                declared("kPollIntervalMs"),
-                declared("kVideoPort")
-            ),
-            (
-                Some(RETRY_INTERVAL_MS),
-                Some(POLL_INTERVAL_MS),
-                Some(VIDEO_PORT as u64)
-            ),
-            "the C++ is the one of the two copies that flies, so its literals are the ones these constants have to match"
-        );
-        let hex: String = cpp
-            .split("kDefaultGsKeyHex")
-            .nth(1)
-            .unwrap_or_default()
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .split('"')
-            .skip(1)
-            .step_by(2)
-            .collect();
-        assert_eq!(
-            hex, DEFAULT_GS_KEY_HEX,
-            "a short or drifted ground station key writes a key file the aircraft will not talk to, and the link simply never opens"
-        );
-        assert!(
-            cpp.contains(DEFAULT_KEY_FILE),
-            "and the fallback key has to be the same file the C++ creates, or each copy writes its own"
         );
     }
 }

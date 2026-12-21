@@ -641,10 +641,8 @@ internal const val EDIT_WHILE_CONNECTED = "Disconnect this link to change it."
 
 private fun applyEdit(index: Int, writes: List<Pair<String, Any>>, device: BluetoothDeviceChoice?) {
     writes.forEach { (field, value) ->
-        // qtpaths: links.linkConfigurations.0.name, links.linkConfigurations.0.autoConnect, links.linkConfigurations.0.highLatency, links.linkConfigurations.0.host, links.linkConfigurations.0.port, links.linkConfigurations.0.localPort, links.linkConfigurations.0.portName, links.linkConfigurations.0.baud, links.linkConfigurations.0.dataBits, links.linkConfigurations.0.stopBits, links.linkConfigurations.0.parity, links.linkConfigurations.0.flowControl, links.linkConfigurations.0.filename
         Qgc.set("$LINKS_PATH.$index.$field", value)
     }
-    // qtpaths: links.linkConfigurations.0.setDeviceByAddress
     device?.let { Qgc.invoke("$LINKS_PATH.$index.setDeviceByAddress", it.address) }
     LinkCommands.commitConfigurations()
     LinkCommands.connect("@$LINKS_PATH.$index")
@@ -1324,7 +1322,6 @@ private fun UdpServers(index: Int, initial: List<String>, typed: String, error: 
     fun change(action: String, host: String) {
         scope.launch {
             servers = withContext(Dispatchers.Default) {
-                // qtpaths: links.linkConfigurations.0.addHost, links.linkConfigurations.0.removeHost
                 Qgc.invoke("$LINKS_PATH.$index.$action", host)
                 currentRows().firstOrNull { it.index == index }?.servers ?: servers
             }

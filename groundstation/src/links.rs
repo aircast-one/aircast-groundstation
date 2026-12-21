@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn the_support_host_opens_empty_and_asks_for_the_address_instead_of_flagging_a_placeholder() {
         let group: Value = serde_json::from_str(include_str!(
-            "../../src/Settings/Mavlink.SettingsGroup.json"
+            "../assets/Settings/Mavlink.SettingsGroup.json"
         ))
         .unwrap();
         let shipped = group["QGC.MetaData.Facts"]

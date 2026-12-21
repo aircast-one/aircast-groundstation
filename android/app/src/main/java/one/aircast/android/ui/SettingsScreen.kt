@@ -1037,7 +1037,6 @@ private fun BitmaskPicker(fact: Fact, write: (() -> Boolean) -> Unit) {
 private fun EnumField(fact: Fact, modifier: Modifier, write: (() -> Boolean) -> Unit) {
     val notice = LocalChangeNotice.current
     val choose: (Int) -> Boolean = { index ->
-        // qtpaths: settings.appSettings.indoorPalette.enumIndex, vehicle.parameterManager.getParameter(-1,RTL_TYPE).enumIndex
         fact.enumValues.getOrNull(index)?.toLongOrNull()?.takeIf { fact.rawChoice }?.let { Qgc.set(fact.path, it) } ?: Qgc.set("${fact.path}.enumIndex", index)
     }
     ChoiceField(null, shownEnumLabel(fact), fact.enumStrings.map(::sentenceCase), modifier, enabled = fact.enabled, groups = fact.enumGroups) { index ->
@@ -1171,7 +1170,6 @@ internal fun validationMessage(result: Any?): String? =
 
 private fun blockingRejection(fact: Fact, text: String): String? =
     truncationRefusal(fact, text) ?:
-        // qtpaths: settings.appSettings.indoorPalette.validate, vehicle.parameterManager.getParameter(-1,RTL_ALT).validate
         validationMessage(Qgc.invokeResult("${fact.path}.validate", text, false))
 
 private suspend fun rejectionFor(fact: Fact, text: String): String? =

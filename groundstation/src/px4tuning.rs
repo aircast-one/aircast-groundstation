@@ -18,63 +18,63 @@ const DEFAULT_CHART_SECONDS: f64 = 8.0;
 const PAGES: &[(&str, &str)] = &[
     (
         "PX4TuningComponentCopterAll.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentCopterAll.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterAll.qml"),
     ),
     (
         "PX4TuningComponentPlaneAll.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAll.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAll.qml"),
     ),
     (
         "PX4TuningComponentSpacecraftAll.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAll.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAll.qml"),
     ),
     (
         "PX4TuningComponentVTOL.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentVTOL.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentVTOL.qml"),
     ),
     (
         "PX4TuningComponentCopterRate.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentCopterRate.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterRate.qml"),
     ),
     (
         "PX4TuningComponentCopterAttitude.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentCopterAttitude.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterAttitude.qml"),
     ),
     (
         "PX4TuningComponentCopterVelocity.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentCopterVelocity.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterVelocity.qml"),
     ),
     (
         "PX4TuningComponentCopterPosition.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentCopterPosition.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentCopterPosition.qml"),
     ),
     (
         "PX4TuningComponentPlaneRate.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneRate.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneRate.qml"),
     ),
     (
         "PX4TuningComponentPlaneAttitude.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAttitude.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentPlaneAttitude.qml"),
     ),
     (
         "PX4TuningComponentSpacecraftRate.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftRate.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftRate.qml"),
     ),
     (
         "PX4TuningComponentSpacecraftAttitude.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAttitude.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftAttitude.qml"),
     ),
     (
         "PX4TuningComponentSpacecraftVelocity.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftVelocity.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftVelocity.qml"),
     ),
     (
         "PX4TuningComponentSpacecraftPosition.qml",
-        include_str!("../../src/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftPosition.qml"),
+        include_str!("../assets/AutoPilotPlugins/PX4/PX4TuningComponentSpacecraftPosition.qml"),
     ),
     (
         APM_ADVANCED,
-        include_str!("../../src/AutoPilotPlugins/APM/APMAdvancedTuningCopterComponent.qml"),
+        include_str!("../assets/AutoPilotPlugins/APM/APMAdvancedTuningCopterComponent.qml"),
     ),
 ];
 

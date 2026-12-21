@@ -355,12 +355,12 @@ mod tests {
 
     fn fixture(name: &str) -> String {
         std::fs::read_to_string(format!(
-            "{}/../test/MissionManager/{name}",
+            "{}/tests/fixtures/MissionManager/{name}",
             env!("CARGO_MANIFEST_DIR")
         ))
         .or_else(|_| {
             std::fs::read_to_string(format!(
-                "{}/../test/Utilities/Geo/{name}",
+                "{}/tests/fixtures/Geo/{name}",
                 env!("CARGO_MANIFEST_DIR")
             ))
         })
@@ -370,7 +370,7 @@ mod tests {
     fn route_fixture(name: &str) -> Route {
         route(
             &read(&format!(
-                "{}/../test/MissionManager/{name}",
+                "{}/tests/fixtures/MissionManager/{name}",
                 env!("CARGO_MANIFEST_DIR")
             ))
             .unwrap(),

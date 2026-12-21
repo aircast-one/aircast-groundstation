@@ -291,7 +291,7 @@ mod tests {
             "the options are still served, so a head that wanted them could reach them - which is the only reason the ordering is tolerable"
         );
 
-        let groups = include_str!("../../src/Settings/RTK.SettingsGroup.json");
+        let groups = include_str!("../assets/Settings/RTK.SettingsGroup.json");
         assert!(
             groups.contains("useFixedBasePosition"),
             "the settings group file has moved, so the premise below is being checked against nothing"

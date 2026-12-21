@@ -146,7 +146,7 @@ mod tests {
     use serde_json::Value;
 
     fn oracle() -> Value {
-        let text = std::fs::read_to_string("../test/Bridge/fixtures/survey-transects.json")
+        let text = std::fs::read_to_string("tests/fixtures/survey-transects.json")
             .expect("the oracle is recorded by QGCCoreCTest");
         serde_json::from_str(&text).expect("the oracle is JSON")
     }
@@ -245,7 +245,7 @@ mod geometry {
     fn oracle() -> Value {
         let text = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../test/Bridge/fixtures/polygon-geometry.json"
+            "/tests/fixtures/polygon-geometry.json"
         ))
         .expect("the oracle is recorded by QGCCoreCTest");
         serde_json::from_str(&text).expect("the oracle is JSON")

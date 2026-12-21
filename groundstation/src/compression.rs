@@ -65,7 +65,7 @@ mod tests {
 
     fn fixture(name: &str) -> Vec<u8> {
         std::fs::read(format!(
-            "{}/../test/Utilities/Compression/{name}",
+            "{}/tests/fixtures/Compression/{name}",
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap()

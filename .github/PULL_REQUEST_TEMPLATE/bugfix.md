@@ -32,7 +32,6 @@ Fixes #
 
 ## Checklist
 
-- [ ] I have read the [Contribution Guidelines](../CONTRIBUTING.md)
 - [ ] My code follows the project's coding standards
 - [ ] I have added a test that reproduces the bug
 - [ ] New and existing unit tests pass locally
