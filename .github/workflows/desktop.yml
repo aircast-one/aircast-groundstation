@@ -263,7 +263,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=20" | ConvertFrom-Json
+          $releases = gh api "repos/aircast-one/qgroundcontrol/releases?per_page=20" | ConvertFrom-Json
           $asset = $releases | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^AircastQGCNative-.*-windows-x64-setup\.exe$' } | Select-Object -First 1
           if ($null -eq $asset) { throw "No released Windows installer to upgrade from" }
           $released = Join-Path $env:RUNNER_TEMP $asset.name
