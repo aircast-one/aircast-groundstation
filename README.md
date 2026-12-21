@@ -1,4 +1,4 @@
-# Aircast QGC
+# Aircast Ground Station
 
 <p align="center">
   <a href="https://github.com/aircast-one/aircast-groundstation/releases/latest">
@@ -6,14 +6,14 @@
   </a>
 </p>
 
-**Aircast QGC** is [Aircast](https://aircast.one)'s fork of [QGroundControl](https://github.com/mavlink/qgroundcontrol), tailored for operating drones over cellular links with a video-first ground station. It tracks upstream QGC and adds the features Aircast needs for low-latency cellular video and fleet operations.
+**Aircast Ground Station** is [Aircast](https://aircast.one)'s ground control station for drones over cellular links: an Android app and a desktop app for macOS and Windows on one Rust flight core. It grew out of [Aircast QGC](https://github.com/aircast-one/qgroundcontrol), Aircast's [QGroundControl](https://github.com/mavlink/qgroundcontrol) fork, which ships the stable 5.5 line.
 
 ---
 
 ## What Aircast adds
 
 <p align="center">
-  <img src=".github/readme/multi-camera.jpg" alt="Two cameras streaming at once in Aircast QGC, with the map as a draggable picture-in-picture tile" width="720">
+  <img src=".github/readme/desktop-fly.jpg" alt="Aircast desktop app flying a simulated vehicle at 50 m over a satellite map, with nearby air traffic and the camera controls on the right" width="720">
 </p>
 
 - **Multiple cameras** — configure any number of video cameras in a unified camera list, mixing RTSP, WHEP/WebRTC, UDP, and TCP sources. Switch the active camera from an in-view button, or view several at once.
@@ -29,7 +29,7 @@ See the [release notes](https://github.com/aircast-one/aircast-groundstation/rel
 
 ## Beta apps: Android and desktop
 
-The 5.6 line, published as pre-releases tagged `aircast-v5.6.*`, adds two ground stations on the shared Rust flight core: **Aircast Android** (Kotlin + Compose) and the **Aircast desktop app** for macOS and Windows (a Tauri shell around the web app). Stable installers stay on the 5.5 line.
+The 5.6 line, published as pre-releases tagged `aircast-v5.6.*`, adds two ground stations on the shared Rust flight core: **Aircast Android** (Kotlin + Compose) and the **Aircast desktop app** for macOS and Windows (a Tauri shell around the web app). Stable installers stay on the 5.5 line in [Aircast QGC](https://github.com/aircast-one/qgroundcontrol/releases/latest).
 
 <p align="center">
   <img src=".github/readme/beta-android-fly.jpg" alt="Aircast Android: synthetic 3D view above the map with heading and speed readouts and a Take off button" width="166">
