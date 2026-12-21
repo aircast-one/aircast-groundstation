@@ -20,7 +20,7 @@ const BLOCKERS: Readonly<Record<string, string>> = {
   unsavedMission: 'Save or send the mission first',
   pendingWrites: 'Wait for the parameter writes to finish first',
 };
-const RELEASES = 'https://github.com/aircast-one/qgroundcontrol/releases';
+const RELEASES = 'https://github.com/aircast-one/aircast-groundstation/releases';
 const FIRST_CHECK_AFTER_MS = 15_000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const BANNER_MAX_WIDTH = 560;

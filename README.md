@@ -1,8 +1,8 @@
 # Aircast QGC
 
 <p align="center">
-  <a href="https://github.com/aircast-one/qgroundcontrol/releases/latest">
-    <img src="https://img.shields.io/github/v/release/aircast-one/qgroundcontrol?filter=aircast-v*&label=release" alt="Latest Release">
+  <a href="https://github.com/aircast-one/aircast-groundstation/releases/latest">
+    <img src="https://img.shields.io/github/v/release/aircast-one/aircast-groundstation?filter=aircast-v*&label=release" alt="Latest Release">
   </a>
 </p>
 
@@ -25,7 +25,7 @@
 - **One-tap device setup** — open `aircast-qgc://setup?host=<device>` and the app configures itself from an aircastd device: every camera (primary RTSP + extra WHEP sources) and a connected MAVLink telemetry link.
 - **Debug API + MCP automation** *(opt-in, localhost only)* — a header-authenticated 127.0.0.1 API and a Model Context Protocol server for driving the app from tests, CI, and tooling. Off by default; no flight commands exposed.
 
-See the [release notes](https://github.com/aircast-one/qgroundcontrol/releases) for what shipped in each version.
+See the [release notes](https://github.com/aircast-one/aircast-groundstation/releases) for what shipped in each version.
 
 ## Beta apps: Android and desktop
 
@@ -36,7 +36,7 @@ The 5.6 line, published as pre-releases tagged `aircast-v5.6.*`, adds two ground
   <img src=".github/readme/beta-android-plan.jpg" alt="Aircast Android Plan view: mission, fence and rally tabs over the map with altitude and speed in a bottom sheet" width="166">
 </p>
 
-| Platform | Asset on the newest [pre-release](https://github.com/aircast-one/qgroundcontrol/releases) | Notes |
+| Platform | Asset on the newest [pre-release](https://github.com/aircast-one/aircast-groundstation/releases) | Notes |
 | --- | --- | --- |
 | Android 9 or newer | `AircastAndroid-<version>.apk` | Sideload; arm64 and armv7 in one APK |
 | macOS on Apple silicon | `AircastQGCNative-<version>.dmg` | Signed and notarized |
@@ -47,7 +47,7 @@ No drone yet? Fly → **Add a link** → **Simulated vehicle** runs the whole ap
 
 ## Download
 
-Installers for macOS, Windows, Linux, and Android are on the [**Releases**](https://github.com/aircast-one/qgroundcontrol/releases/latest) page. Every asset ships with a `.sha256` checksum.
+Installers for macOS, Windows, Linux, and Android are on the [**Releases**](https://github.com/aircast-one/aircast-groundstation/releases/latest) page. Every asset ships with a `.sha256` checksum.
 
 ## Build
 

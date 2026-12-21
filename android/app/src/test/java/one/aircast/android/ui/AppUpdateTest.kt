@@ -85,7 +85,7 @@ class AppUpdateTest {
         assertTrue(updatedShown(reading("upToDate", updatedFrom = "5.6.5-beta.20")))
         assertFalse(updatedShown(reading("upToDate")))
         assertFalse(updatedShown(reading("upToDate", updatedFrom = "5.6.5-beta.20", canInstall = false)))
-        assertEquals("https://github.com/aircast-one/qgroundcontrol/releases/tag/aircast-v5.6.5-beta.21", releaseTagUrl(reading("upToDate").current))
+        assertEquals("https://github.com/aircast-one/aircast-groundstation/releases/tag/aircast-v5.6.5-beta.21", releaseTagUrl(reading("upToDate").current))
     }
 
     @Test

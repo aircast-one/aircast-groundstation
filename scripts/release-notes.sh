@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TAG="${1:?Usage: $0 <tag>}"
-REPO="${GITHUB_REPOSITORY:-aircast-one/qgroundcontrol}"
+REPO="${GITHUB_REPOSITORY:-aircast-one/aircast-groundstation}"
 REF="$TAG"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || REF=HEAD
 

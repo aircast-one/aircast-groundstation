@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use web_time::Instant;
 
 const RELEASES_URL: &str =
-    "https://api.github.com/repos/aircast-one/qgroundcontrol/releases?per_page=20";
+    "https://api.github.com/repos/aircast-one/aircast-groundstation/releases?per_page=20";
 const TAG_PREFIX: &str = "aircast-v";
 const NATIVE_PREFIX: &str = "AircastQGCNative-";
 const ANDROID_PREFIX: &str = "AircastAndroid-";
@@ -811,7 +811,7 @@ mod tests {
             "tag_name": tag,
             "draft": draft,
             "prerelease": prerelease,
-            "html_url": format!("https://github.com/aircast-one/qgroundcontrol/releases/tag/{tag}"),
+            "html_url": format!("https://github.com/aircast-one/aircast-groundstation/releases/tag/{tag}"),
             "body": format!("notes for {tag}"),
             "assets": assets.iter().map(|name| json!({
                 "name": name,
@@ -872,7 +872,7 @@ mod tests {
         );
         assert_eq!(
             found.url,
-            "https://github.com/aircast-one/qgroundcontrol/releases/tag/aircast-v5.6.5-beta.22"
+            "https://github.com/aircast-one/aircast-groundstation/releases/tag/aircast-v5.6.5-beta.22"
         );
         assert_eq!(found.notes, "notes for aircast-v5.6.5-beta.22");
         let stable = parsed("5.6.3").unwrap();

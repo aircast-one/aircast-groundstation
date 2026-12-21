@@ -67,7 +67,7 @@ internal const val APP_UPDATE_VIEW = "view.appUpdate"
 internal const val PLAY_UPDATES = "Updates come through Google Play"
 internal const val DISCONNECT_FIRST = "Disconnect from the vehicle first"
 internal const val INSTALL_PRIMER = "Android will ask you to let Aircast install updates. Turn on Allow from this source, then press Back."
-internal const val RELEASE_TAG_URL = "https://github.com/aircast-one/qgroundcontrol/releases/tag/aircast-v"
+internal const val RELEASE_TAG_URL = "https://github.com/aircast-one/aircast-groundstation/releases/tag/aircast-v"
 private const val UPDATE_SUBJECT = "The updater"
 private const val NOTES_MAX_LINES = 12
 
