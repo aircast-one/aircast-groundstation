@@ -862,9 +862,6 @@ fn placed(
 }
 
 pub fn follow_previews(paths: &std::collections::BTreeSet<String>) {
-    if !served() {
-        return;
-    }
     let wanted: Vec<String> = paths.iter().filter_map(|path| previewed(path)).collect();
     let mut guard = HOST.lock().unwrap_or_else(PoisonError::into_inner);
     let host = guard.get_or_insert_with(Host::default);
@@ -940,10 +937,6 @@ fn try_low_latency(host: &mut Host, channel: usize, now_ms: u64) {
     restart(host, channel, now_ms);
 }
 
-fn served() -> bool {
-    !crate::qthost::present()
-}
-
 pub fn has_video() -> bool {
     get("video.hasVideo")
         .and_then(|v| v.get("value")?.as_bool())
@@ -1000,7 +993,6 @@ pub fn pip_pipeline() -> Option<String> {
 }
 
 pub fn channel_pipeline(channel: usize) -> Option<String> {
-    served().then_some(())?;
     match channel < VIDEO_CHANNELS {
         true => pipeline_for(synced().as_ref()?, channel),
         false => preview_on(
@@ -1013,7 +1005,6 @@ pub fn channel_pipeline(channel: usize) -> Option<String> {
 }
 
 pub fn get(path: &str) -> Option<Value> {
-    served().then_some(())?;
     match path {
         "video" => Some(rendered()?.as_ref().clone()),
         _ => {
@@ -1269,7 +1260,6 @@ pub fn stream_problem(uri: &str, source: i64, decoded: i64, error: &str) -> Stri
 }
 
 pub fn invoke(path: &str, args: &str) -> Option<Value> {
-    served().then_some(())?;
     match path {
         "video.startRecording" => {
             return Some(match start_recording() {

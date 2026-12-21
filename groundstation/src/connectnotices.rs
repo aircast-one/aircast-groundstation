@@ -111,9 +111,6 @@ fn names(view: &Value, list: &str, keep: impl Fn(&Value) -> bool) -> Vec<String>
 }
 
 pub fn announce(backend: &dyn Backend) {
-    if crate::qthost::present() {
-        return;
-    }
     report_missing_names(&crate::vehiclefacade::setup_recheck_missing_parameters());
     let Some(announce) = crate::hub::lock().take_parameters_announce() else {
         return;

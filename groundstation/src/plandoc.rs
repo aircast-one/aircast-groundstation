@@ -75,7 +75,7 @@ pub fn vehicle_class(vehicle_type: i64) -> VehicleClass {
 }
 
 fn validate_plan(root: &Value) -> Result<(), String> {
-    crate::qtjson::validate_keys(
+    crate::jsonkeys::validate_keys(
         root,
         &[
             ("groundStation", "String", true),
@@ -89,7 +89,7 @@ fn validate_plan(root: &Value) -> Result<(), String> {
             "Incorrect file type key expected:Plan actual:{file_type}"
         ));
     }
-    let version = crate::qtjson::to_int(&root["version"], 0);
+    let version = crate::jsonkeys::to_int(&root["version"], 0);
     match version {
         v if v < 1 => return Err(format!("File version {v} is no longer supported")),
         v if v > 1 => {
@@ -99,7 +99,7 @@ fn validate_plan(root: &Value) -> Result<(), String> {
         }
         _ => {}
     }
-    crate::qtjson::validate_keys(
+    crate::jsonkeys::validate_keys(
         root,
         &[
             ("mission", "Object", true),
@@ -107,7 +107,7 @@ fn validate_plan(root: &Value) -> Result<(), String> {
             ("rallyPoints", "Object", true),
         ],
     )?;
-    crate::qtjson::validate_keys(
+    crate::jsonkeys::validate_keys(
         &root["mission"],
         &[
             ("plannedHomePosition", "Array", true),
@@ -153,7 +153,7 @@ fn validate_fence_and_rally(root: &Value) -> Result<(), String> {
 fn is_current(section: &Value, version: i64) -> bool {
     section
         .get("version")
-        .map(|v| i64::from(crate::qtjson::to_int(v, 0)))
+        .map(|v| i64::from(crate::jsonkeys::to_int(v, 0)))
         == Some(version)
 }
 
@@ -168,8 +168,8 @@ fn validate_fence(fence: &Value) -> Result<(), String> {
     })?;
     listed("circles").iter().try_for_each(|circle| {
         fence_shape(circle, "Circle")?;
-        crate::qtjson::validate_keys(circle, &[("circle", "Object", true)])?;
-        crate::qtjson::validate_keys(
+        crate::jsonkeys::validate_keys(circle, &[("circle", "Object", true)])?;
+        crate::jsonkeys::validate_keys(
             &circle["circle"],
             &[("center", "Array", true), ("radius", "Double", true)],
         )?;
@@ -187,7 +187,7 @@ fn fence_shape(shape: &Value, kind: &str) -> Result<(), String> {
             kind.to_lowercase()
         ));
     }
-    crate::qtjson::validate_keys(
+    crate::jsonkeys::validate_keys(
         shape,
         &[("version", "Double", true), ("inclusion", "Bool", true)],
     )?;
@@ -243,11 +243,11 @@ fn validate_section(
 ) -> Result<(), String> {
     let held = section
         .get("version")
-        .map(|v| i64::from(crate::qtjson::to_int(v, 0)));
+        .map(|v| i64::from(crate::jsonkeys::to_int(v, 0)));
     if held == Some(1) || (held.is_none() && unversioned_is_old) {
         return Ok(());
     }
-    crate::qtjson::validate_keys(section, &[&[("version", "Double", true)], keys].concat())?;
+    crate::jsonkeys::validate_keys(section, &[&[("version", "Double", true)], keys].concat())?;
     (held == Some(version))
         .then_some(())
         .ok_or_else(|| format!("{refusal} {version}"))
@@ -469,11 +469,11 @@ fn load_item(
     if !item.is_object() {
         return Err(format!("Mission item {index} is not an object"));
     }
-    crate::qtjson::validate_keys(item, &[("type", "String", true)])?;
+    crate::jsonkeys::validate_keys(item, &[("type", "String", true)])?;
     match item["type"].as_str().unwrap_or("") {
         "SimpleItem" => load_simple(item, commands).map(Item::Simple),
         "ComplexItem" => {
-            crate::qtjson::validate_keys(item, &[("complexItemType", "String", true)])?;
+            crate::jsonkeys::validate_keys(item, &[("complexItemType", "String", true)])?;
             let kind = item["complexItemType"].as_str().unwrap_or("").to_string();
             let json = crate::transectload::complex(&kind, item, class)?;
             let item_count = complex_count(&kind, &json)?;
@@ -506,7 +506,7 @@ fn load_simple(
         .any(|key| item.get(*key).is_some());
     let altitude = match (specifies_altitude, saved_altitude) {
         (true, true) => {
-            crate::qtjson::validate_keys(
+            crate::jsonkeys::validate_keys(
                 &item,
                 &[
                     ("AltitudeMode", "Double", true),

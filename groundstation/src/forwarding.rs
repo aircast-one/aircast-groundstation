@@ -76,7 +76,7 @@ fn open_to(name: &str, host: &str) -> Option<LinkId> {
             hosts: vec![(host, port)],
         },
     };
-    crate::linkhost::open(&crate::linkhost::TRANSPORTS, config, &[]).ok()
+    crate::linkhost::open(&crate::linkhost::TRANSPORTS, config).ok()
 }
 
 fn live(id: Option<LinkId>, open: &[LinkId]) -> Option<LinkId> {

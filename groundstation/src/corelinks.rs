@@ -119,10 +119,6 @@ pub struct State {
     pub down: Option<String>,
 }
 
-pub fn owned() -> bool {
-    !crate::qthost::present()
-}
-
 pub fn table() -> TypeTable {
     TypeTable::new(cfg!(not(target_os = "ios")), crate::mocklink::available())
 }
@@ -726,7 +722,6 @@ pub fn edited(config: &LinkConfig, field: &str, value: &Value) -> Option<LinkCon
 }
 
 pub fn set(path: &str, value: &str) -> Option<Value> {
-    owned().then_some(())?;
     let (index, field) = path
         .strip_prefix(MODEL)?
         .strip_prefix('.')?
@@ -976,7 +971,6 @@ pub fn model() -> Value {
 }
 
 pub fn get(path: &str) -> Option<Value> {
-    owned().then_some(())?;
     let rest = path.strip_prefix(MODEL)?;
     if rest.is_empty() {
         return Some(model());
@@ -1451,9 +1445,6 @@ pub fn close_vehicle_at(
 }
 
 fn schedule(pending: PendingClose) {
-    if !owned() {
-        return;
-    }
     #[cfg(test)]
     CLOSED_HERE.with(|closed| *closed.borrow_mut() = Some((pending.due_ms, pending.links.clone())));
     PENDING_CLOSE
@@ -1530,12 +1521,9 @@ fn boot_if_due(now_ms: u64) {
 }
 
 pub fn tick(now_ms: u64) {
-    if owned() {
-        close_if_due(now_ms);
-        boot_if_due(now_ms);
-    }
-    if !owned()
-        || !AUTOCONNECTING.load(Ordering::SeqCst)
+    close_if_due(now_ms);
+    boot_if_due(now_ms);
+    if !AUTOCONNECTING.load(Ordering::SeqCst)
         || crate::logreplay::playing()
         || crate::firmwareflash::suspended()
     {
@@ -1576,7 +1564,6 @@ pub fn tick(now_ms: u64) {
 }
 
 pub fn invoke(path: &str, args: &str) -> Option<Value> {
-    owned().then_some(())?;
     let given: Value = serde_json::from_str(args).unwrap_or(Value::Null);
     let text = |i: usize| {
         given

@@ -153,13 +153,13 @@ fn deprecated_relative(loiter: bool, land: bool) -> (bool, Option<&'static str>)
 }
 
 pub fn loaded(kind: &str, saved: &Value) -> Result<Value, String> {
-    crate::qtjson::validate_keys(saved, &[("version", "Double", true)])?;
-    let version = crate::qtjson::to_int(&saved["version"], 0);
+    crate::jsonkeys::validate_keys(saved, &[("version", "Double", true)])?;
+    let version = crate::jsonkeys::to_int(&saved["version"], 0);
     let value_set_is_distance = match (kind == VTOL_PATTERN, version) {
         (true, 1) => None,
         (false, 1) => Some(true),
         (false, 2) => {
-            crate::qtjson::validate_keys(saved, &[("valueSetIsDistance", "Bool", true)])?;
+            crate::jsonkeys::validate_keys(saved, &[("valueSetIsDistance", "Bool", true)])?;
             Some(saved["valueSetIsDistance"].as_bool().unwrap_or(false))
         }
         _ => {
@@ -168,7 +168,7 @@ pub fn loaded(kind: &str, saved: &Value) -> Result<Value, String> {
             ));
         }
     };
-    crate::qtjson::validate_keys(
+    crate::jsonkeys::validate_keys(
         saved,
         &[
             ("version", "Double", true),
@@ -201,7 +201,7 @@ pub fn loaded(kind: &str, saved: &Value) -> Result<Value, String> {
     crate::transectload::of_type(saved, kind)?;
     let relative = match kind == FIXED_WING_PATTERN && version == 1 {
         true => {
-            crate::qtjson::validate_keys(
+            crate::jsonkeys::validate_keys(
                 saved,
                 &[
                     ("loiterAltitudeRelative", "Bool", true),
@@ -218,7 +218,7 @@ pub fn loaded(kind: &str, saved: &Value) -> Result<Value, String> {
             relative
         }
         false => {
-            crate::qtjson::validate_keys(saved, &[("altitudesAreRelative", "Bool", true)])?;
+            crate::jsonkeys::validate_keys(saved, &[("altitudesAreRelative", "Bool", true)])?;
             flag(saved, "altitudesAreRelative")
         }
     };

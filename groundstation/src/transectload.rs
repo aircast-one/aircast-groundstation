@@ -1,7 +1,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::altitudemodes::{ABSOLUTE, CALC_ABOVE_TERRAIN, RELATIVE};
-use crate::qtjson::{to_int, validate_keys};
+use crate::jsonkeys::{to_int, validate_keys};
 
 const CORRIDOR: &str = "CorridorScan";
 const SURVEY: &str = "survey";

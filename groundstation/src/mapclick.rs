@@ -646,7 +646,6 @@ pub fn send(backend: &dyn Backend, click: Click, path: &str, args: &str) -> Valu
         Click::EstimatorOrigin => Some(
             json!({ "action": "estimatorOrigin", "latitude": latitude, "longitude": longitude, "altitude": at.get("altitude").cloned().unwrap_or(json!(0.0)) }),
         ),
-        _ if crate::qthost::present() => None,
         Click::Heading => {
             Some(json!({ "action": "heading", "latitude": latitude, "longitude": longitude }))
         }

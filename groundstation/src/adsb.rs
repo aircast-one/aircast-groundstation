@@ -733,9 +733,7 @@ fn report_failure(generation: u64, token: &'static str, detail: String) {
     if !lock().failed(generation, token, detail.clone()) {
         return;
     }
-    if !crate::qthost::present() {
-        crate::noticeboard::post(crate::noticeboard::MESSAGE, "", &server_error_text(&detail));
-    }
+    crate::noticeboard::post(crate::noticeboard::MESSAGE, "", &server_error_text(&detail));
     changed();
 }
 

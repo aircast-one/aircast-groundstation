@@ -669,8 +669,7 @@ impl DebugApi {
                 port,
             },
         };
-        let mut request = crate::linkconfig::to_json(&config);
-        request["viaLinkManager"] = json!(true);
+        let request = crate::linkconfig::to_json(&config);
         match host.link_open(&request.to_string()) {
             Ok(id) => ok(
                 json!({ "name": name, "host": target, "port": port, "connected": true, "existing": existing.is_some(), "id": id }),
@@ -776,7 +775,6 @@ impl DebugApi {
         };
         let mut request = crate::linkconfig::to_json(&config);
         request["dynamic"] = json!(true);
-        request["viaLinkManager"] = json!(true);
         match host.link_open(&request.to_string()) {
             Ok(id) => ok(json!({
                 "started": true,
@@ -1330,8 +1328,7 @@ mod tests {
         );
         assert_eq!(
             host.calls(),
-            vec![r#"open {"auto":false,"highLatency":false,"host":"127.0.0.1","kind":"tcp","name":"debug-api 127.0.0.1:5760","port":5760,"viaLinkManager":true}"#.to_string()],
-            "viaLinkManager puts the routing decision in the payload: without it the host opens a core-owned transport that /links cannot list and /links/disconnect?name= cannot close"
+            vec![r#"open {"auto":false,"highLatency":false,"host":"127.0.0.1","kind":"tcp","name":"debug-api 127.0.0.1:5760","port":5760}"#.to_string()]
         );
     }
 
@@ -1523,10 +1520,6 @@ mod tests {
             "MAV_TYPE_QUADROTOR = 2"
         );
         assert!(opened[0].contains("\"dynamic\":true"));
-        assert!(
-            opened[0].contains("\"viaLinkManager\":true"),
-            "the core owns no Mock transport, so without the flag the host has to sniff the kind and a straight forward answers a Rust Debug dump of an internal enum"
-        );
         assert_eq!(
             (
                 AUTOPILOT_PX4,

@@ -856,12 +856,7 @@ fn object() -> Value {
     })
 }
 
-fn served() -> bool {
-    !crate::qthost::present()
-}
-
 pub fn get(path: &str) -> Option<Value> {
-    served().then_some(())?;
     match path {
         CONTROLLER_ROOT => Some(object()),
         _ => {
@@ -872,7 +867,6 @@ pub fn get(path: &str) -> Option<Value> {
 }
 
 pub fn set(path: &str, value: &str) -> Option<Value> {
-    served().then_some(())?;
     let field = path.strip_prefix("geoTag.")?;
     let given = serde_json::from_str::<Value>(value)
         .ok()
@@ -891,7 +885,6 @@ pub fn set(path: &str, value: &str) -> Option<Value> {
 }
 
 pub fn invoke(path: &str) -> Option<Value> {
-    served().then_some(())?;
     match path {
         "geoTag.startTagging" => start(),
         "geoTag.cancelTagging" => cancel(),

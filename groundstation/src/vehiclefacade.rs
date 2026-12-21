@@ -750,17 +750,13 @@ fn sensors_request(path: &str, args: &str) -> Option<Value> {
     }
 }
 
-fn without_any_vehicle() -> bool {
-    !crate::qthost::present() && crate::hub::lock().active().is_none()
-}
-
 fn inspector_owned() -> bool {
-    switched_on() && (without_any_vehicle() || crate::hub::lock().active().is_some())
+    switched_on() && (no_vehicle() || crate::hub::lock().active().is_some())
 }
 
 fn calibration_without_vehicle(path: &str) -> bool {
     let root = path.split('.').next().unwrap_or(path);
-    matches!(root, "sensorsCal" | "radioCal") && switched_on() && without_any_vehicle()
+    matches!(root, "sensorsCal" | "radioCal") && switched_on() && no_vehicle()
 }
 
 fn inspector_get(path: &str) -> Option<Value> {
@@ -796,7 +792,7 @@ fn shell_lines() -> Option<Vec<String>> {
     let lines = crate::hub::lock()
         .active()
         .map(|vehicle| vehicle.shell.lines());
-    lines.or_else(|| without_any_vehicle().then(Vec::new))
+    lines.or_else(|| no_vehicle().then(Vec::new))
 }
 
 fn selected_member(path: &str) -> Option<(usize, &str)> {
@@ -1177,7 +1173,7 @@ const CAMERA_INSTANCE: &str = "vehicle.cameraManager.currentCameraInstance";
 
 fn onboard_logs<T>(read: impl FnOnce(&crate::onboardlogs::OnboardLogs) -> T) -> Option<T> {
     switched_on().then_some(())?;
-    let idle = without_any_vehicle().then(crate::onboardlogs::OnboardLogs::default);
+    let idle = no_vehicle().then(crate::onboardlogs::OnboardLogs::default);
     let hub = crate::hub::lock();
     hub.active()
         .map(|v| &v.onboard_logs)
@@ -1323,7 +1319,7 @@ fn write_mode_parameter(action: &Value) -> Option<String> {
 }
 
 fn simulated_camera() -> Option<(u8, crate::simcamera::Inputs)> {
-    (switched_on() && !crate::qthost::present()).then_some(())?;
+    switched_on().then_some(())?;
     let vehicle = {
         let hub = crate::hub::lock();
         let active = hub.active()?;
@@ -1577,15 +1573,13 @@ fn camera_instance(
 }
 
 fn no_vehicle() -> bool {
-    let hub = crate::hub::lock();
-    hub.active_id().is_none() || (!crate::qthost::present() && hub.active().is_none())
+    crate::hub::lock().active().is_none()
 }
 
 fn link_fields(known: &Known) -> Option<serde_json::Map<String, Value>> {
     let transports = crate::linkhost::TRANSPORTS
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let every_kind = !crate::qthost::present();
     let described: Option<Vec<(u32, String, bool)>> = known
         .links
         .0
@@ -1593,9 +1587,6 @@ fn link_fields(known: &Known) -> Option<serde_json::Map<String, Value>> {
         .map(|(link, lost)| {
             transports
                 .describe(*link)
-                .filter(|(_, kind, high_latency)| {
-                    every_kind || (matches!(kind.as_str(), "udp" | "tcp") && !high_latency)
-                })
                 .map(|(name, _, _)| (*link, name, *lost))
         })
         .collect();
@@ -1938,7 +1929,7 @@ static DESCRIBED_FACTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::Lazy
 });
 
 fn quick<T>(path: &str, answer: impl FnOnce(&Known) -> Option<T>) -> Option<T> {
-    (switched_on() && !crate::qthost::present() && path.starts_with("vehicle.")).then_some(())?;
+    (switched_on() && path.starts_with("vehicle.")).then_some(())?;
     answer(&*carried()?)
 }
 
@@ -2342,7 +2333,7 @@ fn answer_get(path: &str, known: &Known) -> Option<Value> {
             let mut parts = battery["vehicle.batteries.".len()..].splitn(2, '.');
             let index = parts.next()?.parse::<usize>().ok()?;
             let Some((id, facts)) = known.batteries.get(index) else {
-                return (!crate::qthost::present()).then(|| json!({ "kind": "null" }));
+                return Some(json!({ "kind": "null" }));
             };
             return match parts.next() {
                 None => Some(crate::vehiclefact::battery_group(*id, facts)),
@@ -2356,7 +2347,9 @@ fn answer_get(path: &str, known: &Known) -> Option<Value> {
         }
         "vehicle.coordinate" => {
             let Some((latitude, longitude, altitude)) = known.coordinate else {
-                return (!crate::qthost::present()).then(|| json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }));
+                return Some(
+                    json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }),
+                );
             };
             return Some(
                 json!({ "kind": "coordinate", "latitude": latitude, "longitude": longitude, "altitude": altitude, "valid": true }),
@@ -2384,7 +2377,9 @@ fn answer_get(path: &str, known: &Known) -> Option<Value> {
         }
         "vehicle.roiCoord" => {
             let Some((latitude, longitude, altitude)) = known.roi else {
-                return (!crate::qthost::present()).then(|| json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }));
+                return Some(
+                    json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }),
+                );
             };
             return Some(
                 json!({ "kind": "coordinate", "latitude": latitude, "longitude": longitude, "altitude": altitude, "valid": true }),
@@ -2392,7 +2387,9 @@ fn answer_get(path: &str, known: &Known) -> Option<Value> {
         }
         "vehicle.manualTarget" => {
             let Some((latitude, longitude)) = known.manual_target else {
-                return (!crate::qthost::present()).then(|| json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null }));
+                return Some(
+                    json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null }),
+                );
             };
             return Some(
                 json!({ "kind": "coordinate", "latitude": latitude, "longitude": longitude, "valid": true }),
@@ -2400,7 +2397,9 @@ fn answer_get(path: &str, known: &Known) -> Option<Value> {
         }
         "vehicle.homePosition" => {
             let Some((latitude, longitude, altitude)) = known.home else {
-                return (!crate::qthost::present()).then(|| json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }));
+                return Some(
+                    json!({ "kind": "coordinate", "valid": false, "latitude": null, "longitude": null, "altitude": null }),
+                );
             };
             return Some(
                 json!({ "kind": "coordinate", "latitude": latitude, "longitude": longitude, "altitude": altitude, "valid": true }),
@@ -2704,13 +2703,6 @@ impl<B: Backend> Facade<B> {
         Some(json!({ "ok": started.is_ok() }).to_string())
     }
 
-    fn held_write(&self, path: &str, value: &str) -> String {
-        match crate::qthost::present() {
-            true => self.0.set(path, value),
-            false => json!({ "ok": true }).to_string(),
-        }
-    }
-
     fn selection_invoke(&self, path: &str, args: &str) -> Option<String> {
         let name = path.strip_prefix("vehicles.")?;
         switched_on().then_some(())?;
@@ -2727,10 +2719,7 @@ impl<B: Backend> Facade<B> {
             "deselectAllVehicles" => crate::hub::lock().set_selected(Vec::new()),
             _ => return None,
         }
-        Some(match crate::qthost::present() {
-            true => self.0.invoke(path, args),
-            false => json!({ "ok": true }).to_string(),
-        })
+        Some(json!({ "ok": true }).to_string())
     }
 
     fn onboard_log_invoke(&self, path: &str, args: &str) -> Option<String> {
@@ -2799,7 +2788,7 @@ impl<B: Backend> Facade<B> {
             if let Some(on) = on {
                 crate::hub::lock().set_link_flag(flag, on);
             }
-            return self.held_write(path, value);
+            return json!({ "ok": true }).to_string();
         }
         if let Some(index) = crate::logs::selection_index(path).filter(|_| switched_on()) {
             let on = serde_json::from_str::<Value>(value).ok().and_then(|v| {
@@ -2813,7 +2802,7 @@ impl<B: Backend> Facade<B> {
                 return json!({ "ok": held }).to_string();
             }
         }
-        if let Some(action) = (switched_on() && !crate::qthost::present())
+        if let Some(action) = switched_on()
             .then(|| parameter_write(path, value))
             .flatten()
         {
@@ -2854,7 +2843,7 @@ impl<B: Backend> Facade<B> {
                     let _ = self.real_camera_invoke("stopTracking", "[]");
                 }
             }
-            return self.held_write(path, value);
+            return json!({ "ok": true }).to_string();
         }
         if let Some(key) = camera_stored_key(path).filter(|_| {
             switched_on()
@@ -2917,7 +2906,7 @@ impl<B: Backend> Facade<B> {
             if let Some(index) = index.and_then(|i| usize::try_from(i).ok()) {
                 crate::hub::lock().select_camera(index);
             }
-            return self.held_write(path, value);
+            return json!({ "ok": true }).to_string();
         }
         if path == "mavlinkInspector.activeSystem.selected" && inspector_owned() {
             let index = serde_json::from_str::<Value>(value).ok().and_then(|v| {
@@ -2965,7 +2954,7 @@ impl<B: Backend> Facade<B> {
             if let Some(state) = state {
                 crate::hub::lock().set_check_list_state(state);
             }
-            return self.held_write(path, value);
+            return json!({ "ok": true }).to_string();
         }
         if path == "vehicle.vtolInFwdFlight" && switched_on() {
             let forward = serde_json::from_str::<Value>(value).ok().and_then(|v| {
@@ -3104,7 +3093,7 @@ impl<B: Backend> Backend for Facade<B> {
         {
             return fact;
         }
-        if path == "vehicle" && switched_on() && !crate::qthost::present() {
+        if path == "vehicle" && switched_on() {
             if no_vehicle() {
                 return json!({ "kind": "null" });
             }
@@ -3115,9 +3104,10 @@ impl<B: Backend> Backend for Facade<B> {
             whole["class"] = json!("Vehicle");
             return whole;
         }
-        if let Some((prefix, field)) = path.rsplit_once('.').filter(|(prefix, _)| {
-            switched_on() && !crate::qthost::present() && no_vehicle() && !names_a_vehicle(prefix)
-        }) {
+        if let Some((prefix, field)) = path
+            .rsplit_once('.')
+            .filter(|(prefix, _)| switched_on() && no_vehicle() && !names_a_vehicle(prefix))
+        {
             if let Some(value) = offline_field(prefix, field) {
                 return json!({ "kind": "value", "value": value });
             }
@@ -3354,7 +3344,7 @@ impl<B: Backend> Backend for Facade<B> {
         {
             return json!({ "kind": "null" });
         }
-        if switched_on() && !crate::qthost::present() && no_vehicle() {
+        if switched_on() && no_vehicle() {
             let offline: Option<serde_json::Map<String, Value>> = fields_of(fields)
                 .into_iter()
                 .map(|f| Some((f.to_string(), offline_field(asked_path, f)?)))
@@ -3717,7 +3707,7 @@ impl<B: Backend> Backend for Facade<B> {
         {
             return json!({ "ok": true, "result": limit }).to_string();
         }
-        if path == "vehicle.resetCounters" && switched_on() && !crate::qthost::present() {
+        if path == "vehicle.resetCounters" && switched_on() {
             return json!({ "ok": crate::hub::lock().reset_active_counters() }).to_string();
         }
         if path == "vehicle.startTimerRevertAllowTakeover" && inspector_owned() {
@@ -3799,27 +3789,19 @@ impl<B: Backend> Backend for Facade<B> {
                 hub.close_vehicle(id, crate::hub::now_ms(), "the vehicle was closed");
             }
             drop(hub);
-            if !crate::qthost::present() {
-                return json!({ "ok": true }).to_string();
-            }
+            return json!({ "ok": true }).to_string();
         }
         if path == "vehicle.resetAllMessages" && switched_on() {
             crate::hub::lock().reset_message_log();
-            if !crate::qthost::present() {
-                return json!({ "ok": true }).to_string();
-            }
+            return json!({ "ok": true }).to_string();
         }
         if path == "vehicle.resetErrorLevelMessages" && switched_on() {
             crate::hub::lock().reset_error_messages();
-            if !crate::qthost::present() {
-                return json!({ "ok": true }).to_string();
-            }
+            return json!({ "ok": true }).to_string();
         }
         if path == "vehicle.clearMessages" && switched_on() {
             crate::hub::lock().clear_message_log();
-            if !crate::qthost::present() {
-                return json!({ "ok": true }).to_string();
-            }
+            return json!({ "ok": true }).to_string();
         }
         if switched_on() {
             match path {

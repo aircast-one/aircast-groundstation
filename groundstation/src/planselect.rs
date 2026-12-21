@@ -48,7 +48,7 @@ pub fn write_undo_tracking(backend: &dyn Backend, path: &str, value: &str) -> Va
     else {
         return json!({ "ok": false, "result": false, "refusal": "malformed", "reason": "Undo tracking is turned on with true and off with false." });
     };
-    let answered = match crate::coreplan::enabled() && !crate::qthost::present() {
+    let answered = match crate::coreplan::enabled() {
         true => true,
         false => flag(
             &object(&backend.set(path, &json!({ "value": on }).to_string())),

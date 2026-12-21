@@ -87,16 +87,6 @@ impl Track {
         }
     }
 
-    fn mirror(&mut self, armed: bool, listed: Vec<(f64, f64)>) {
-        let cleared = !self.points.is_empty()
-            && (listed.len() < self.points.len() || listed.first() != self.points.first());
-        if cleared {
-            self.generation += 1;
-        }
-        self.armed = armed;
-        self.points = listed;
-    }
-
     pub fn snapshot(&self, vehicle: Option<i64>, tail: bool) -> Value {
         let from = if tail {
             self.points.len().saturating_sub(TAIL_POINTS)
@@ -120,7 +110,6 @@ impl Track {
 
 static TRACKS: LazyLock<Mutex<BTreeMap<i64, Track>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
-static QT_TRACK: LazyLock<Mutex<Option<(i64, Track)>>> = LazyLock::new(|| Mutex::new(None));
 
 pub fn observe(vehicle: i64, armed: bool, position: Option<(f64, f64)>) {
     TRACKS
@@ -156,31 +145,6 @@ pub fn forget(vehicle: i64) {
         .remove(&vehicle);
 }
 
-fn qt_points(reply: &str) -> Vec<(f64, f64)> {
-    crate::read::ok_result(reply)
-        .and_then(|listed| listed.as_array().cloned())
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|point| crate::read::nested_coordinate(&json!({ "coordinate": point })))
-        .collect()
-}
-
-fn qt_snapshot(backend: &dyn Backend, vehicle: i64, armed: bool, tail: bool) -> Value {
-    let listed = qt_points(&backend.invoke("vehicle.trajectoryPoints.list", "[]"));
-    let mut held = QT_TRACK.lock().unwrap_or_else(PoisonError::into_inner);
-    let generation = held.as_ref().map_or(0, |(_, track)| track.generation);
-    let track = match held.take() {
-        Some((id, track)) if id == vehicle => track,
-        _ => Track {
-            generation: generation + 1,
-            ..Track::default()
-        },
-    };
-    let (_, track) = held.insert((vehicle, track));
-    track.mirror(armed, listed);
-    track.snapshot(Some(vehicle), tail)
-}
-
 pub fn track_view(backend: &dyn Backend, args: &[String]) -> Value {
     let tail = args.first().is_some_and(|arg| arg == "tail");
     let vehicles = backend.value_fields("vehicles", "activeVehicleAvailable");
@@ -190,9 +154,6 @@ pub fn track_view(backend: &dyn Backend, args: &[String]) -> Value {
     let Some(id) = present.then(|| integer(&vehicle, "id")).flatten() else {
         return Track::default().snapshot(None, tail);
     };
-    if crate::qthost::present() {
-        return qt_snapshot(backend, id, flag(&vehicle, "armed"), tail);
-    }
     TRACKS
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -432,48 +393,6 @@ mod tests {
             "a head watching the tail is not sent the whole flight on every fix"
         );
         assert_eq!(tail["points"][TAIL_POINTS - 1], whole["points"][6_000]);
-    }
-
-    #[test]
-    fn a_qt_trail_that_restarts_is_a_new_generation_and_one_that_grows_is_not() {
-        let start = (47.397, 8.545);
-        let mut track = Track::default();
-        track.mirror(true, vec![start]);
-        let generation = track.generation;
-        track.mirror(true, vec![start, north_of(start, 10.0)]);
-        track.mirror(true, vec![start, north_of(start, 20.0)]);
-        assert_eq!(
-            track.generation, generation,
-            "a moved end point is the same flight"
-        );
-        track.mirror(true, vec![]);
-        assert!(
-            track.generation > generation,
-            "Qt cleared its trail after a mission transfer"
-        );
-        let cleared = track.generation;
-        track.mirror(true, vec![east_of(start, 30.0)]);
-        assert_eq!(
-            track.generation, cleared,
-            "the first point after a clear is not another clear"
-        );
-        track.mirror(true, vec![north_of(start, 90.0), start, start]);
-        assert!(
-            track.generation > cleared,
-            "a trail that starts somewhere else was cleared between reads"
-        );
-    }
-
-    #[test]
-    fn qt_trajectory_points_read_as_plain_positions() {
-        let reply = json!({ "ok": true, "result": [
-            { "valid": true, "latitude": 47.1, "longitude": 8.1, "altitude": 10.0 },
-            null,
-            { "valid": true, "latitude": 47.2, "longitude": 8.2, "altitude": 11.0 },
-        ] })
-        .to_string();
-        assert_eq!(qt_points(&reply), vec![(47.1, 8.1), (47.2, 8.2)]);
-        assert!(qt_points(&json!({ "ok": false }).to_string()).is_empty());
     }
 
     struct Fake {

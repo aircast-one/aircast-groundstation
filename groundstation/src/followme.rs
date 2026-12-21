@@ -557,10 +557,7 @@ pub fn tick(backend: &dyn Backend, now_ms: u64) {
         return;
     };
     let fleet = fleet_of(backend);
-    if !crate::qthost::present()
-        && home_not_set(mode, &fleet)
-        && !HOME_NOT_SET_POSTED.swap(true, Ordering::Relaxed)
-    {
+    if home_not_set(mode, &fleet) && !HOME_NOT_SET_POSTED.swap(true, Ordering::Relaxed) {
         crate::noticeboard::post(crate::noticeboard::MESSAGE, "", HOME_NOT_SET);
     }
     let sends: Vec<(u8, crate::transport::LinkId, crate::mavout::Outbound)> = {

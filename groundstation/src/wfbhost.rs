@@ -625,7 +625,7 @@ impl Store for SettingsStore {
     }
 
     fn edit_cameras(&self, change: CameraEdit) -> Option<(Vec<Camera>, i64)> {
-        crate::cameras::edit(None, |cameras, active| {
+        crate::cameras::edit(|cameras, active| {
             (change(cameras, active), (cameras.to_vec(), active))
         })
     }

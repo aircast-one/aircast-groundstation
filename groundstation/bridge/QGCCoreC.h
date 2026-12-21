@@ -29,8 +29,6 @@ void qgc_core_set_map_cache_path(const char *path);
 bool qgc_core_post_notice(const char *kind, const char *title, const char *text);
 void qgc_core_set_application_name(const char *name);
 void qgc_core_set_application_version(const char *version);
-void qgc_core_qt_host_present(void);
-void qgc_core_native_ui_present(void);
 void qgc_core_gcs_position_source(const char *token);
 void qgc_core_gcs_position_update(double latitude, double longitude, double altitude, double horizontal_accuracy_m, double vertical_accuracy_m, double direction_deg, double direction_accuracy_deg);
 void qgc_core_gcs_position_error(int64_t code);
@@ -93,16 +91,6 @@ typedef struct QGCNativeDebugHooks {
 } QGCNativeDebugHooks;
 
 void qgc_native_debug_install(const QGCNativeDebugHooks *hooks);
-
-char *qgc_qt_get(const char *path);
-char *qgc_qt_get_fields(const char *path, const char *fields_csv);
-char *qgc_qt_set(const char *path, const char *value_json);
-char *qgc_qt_invoke(const char *path, const char *args_json);
-void qgc_qt_watch(const char *paths_csv);
-char *qgc_qt_watch_status(void);
-void qgc_qt_remember_setting(const char *key, const char *value_json);
-void qgc_qt_set_event_handler(QGCCoreEventFn handler);
-void qgc_qt_free(char *text);
 
 #ifdef __cplusplus
 }

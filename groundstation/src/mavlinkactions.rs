@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::qtjson::{to_int, validate_keys};
+use crate::jsonkeys::{to_int, validate_keys};
 use crate::router::Backend;
 
 const ACTIONS_FILE_TYPE: &str = "MavlinkActions";

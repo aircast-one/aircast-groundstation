@@ -143,6 +143,7 @@ pub mod itemshape;
 mod jnihost;
 pub mod joystick;
 pub mod joystickhost;
+pub mod jsonkeys;
 pub mod kml;
 pub mod kmlmission;
 pub mod label;
@@ -199,8 +200,6 @@ pub mod nativeargs;
 #[cfg(all(feature = "native-host", not(test)))]
 pub mod nativehost;
 mod nmea;
-#[cfg(all(any(feature = "native-host", target_family = "wasm"), not(test)))]
-mod noqt;
 pub mod noticeboard;
 pub mod ntrip;
 pub mod obstacle;
@@ -244,8 +243,6 @@ mod pursuitbench;
 pub mod px4airframe;
 pub mod px4meta;
 pub mod px4tuning;
-pub mod qthost;
-pub mod qtjson;
 pub mod radio;
 pub mod radiocamera;
 pub mod rallyedit;

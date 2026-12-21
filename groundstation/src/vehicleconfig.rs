@@ -668,8 +668,7 @@ pub fn page_opened(backend: &dyn Backend, args: &str) -> Value {
     if !blocked {
         page_state().retain(|key, _| !keys.contains(key));
     }
-    let ready = !crate::qthost::present()
-        && backend.value("vehicle.parameterManager.parametersReady")["value"] == true;
+    let ready = backend.value("vehicle.parameterManager.parametersReady")["value"] == true;
     let prerequisite = || {
         absent(
             backend,
@@ -703,12 +702,10 @@ const PX4_MAX_MAG_INDEX: usize = 50;
 
 pub fn dialog_opened(backend: &dyn Backend, args: &str) -> Value {
     let parsed = serde_json::from_str::<Value>(args).unwrap_or(Value::Null);
-    let core = !crate::qthost::present();
     let lookups = match (parsed[0].as_str(), &parsed[1]) {
-        (Some(SENSOR_SETTINGS_DIALOG), calibrating) if core => {
+        (Some(SENSOR_SETTINGS_DIALOG), calibrating) => {
             sensor_settings_dialog_lookups(backend, *calibrating == true)
         }
-        (Some(SENSOR_SETTINGS_DIALOG), _) => vec![],
         (Some(PARAMETER_EDITOR_DIALOG), Value::String(name)) if !name.is_empty() => {
             at(DEFAULT_COMPONENT, [name.as_str()])
         }
@@ -717,9 +714,7 @@ pub fn dialog_opened(backend: &dyn Backend, args: &str) -> Value {
         }
     };
     let missing = absent(backend, lookups);
-    if core {
-        crate::connectnotices::report_missing_parameters(&missing);
-    }
+    crate::connectnotices::report_missing_parameters(&missing);
     json!({ "ok": true, "exists": missing.is_empty() })
 }
 

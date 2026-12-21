@@ -780,7 +780,7 @@ pub const VIEWS: &[View] = &[
     },
     View {
         path: "view.transports",
-        deps: linkhost::DEPS,
+        deps: &[],
         compute: linkhost::transports_view,
     },
     View {
@@ -1435,7 +1435,6 @@ mod deps_cover_reads {
         ("noticeboard", include_str!("noticeboard.rs")),
         ("nativeargs", include_str!("nativeargs.rs")),
         ("nativehost", include_str!("nativehost.rs")),
-        ("qthost", include_str!("qthost.rs")),
         ("terrainservice", include_str!("terrainservice.rs")),
         ("mavinspect", include_str!("mavinspect.rs")),
         ("videostats", include_str!("videostats.rs")),
@@ -1635,7 +1634,7 @@ mod deps_cover_reads {
         ("planfile", include_str!("planfile.rs")),
         ("coreplan", include_str!("coreplan.rs")),
         ("plandoc", include_str!("plandoc.rs")),
-        ("qtjson", include_str!("qtjson.rs")),
+        ("jsonkeys", include_str!("jsonkeys.rs")),
         ("transectload", include_str!("transectload.rs")),
         ("planitems", include_str!("planitems.rs")),
         ("plankml", include_str!("plankml.rs")),

@@ -52,7 +52,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn keys_are_checked_like_json_parsing_validate_keys() {
+    fn required_keys_and_their_types_are_checked() {
         let keys = [
             ("a", "String", true),
             ("b", "Double", true),
@@ -80,7 +80,7 @@ mod tests {
     }
 
     #[test]
-    fn to_int_takes_whole_numbers_only_like_qjsonvalue() {
+    fn to_int_takes_whole_numbers_only() {
         assert_eq!(to_int(&json!(7), 1), 7);
         assert_eq!(to_int(&json!(7.5), 1), 1);
         assert_eq!(to_int(&json!("7"), 1), 1);

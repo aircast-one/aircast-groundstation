@@ -7665,7 +7665,7 @@ impl Vehicle {
                 crate::settingsstore::raw_setting("settings.videoSettings.streamEnabled")
                     .and_then(|v| v.as_bool())
                     == Some(false);
-            if video_off && !self.replay && !crate::qthost::present() {
+            if video_off && !self.replay {
                 crate::settingsstore::written("Video/streamEnabled", "true");
             }
         }
@@ -7675,7 +7675,7 @@ impl Vehicle {
                 crate::settingsstore::raw_setting("settings.videoSettings.disableWhenDisarmed")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-            if disable_video && !self.replay && !crate::qthost::present() {
+            if disable_video && !self.replay {
                 crate::settingsstore::written("Video/streamEnabled", "false");
             }
         }
@@ -8520,15 +8520,13 @@ impl Hub {
                 vehicle.link_kinds = self.link_kinds.clone();
                 vehicle.payload_lock = self.payload_lock;
                 vehicle.commands.high_latency = self.link_kinds.high_latency.contains(&origin.link);
-                if kind == TYPE_SUBMARINE && !origin.replay && !crate::qthost::present() {
+                if kind == TYPE_SUBMARINE && !origin.replay {
                     sub_video_defaults();
                 }
-                if !crate::qthost::present() {
-                    crate::settingsstore::set_raw(
-                        "settings.firmwareUpgradeSettings.defaultFirmwareType",
-                        &json!(autopilot),
-                    );
-                }
+                crate::settingsstore::set_raw(
+                    "settings.firmwareUpgradeSettings.defaultFirmwareType",
+                    &json!(autopilot),
+                );
                 bytes.extend(
                     (crate::gcsheartbeat::wanted() && !vehicle.commands.high_latency)
                         .then(|| crate::mavout::encode_next(&crate::mavout::Outbound::GcsHeartbeat))

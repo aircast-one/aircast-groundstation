@@ -476,7 +476,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
                 json!({ "ok": false, "reason": "missionComplete.dismiss takes the id of the notice it closes" })
             }
         },
-        ACTIVATE => activate(backend, args),
+        ACTIVATE => activate(args),
         PHOTO | RECORD | MODE | STOP_PHOTO => camera(backend, path, args),
         UNDO | REDO => step(backend, path),
         crate::firstrun::MARK_SHOWN => crate::firstrun::mark_shown(backend),
@@ -633,7 +633,7 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         crate::videohost::SET_PIP_SHOWN => {
             crate::videohost::invoke(path, args).unwrap_or_else(|| json!({ "ok": true }))
         }
-        _ if crate::cameras::owns(path) => crate::cameras::invoke(backend, path, args)
+        _ if crate::cameras::owns(path) => crate::cameras::invoke(path, args)
             .unwrap_or_else(|| json!({ "ok": false, "reason": "the camera list is unavailable" })),
         REQUEST_CONTROL => crate::operatorrequest::request(backend, path, args),
         CREATE_AND_CONNECT => {
@@ -1147,7 +1147,7 @@ fn orbit(backend: &dyn Backend, args: &str) -> Value {
     }
 }
 
-fn activate(backend: &dyn Backend, args: &str) -> Value {
+fn activate(args: &str) -> Value {
     let args: Value = serde_json::from_str(args).unwrap_or(Value::Null);
     let Some(wanted) = args
         .as_array()
@@ -1156,42 +1156,16 @@ fn activate(backend: &dyn Backend, args: &str) -> Value {
     else {
         return json!({ "ok": false, "reason": "vehicles.setActive takes the id of the vehicle to command" });
     };
-    if !crate::qthost::present() {
-        let mut hub = crate::hub::lock();
-        let known = u8::try_from(wanted)
-            .ok()
-            .filter(|id| hub.vehicle_ids().contains(id));
-        return match known {
-            Some(id) => {
-                hub.set_active(Some(id));
-                json!({ "ok": true, "activating": wanted })
-            }
-            None => json!({ "ok": false, "reason": format!("no vehicle {wanted} is connected") }),
-        };
-    }
-    let count = serde_json::from_str::<Value>(&backend.get("vehicles.vehicles.count"))
+    let mut hub = crate::hub::lock();
+    let known = u8::try_from(wanted)
         .ok()
-        .and_then(|v| v.get("value").and_then(Value::as_i64))
-        .unwrap_or(0);
-    let found = (0..count).find(|index| {
-        crate::read::integer(
-            &backend.value_fields(&format!("vehicles.vehicles.{index}"), "id"),
-            "id",
-        ) == Some(wanted)
-    });
-    let Some(index) = found else {
-        return json!({ "ok": false, "reason": format!("no vehicle {wanted} is connected") });
-    };
-    let written: Value = serde_json::from_str(&backend.set(
-        "vehicles.activeVehicle",
-        &json!({ "value": format!("@vehicles.vehicles.{index}") }).to_string(),
-    ))
-    .unwrap_or(Value::Null);
-    match written.get("ok").and_then(Value::as_bool) {
-        Some(true) => json!({ "ok": true, "activating": wanted }),
-        _ => {
-            json!({ "ok": false, "reason": written.get("reason").and_then(Value::as_str).unwrap_or("the vehicle could not be made active").to_string() })
+        .filter(|id| hub.vehicle_ids().contains(id));
+    match known {
+        Some(id) => {
+            hub.set_active(Some(id));
+            json!({ "ok": true, "activating": wanted })
         }
+        None => json!({ "ok": false, "reason": format!("no vehicle {wanted} is connected") }),
     }
 }
 

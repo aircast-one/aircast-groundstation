@@ -1642,61 +1642,7 @@ fn send_rest(id: u8, before: &'static str, rest: Vec<&'static str>, document: Do
     }
 }
 
-fn carried() -> bool {
-    crate::hub::lock().active().is_some()
-}
-
-fn host_file() -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("groundstation-plan-{}.plan", std::process::id()))
-}
-
-fn send_through_host(backend: &dyn Backend) -> Value {
-    let Some(document) = held().document.clone() else {
-        return refused("There is no plan to send.");
-    };
-    if waiting_on_terrain(&document) {
-        return refused(format!("Unable to Upload. {WAITING_ON_TERRAIN}"));
-    }
-    let file = host_file();
-    if let Err(e) = std::fs::write(&file, plandoc::save(&document).to_string()) {
-        return refused(format!(
-            "The plan could not be handed to the vehicle link: {e}"
-        ));
-    }
-    let path = file.to_string_lossy().to_string();
-    let loaded =
-        crate::read::object(&backend.invoke("plan.loadFromFile", &json!([path]).to_string()));
-    if !crate::read::flag(&loaded, "ok") {
-        return refused("The vehicle link could not take the plan.");
-    }
-    let sent = crate::read::object(&backend.invoke("plan.sendToVehicle", "[]"));
-    if crate::read::flag(&sent, "ok") {
-        settle_uploaded(&mut held());
-        changed();
-    }
-    sent
-}
-
-pub const HOST_SYNC: &str = "plan.syncInProgress";
-
-static HOST_FETCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-pub fn host_watches() -> Vec<String> {
-    match HOST_FETCH.load(std::sync::atomic::Ordering::SeqCst) {
-        true => vec![HOST_SYNC.to_string()],
-        false => Vec::new(),
-    }
-}
-
-fn host_syncing(backend: &dyn Backend) -> bool {
-    backend
-        .value(HOST_SYNC)
-        .get("value")
-        .and_then(Value::as_bool)
-        == Some(true)
-}
-
-fn follow_vehicle() {
+pub fn follow_vehicle() {
     if !enabled() {
         return;
     }
@@ -1773,57 +1719,6 @@ fn follow_vehicle() {
         held().file = None;
     }
     changed();
-}
-
-pub fn poll_host(backend: &dyn Backend) {
-    follow_vehicle();
-    if HOST_FETCH.load(std::sync::atomic::Ordering::SeqCst) && !host_syncing(backend) {
-        on_host_event(backend, HOST_SYNC, &json!({ "value": false }).to_string());
-    }
-}
-
-fn fetch_through_host(backend: &dyn Backend) -> Value {
-    let asked = crate::read::object(&backend.invoke("plan.loadFromVehicle", "[]"));
-    if !host_syncing(backend) {
-        return refused("The vehicle link did not start the download.");
-    }
-    if crate::read::flag(&asked, "ok") {
-        HOST_FETCH.store(true, std::sync::atomic::Ordering::SeqCst);
-        held().fetching = true;
-        changed();
-    }
-    asked
-}
-
-pub fn on_host_event(backend: &dyn Backend, path: &str, value: &str) -> bool {
-    let finished = path == HOST_SYNC
-        && crate::read::object(value)
-            .get("value")
-            .and_then(Value::as_bool)
-            == Some(false);
-    if !finished || !HOST_FETCH.swap(false, std::sync::atomic::Ordering::SeqCst) {
-        return false;
-    }
-    let file = host_file();
-    let path = file.to_string_lossy().to_string();
-    backend.invoke("plan.saveToFile", &json!([path]).to_string());
-    let adopted = std::fs::read_to_string(&file)
-        .map_err(|e| e.to_string())
-        .and_then(|text| load_plan(&text));
-    {
-        let mut state = held();
-        state.fetching = false;
-        if let Ok(document) = adopted {
-            forget_raw_edits();
-            let before = state.document.replace(document);
-            remember(&mut state, before, crate::hub::now_ms());
-            state.selected = 0;
-            state.file = None;
-            settle_clean(&mut state);
-        }
-    }
-    changed();
-    true
 }
 
 fn send() -> Value {
@@ -4202,15 +4097,8 @@ pub fn route_invoke(backend: &dyn Backend, path: &str, args: &str) -> Option<Val
             || refused("This plan has not been saved to a file yet."),
             |file| save(&file),
         ),
-        "plan.sendToVehicle" if !carried() && crate::qthost::present() => {
-            send_through_host(backend)
-        }
-        "plan.loadFromVehicle" if !carried() && crate::qthost::present() => {
-            fetch_through_host(backend)
-        }
         "plan.sendToVehicle" => send(),
         "plan.loadFromVehicle" => fetch(),
-        "plan.removeAllFromVehicle" if !carried() && crate::qthost::present() => return None,
         "plan.removeAllFromVehicle" => remove_all_from_vehicle(backend),
         "plan.removeAll" => clear(backend),
         "mission.insert" => insert_kind(backend, args),

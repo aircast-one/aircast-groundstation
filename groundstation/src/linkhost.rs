@@ -527,18 +527,7 @@ fn kind_name(kind: &Kind) -> &'static str {
     }
 }
 
-pub fn open(
-    transports: &Mutex<Transports>,
-    config: LinkConfig,
-    reserved_udp_ports: &[u16],
-) -> Result<LinkId, Failure> {
-    if let Kind::Udp { local_port, .. } = &config.kind {
-        if *local_port != 0 && reserved_udp_ports.contains(local_port) {
-            return Err(Failure::retry(format!(
-                "port {local_port} is already served by a Qt link; opening a core link there would starve it"
-            )));
-        }
-    }
+pub fn open(transports: &Mutex<Transports>, config: LinkConfig) -> Result<LinkId, Failure> {
     reap(transports);
     let (shared, id) = {
         let guard = transports.lock().unwrap();
@@ -584,17 +573,9 @@ pub fn is_usb_direct(port: &str) -> bool {
         .contains(port)
 }
 
-pub fn open_json(
-    transports: &Mutex<Transports>,
-    json: &str,
-    reserved_udp_ports: &[u16],
-) -> Result<LinkId, Failure> {
+pub fn open_json(transports: &Mutex<Transports>, json: &str) -> Result<LinkId, Failure> {
     let value: Value =
         serde_json::from_str(json).map_err(|e| Failure::retry(format!("not JSON: {e}")))?;
-    let via_link_manager = value
-        .get("viaLinkManager")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
     let config = linkconfig::from_json(&value).map_err(Failure::retry)?;
     if let linkconfig::Kind::Serial { port_name, .. } = &config.kind {
         mark_usb_direct(
@@ -605,15 +586,7 @@ pub fn open_json(
                 .unwrap_or(false),
         );
     }
-    open(
-        transports,
-        config,
-        if via_link_manager {
-            &[]
-        } else {
-            reserved_udp_ports
-        },
-    )
+    open(transports, config)
 }
 
 pub fn reconfigure(transports: &Mutex<Transports>, was: &str, config: &LinkConfig) {
@@ -773,61 +746,11 @@ pub fn close(transports: &Mutex<Transports>, id: LinkId, reason: &str) -> bool {
     closed
 }
 
-pub const DEPS: &[&str] = &["links.linkConfigurations"];
-
-pub fn qt_links(backend: &dyn crate::router::Backend) -> Vec<Value> {
-    if crate::corelinks::owned() {
-        return Vec::new();
-    }
-    let model = backend.value("links.linkConfigurations");
-    model
-        .get("elements")
-        .and_then(Value::as_array)
-        .map(|elements| {
-            elements
-                .iter()
-                .enumerate()
-                .map(|(i, element)| {
-                    let link = crate::links::link_json(i, element);
-                    let connected = link["connected"].as_bool().unwrap_or(false);
-                    let state = if connected { "open" } else { "closed" };
-                    json!({
-                        "id": Value::Null,
-                        "kind": link["type"].clone(),
-                        "name": link["name"].clone(),
-                        "owner": "qt",
-                        "state": state,
-                        "reason": "",
-                        "path": link["path"].clone(),
-                        "port": link["port"].clone(),
-                        "summary": format!("{} link, qt-owned, {state}", link["type"].as_str().unwrap_or("")),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-pub fn qt_udp_ports(backend: &dyn crate::router::Backend) -> Vec<u16> {
-    qt_links(backend)
-        .iter()
-        .filter(|l| l["owner"] == "qt" && l["kind"] == "udp" && l["state"] == "open")
-        .filter_map(|l| l["port"].as_u64().and_then(|p| u16::try_from(p).ok()))
-        .filter(|p| *p != 0)
-        .collect()
-}
-
-pub fn transports_view(backend: &dyn crate::router::Backend, _args: &[String]) -> Value {
-    let mut snapshot = TRANSPORTS
+pub fn transports_view(_backend: &dyn crate::router::Backend, _args: &[String]) -> Value {
+    TRANSPORTS
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .snapshot();
-    let qt = qt_links(backend);
-    snapshot["qtOpenCount"] = json!(qt.iter().filter(|l| l["state"] == "open").count());
-    if let Some(links) = snapshot.get_mut("links").and_then(Value::as_array_mut) {
-        links.extend(qt);
-    }
-    snapshot
+        .snapshot()
 }
 
 #[cfg(test)]
@@ -875,7 +798,6 @@ mod tests {
         let refused = open_json(
             &transports,
             r#"{"kind":"tcp","name":"Dead","host":"127.0.0.1","port":1}"#,
-            &[],
         )
         .unwrap_err();
         assert_eq!(
@@ -890,7 +812,6 @@ mod tests {
         let nowhere = open_json(
             &transports,
             r#"{"kind":"tcp","name":"Nowhere","host":"no-such-host.invalid","port":5760}"#,
-            &[],
         )
         .unwrap_err();
         assert_eq!(
@@ -905,7 +826,6 @@ mod tests {
         let unnamed = open_json(
             &transports,
             r#"{"kind":"tcp","name":"Blank","host":"","port":5760}"#,
-            &[],
         )
         .unwrap_err();
         assert_eq!(
@@ -921,7 +841,7 @@ mod tests {
         );
         #[cfg(not(hosted_serial))]
         {
-            let absent = open_json(&transports, r#"{"kind":"serial","name":"Gone","portName":"/dev/no-such-serial-port","baud":57600}"#, &[]).unwrap_err();
+            let absent = open_json(&transports, r#"{"kind":"serial","name":"Gone","portName":"/dev/no-such-serial-port","baud":57600}"#).unwrap_err();
             assert!(
                 absent.reason.starts_with(
                     "Link Gone: (Port: /dev/no-such-serial-port) Could not open port: "
@@ -930,17 +850,6 @@ mod tests {
                 absent.reason
             );
         }
-
-        let clash = open_json(
-            &transports,
-            r#"{"kind":"udp","name":"Clash","port":14550,"hosts":[]}"#,
-            &[14550],
-        )
-        .unwrap_err();
-        assert_eq!(
-            clash.remedy, "retry",
-            "a port held by a Qt link is the one failure on this list that a later attempt can genuinely succeed at, so it must not tell the operator to edit an address that is correct"
-        );
     }
 
     #[test]
@@ -951,7 +860,6 @@ mod tests {
         let id = open_json(
             &transports,
             r#"{"kind":"udp","name":"Loop","port":0,"hosts":[]}"#,
-            &[],
         )
         .unwrap();
         transports
@@ -1033,26 +941,14 @@ mod tests {
         assert!(
             open_json(
                 &transports,
-                r#"{"kind":"serial","name":"S","portName":"/dev/none"}"#,
-                &[]
+                r#"{"kind":"serial","name":"S","portName":"/dev/none"}"#
             )
             .is_err()
         );
         assert!(
             open_json(
                 &transports,
-                r#"{"kind":"udp","name":"Clash","port":14550,"hosts":[]}"#,
-                &[14550]
-            )
-            .unwrap_err()
-            .reason
-            .contains("starve")
-        );
-        assert!(
-            open_json(
-                &transports,
-                r#"{"kind":"tcp","name":"T","host":"127.0.0.1","port":1}"#,
-                &[]
+                r#"{"kind":"tcp","name":"T","host":"127.0.0.1","port":1}"#
             )
             .is_err()
         );
@@ -1064,13 +960,6 @@ mod tests {
             1,
             "failed opens leave no entry"
         );
-        let managed = open_json(
-            &transports,
-            r#"{"kind":"udp","name":"Managed","port":0,"hosts":[],"viaLinkManager":true}"#,
-            &[14550],
-        )
-        .unwrap();
-        assert!(close(&transports, managed, "done"));
     }
 
     #[test]
@@ -1100,7 +989,6 @@ mod tests {
         let id = open_json(
             &transports,
             &format!(r#"{{"kind":"tcp","name":"SITL","host":"127.0.0.1","port":{port}}}"#),
-            &[],
         )
         .unwrap();
         let (socket, _) = listener.accept().unwrap();

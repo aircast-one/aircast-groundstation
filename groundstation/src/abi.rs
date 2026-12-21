@@ -8,38 +8,22 @@ static ALLOCATOR: std::alloc::System = std::alloc::System;
 
 type EventFn = Option<unsafe extern "C" fn(*const c_char, *const c_char)>;
 
-unsafe extern "C" {
-    fn qgc_qt_get(path: *const c_char) -> *mut c_char;
-    fn qgc_qt_get_fields(path: *const c_char, fields_csv: *const c_char) -> *mut c_char;
-    fn qgc_qt_set(path: *const c_char, value_json: *const c_char) -> *mut c_char;
-    fn qgc_qt_invoke(path: *const c_char, args_json: *const c_char) -> *mut c_char;
-    fn qgc_qt_watch(paths_csv: *const c_char);
-    fn qgc_qt_remember_setting(key: *const c_char, value_json: *const c_char);
-    fn qgc_qt_set_event_handler(handler: EventFn);
-    fn qgc_qt_free(text: *mut c_char);
-}
+struct Hostless;
 
-struct QtBackend;
-
-impl Backend for QtBackend {
-    fn get(&self, path: &str) -> String {
-        take(unsafe { qgc_qt_get(c(path).as_ptr()) })
+impl Backend for Hostless {
+    fn get(&self, _path: &str) -> String {
+        r#"{"kind":"null"}"#.to_string()
     }
-    fn get_fields(&self, path: &str, fields: &str) -> String {
-        take(unsafe { qgc_qt_get_fields(c(path).as_ptr(), c(fields).as_ptr()) })
+    fn get_fields(&self, _path: &str, _fields: &str) -> String {
+        r#"{"kind":"null"}"#.to_string()
     }
-    fn set(&self, path: &str, value: &str) -> String {
-        take(unsafe { qgc_qt_set(c(path).as_ptr(), c(value).as_ptr()) })
+    fn set(&self, _path: &str, _value: &str) -> String {
+        r#"{"ok":false,"reason":"no host"}"#.to_string()
     }
-    fn invoke(&self, path: &str, args: &str) -> String {
-        take(unsafe { qgc_qt_invoke(c(path).as_ptr(), c(args).as_ptr()) })
+    fn invoke(&self, _path: &str, _args: &str) -> String {
+        r#"{"ok":false,"reason":"no host"}"#.to_string()
     }
-    fn watch(&self, paths: &[String]) {
-        unsafe { qgc_qt_watch(c(&paths.join(",")).as_ptr()) }
-    }
-    fn remember_setting(&self, key: &str, value: &serde_json::Value) {
-        unsafe { qgc_qt_remember_setting(c(key).as_ptr(), c(&value.to_string()).as_ptr()) }
-    }
+    fn watch(&self, _paths: &[String]) {}
     fn core_guided(&self, action: &serde_json::Value) -> Option<Result<(), String>> {
         let vehicle = action
             .get("vehicle")
@@ -58,15 +42,15 @@ impl Backend for QtBackend {
 }
 
 fn guide(action: &serde_json::Value) -> Option<Result<(), String>> {
-    QtBackend.core_guided(action)
+    Hostless.core_guided(action)
 }
 
-static CORE: LazyLock<Core<crate::settingsstore::Owner<crate::vehiclefacade::Facade<QtBackend>>>> =
+static CORE: LazyLock<Core<crate::settingsstore::Owner<crate::vehiclefacade::Facade<Hostless>>>> =
     LazyLock::new(|| {
         crate::corelinks::set_hooks(registry_open, registry_close);
         let _ = crate::lens::GUIDE.set(guide);
         Core::new(crate::settingsstore::Owner(crate::vehiclefacade::Facade(
-            QtBackend,
+            Hostless,
         )))
     });
 
@@ -75,7 +59,7 @@ fn registry_open(
 ) -> Result<crate::transport::LinkId, (String, &'static str)> {
     install_hub_sink();
     start_pump();
-    crate::linkhost::open(&crate::linkhost::TRANSPORTS, config, &[])
+    crate::linkhost::open(&crate::linkhost::TRANSPORTS, config)
         .map_err(|failure| (failure.reason, failure.remedy))
 }
 
@@ -100,12 +84,6 @@ fn text(ptr: *const c_char) -> String {
             .to_string_lossy()
             .into_owned(),
     }
-}
-
-fn take(ptr: *mut c_char) -> String {
-    let owned = text(ptr);
-    unsafe { qgc_qt_free(ptr) };
-    owned
 }
 
 #[cfg(any(native_synthetic, all(feature = "synthetic", target_family = "wasm")))]
@@ -185,26 +163,6 @@ pub extern "C" fn qgc_core_links_start() {
     crate::corelinks::start();
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_qt_host_present() {
-    crate::qthost::declare();
-    crate::settingsstore::persist_through_host(remember_in_qt);
-}
-
-fn remember_in_qt(key: &str, text: &str) {
-    unsafe {
-        qgc_qt_remember_setting(
-            c(key).as_ptr(),
-            c(&serde_json::Value::from(text).to_string()).as_ptr(),
-        )
-    }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn qgc_core_native_ui_present() {
-    crate::qthost::declare_native_ui();
-}
-
 fn announce_notices() {
     if crate::noticeboard::take_changed() {
         CORE.on_event(crate::noticeboard::NOTICES_CHANGED, "null")
@@ -249,22 +207,6 @@ pub unsafe extern "C" fn qgc_core_set_event_handler(handler: EventFn) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = handler
         .map(|_| std::sync::Arc::new(announce_adsb) as std::sync::Arc<dyn Fn() + Send + Sync>);
-    unsafe {
-        qgc_qt_set_event_handler(
-            handler.map(|_| relay as unsafe extern "C" fn(*const c_char, *const c_char)),
-        )
-    }
-}
-
-unsafe extern "C" fn relay(path: *const c_char, json: *const c_char) {
-    let events = CORE.on_event(&text(path), &text(json));
-    let Some(handler) = *HEAD.lock().unwrap() else {
-        return;
-    };
-    events.iter().for_each(|(p, j)| {
-        let (p, j) = (c(p), c(j));
-        unsafe { handler(p.as_ptr(), j.as_ptr()) }
-    });
 }
 
 #[unsafe(no_mangle)]
@@ -459,7 +401,7 @@ pub(crate) fn pump_once() {
         if crate::vehiclefacade::switched_on() {
             if crate::hub::lock().remote_inputs_due(crate::hub::now_ms()) {
                 let (settings, fix) = crate::remoteidview::inputs(
-                    &crate::settingsstore::Owner(crate::vehiclefacade::Facade(QtBackend)),
+                    &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
                     crate::hub::now_us() / 1000,
                 );
                 crate::hub::lock().set_remote_inputs(settings, fix, crate::hub::now_ms());
@@ -483,12 +425,12 @@ pub(crate) fn pump_once() {
                     .collect()
             };
             crate::csvlog::tick(
-                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(QtBackend)),
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
                 &logged,
                 crate::hub::now_ms(),
             );
             crate::subtitles::tick(
-                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(QtBackend)),
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
                 crate::hub::now_ms(),
             );
             crate::forwarding::maintain();
@@ -497,14 +439,14 @@ pub(crate) fn pump_once() {
             crate::wfbhost::tick(crate::hub::now_ms());
             crate::camsettings::tick(crate::hub::now_ms());
             crate::followme::tick(
-                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(QtBackend)),
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
                 crate::hub::now_ms(),
             );
             crate::detections::maintain(&crate::settingsstore::Owner(
-                crate::vehiclefacade::Facade(QtBackend),
+                crate::vehiclefacade::Facade(Hostless),
             ));
             crate::gimbalgeo::set_lens(crate::gimbalgeo::lens_of(&crate::settingsstore::Owner(
-                crate::vehiclefacade::Facade(QtBackend),
+                crate::vehiclefacade::Facade(Hostless),
             )));
             let gimbals_live = crate::hub::lock().any_gimbals();
             if crate::gimbal::announce_due(crate::hub::now_ms(), gimbals_live) {
@@ -585,14 +527,12 @@ pub(crate) fn pump_once() {
                 .for_each(|(path, json)| announce(path, json));
         }
         crate::adsb::pump(crate::hub::now_ms());
-        if !crate::qthost::present() {
-            let changed = if poll_due() {
-                CORE.poll()
-            } else {
-                CORE.poll_motion()
-            };
-            changed.iter().for_each(|(path, json)| announce(path, json));
-        }
+        let changed = if poll_due() {
+            CORE.poll()
+        } else {
+            CORE.poll_motion()
+        };
+        changed.iter().for_each(|(path, json)| announce(path, json));
         if crate::detections::lock().went_stale(crate::hub::now_ms()) {
             announce_detections();
         }
@@ -791,11 +731,9 @@ fn install_hub_sink() {
 pub unsafe extern "C" fn qgc_core_link_open(config_json: *const c_char) -> *mut c_char {
     install_hub_sink();
     start_pump();
-    let reserved = crate::linkhost::qt_udp_ports(&QtBackend);
     outcome(crate::linkhost::open_json(
         &crate::linkhost::TRANSPORTS,
         &text(config_json),
-        &reserved,
     ))
 }
 

@@ -45,7 +45,6 @@ const CAMERAS_OWNED: [&str; 6] = [
     CAMERAS_CLASSIFY,
     CAMERAS_ADOPT_DEVICE,
 ];
-const QT_STORE_CAMERAS: &str = "video.storeCameras";
 
 const UNREADABLE: &str = "The camera list is not a readable list, so its cameras cannot be shown. Changing it now would replace it.";
 const NO_SUCH_CAMERA: &str = "There is no camera at that position.";
@@ -473,37 +472,26 @@ pub fn synthetic_picked(backend: &dyn Backend) -> bool {
 }
 
 pub fn edit<T>(
-    backend: Option<&dyn Backend>,
     change: impl FnOnce(&[Camera], i64) -> (Option<(Vec<Camera>, i64)>, T),
 ) -> Option<T> {
-    let (answer, written) = {
-        let _editing = EDITING.lock().unwrap_or_else(PoisonError::into_inner);
-        let (cameras, active) = listed();
-        let (write, answer) = change(&cameras?, active);
-        (
-            answer,
-            write.map(|(next, next_active)| committed(&next, next_active)),
-        )
-    };
-    if let (Some(backend), Some((encoded, active))) =
-        (backend.filter(|_| crate::qthost::present()), written)
-    {
-        backend.invoke(QT_STORE_CAMERAS, &json!([encoded, active]).to_string());
+    let _editing = EDITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let (cameras, active) = listed();
+    let (write, answer) = change(&cameras?, active);
+    if let Some((next, next_active)) = write {
+        committed(&next, next_active);
     }
     Some(answer)
 }
 
-fn committed(cameras: &[Camera], active: i64) -> (String, i64) {
-    let encoded = encode(cameras);
+fn committed(cameras: &[Camera], active: i64) {
     crate::settingsstore::set_raw_together(&[
-        (CAMERAS_PATH, json!(encoded)),
+        (CAMERAS_PATH, json!(encode(cameras))),
         (ACTIVE_PATH, json!(active)),
     ]);
-    (encoded, active)
 }
 
 pub fn adopt(camera: Camera) {
-    edit(None, |cameras, _| {
+    edit(|cameras, _| {
         let (next, at) = with_named(cameras, camera);
         (Some((next, at as i64)), ())
     });
@@ -521,13 +509,11 @@ fn device_adopted(
 }
 
 pub fn adopt_device(host: &str, device: Vec<Camera>) {
-    edit(None, |cameras, _| {
-        (device_adopted(cameras, host, device), ())
-    });
+    edit(|cameras, _| (device_adopted(cameras, host, device), ()));
 }
 
 pub fn default_when_empty(camera: Camera) -> bool {
-    edit(None, |cameras, _| {
+    edit(|cameras, _| {
         (
             cameras.is_empty().then(|| (vec![camera], 0)),
             cameras.is_empty(),
@@ -554,16 +540,14 @@ fn index_arg(args: &Value, at: usize, count: usize) -> Option<usize> {
         .filter(|index| *index < count)
 }
 
-pub fn invoke(backend: &dyn Backend, path: &str, args: &str) -> Option<Value> {
+pub fn invoke(path: &str, args: &str) -> Option<Value> {
     owns(path).then_some(())?;
     let given = serde_json::from_str::<Value>(args).unwrap_or(Value::Null);
     match path {
         CAMERAS_CLASSIFY => Some(classify(&text_arg(&given, 0))),
         _ => Some(
-            edit(Some(backend), |cameras, active| {
-                changed(path, &given, cameras, active)
-            })
-            .unwrap_or_else(|| refused(UNREADABLE)),
+            edit(|cameras, active| changed(path, &given, cameras, active))
+                .unwrap_or_else(|| refused(UNREADABLE)),
         ),
     }
 }

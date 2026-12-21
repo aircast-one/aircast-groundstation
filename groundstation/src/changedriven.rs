@@ -38,8 +38,7 @@ fn now(source: Source, settings: u64) -> Input {
 }
 
 pub fn gated(path: &str) -> bool {
-    !crate::qthost::present()
-        && crate::vehiclefacade::switched_on()
+    crate::vehiclefacade::switched_on()
         && crate::settingsstore::enabled()
         && VIEWS.contains(&crate::view::split(path).0)
 }

@@ -999,23 +999,14 @@ pub fn update_available(backend: &dyn crate::router::Backend) -> Option<String> 
         crate::read::integer(&vehicle, "firmwareMinorVersion"),
         crate::read::integer(&vehicle, "firmwarePatchVersion"),
     )?;
-    let latest = match crate::qthost::present() {
-        true => backend
-            .value("vehicle.latestStableFirmwareVersion")
-            .get("value")
-            .and_then(Value::as_str)
-            .map(str::to_string)?,
-        false => {
-            let official = crate::read::text(&vehicle, "firmwareVersionTypeString").is_empty();
-            let px4 = crate::read::flag(&vehicle, "px4Firmware");
-            let apm_vehicle = crate::read::flag(&vehicle, "apmFirmware")
-                .then(|| apm_version_vehicle(&vehicle))
-                .flatten();
-            let url = crate::latestfirmware::version_url(px4, apm_vehicle).filter(|_| official)?;
-            crate::latestfirmware::latest(&url, px4)
-                .filter(|latest| crate::latestfirmware::older(&running, latest))?
-        }
-    };
+    let official = crate::read::text(&vehicle, "firmwareVersionTypeString").is_empty();
+    let px4 = crate::read::flag(&vehicle, "px4Firmware");
+    let apm_vehicle = crate::read::flag(&vehicle, "apmFirmware")
+        .then(|| apm_version_vehicle(&vehicle))
+        .flatten();
+    let url = crate::latestfirmware::version_url(px4, apm_vehicle).filter(|_| official)?;
+    let latest = crate::latestfirmware::latest(&url, px4)
+        .filter(|latest| crate::latestfirmware::older(&running, latest))?;
     (!latest.is_empty()).then(|| crate::latestfirmware::update_text(&running, &latest))
 }
 

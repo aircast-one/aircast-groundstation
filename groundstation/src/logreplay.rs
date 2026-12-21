@@ -182,7 +182,7 @@ fn start(backend: &dyn Backend, path: &str) -> Value {
             file: path.to_string(),
         },
     };
-    match crate::linkhost::open(&crate::linkhost::TRANSPORTS, config, &[]) {
+    match crate::linkhost::open(&crate::linkhost::TRANSPORTS, config) {
         Ok(link) => {
             bind_link(link);
             json!({ "ok": true })

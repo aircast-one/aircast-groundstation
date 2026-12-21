@@ -56,36 +56,6 @@ const EXTRA_GROUPS: [(&str, &str); 4] = [
 
 const DEFAULT_DECIMAL_PLACES: i64 = 3;
 
-pub const RUNTIME: [(&str, &[&str]); 5] = [
-    (
-        "appSettings.androidDontSaveToSDCard",
-        &["userVisible", "visible"],
-    ),
-    (
-        "appSettings.androidUsePosixSerial",
-        &["userVisible", "visible"],
-    ),
-    (
-        "appSettings.indoorPalette",
-        &["defaultValue", "defaultValueString", "valueEqualsDefault"],
-    ),
-    (
-        "appSettings.qLocaleLanguage",
-        &[
-            "enumIndex",
-            "enumOrValueString",
-            "enumStrings",
-            "enumValues",
-        ],
-    ),
-    (
-        "videoSettings.forceVideoDecoder",
-        &["enumStrings", "enumValues"],
-    ),
-];
-
-pub const RUNTIME_WHOLE: [&str; 1] = ["videoSettings.videoSource"];
-
 pub const UNEXPOSED: [&str; 3] = [
     "autoConnectSettings.autoConnectZeroConf",
     "flightModeSettings.px4HiddenFlightModes",
@@ -213,21 +183,6 @@ fn platform_meta(group: &str, fact: &str, meta: MetaData) -> MetaData {
     }
 }
 
-pub fn runtime_fields(path: &str) -> Option<&'static [&'static str]> {
-    let short = path.strip_prefix("settings.")?;
-    RUNTIME
-        .iter()
-        .find(|(name, _)| *name == short)
-        .map(|(_, keys)| *keys)
-}
-
-pub fn served_by_host(path: &str) -> bool {
-    crate::qthost::present()
-        && path
-            .strip_prefix("settings.")
-            .is_some_and(|short| RUNTIME_WHOLE.contains(&short))
-}
-
 pub fn locate(path: &str) -> Option<(&'static str, &str)> {
     let rest = path.strip_prefix("settings.")?;
     let (object, fact) = rest.split_once('.')?;
@@ -279,7 +234,7 @@ fn with_property(fact: Value, property: &str) -> Value {
     }
 }
 
-fn whole_group(backend: &dyn Backend, path: &str) -> Option<Value> {
+fn whole_group(path: &str) -> Option<Value> {
     let object = path
         .strip_prefix("settings.")
         .filter(|rest| !rest.contains('.'))?;
@@ -293,7 +248,7 @@ fn whole_group(backend: &dyn Backend, path: &str) -> Option<Value> {
         .filter_map(|fact| {
             let fact_path = format!("{path}.{fact}");
             let at = address(&fact_path)?;
-            Some(with_property(described(backend, &at, &fact_path), fact))
+            Some(with_property(described(&at, &fact_path), fact))
         })
         .collect();
     Some(
@@ -624,27 +579,12 @@ fn changing() -> Changing {
 
 static PATH: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
 static SAVING: Mutex<()> = Mutex::new(());
-static HOST_WRITER: std::sync::OnceLock<fn(&str, &str)> = std::sync::OnceLock::new();
-const HOST_PERSISTED_GROUPS: &[&str] = &["AppUpdate/"];
-
-pub fn persist_through_host(writer: fn(&str, &str)) {
-    let _ = HOST_WRITER.set(writer);
-}
-
-fn host_persisted(key: &str) -> bool {
-    HOST_PERSISTED_GROUPS
-        .iter()
-        .any(|group| key.starts_with(group))
-}
 
 pub fn written(key: &str, text: &str) {
     if let Some(values) = changing().as_mut() {
         values.insert(key.to_string(), Setting::Text(text.to_string()));
     }
     persist();
-    if let Some(write) = HOST_WRITER.get().filter(|_| host_persisted(key)) {
-        write(key, text);
-    }
 }
 
 pub fn forgotten(key: &str) {
@@ -739,13 +679,7 @@ pub fn open(path: &std::path::Path) {
     {
         let _ = std::fs::remove_dir_all(cache);
     }
-    let (values, upgraded) = match crate::qthost::present() {
-        true => (cleared_on_boot(read), false),
-        false => {
-            let (values, upgraded) = versioned(cleared_on_boot(read));
-            (values, upgraded)
-        }
-    };
+    let (values, upgraded) = versioned(cleared_on_boot(read));
     if upgraded {
         crate::noticeboard::post(
             crate::noticeboard::MESSAGE,
@@ -759,9 +693,6 @@ pub fn open(path: &std::path::Path) {
 }
 
 pub fn persist() {
-    if crate::qthost::present() {
-        return;
-    }
     let _saving = SAVING.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(path) = PATH.lock().unwrap_or_else(PoisonError::into_inner).clone() else {
         return;
@@ -998,16 +929,7 @@ fn address(path: &str) -> Option<Addressed> {
         Some((fact, field)) => (fact.to_string(), Some(field.to_string())),
         None => (rest.to_string(), None),
     };
-    let fact_path = path
-        .strip_suffix(&field.as_ref().map(|f| format!(".{f}")).unwrap_or_default())
-        .unwrap_or(path)
-        .to_string();
-    (!served_by_host(&fact_path)).then_some(())?;
-    let meta = metadata(group, &fact)?;
-    let meta = match crate::qthost::present() {
-        true => meta,
-        false => platform_meta(group, &fact, meta),
-    };
+    let meta = platform_meta(group, &fact, metadata(group, &fact)?);
     Some(Addressed {
         group,
         fact,
@@ -1018,16 +940,13 @@ fn address(path: &str) -> Option<Addressed> {
 
 static DESCRIBED: LazyLock<SettingsMemo<String, Value>> = LazyLock::new(|| SettingsMemo::new(1024));
 
-fn described(backend: &dyn Backend, at: &Addressed, path: &str) -> Value {
+fn described(at: &Addressed, path: &str) -> Value {
     let fact_path = path.split('.').take(3).collect::<Vec<_>>().join(".");
-    match crate::qthost::present() {
-        true => built(backend, at, &fact_path),
-        false => DESCRIBED.get_or(fact_path.clone(), || built(backend, at, &fact_path)),
-    }
+    DESCRIBED.get_or(fact_path, || built(at))
 }
 
-fn built(backend: &dyn Backend, at: &Addressed, fact_path: &str) -> Value {
-    let hidden = !crate::qthost::present() && hidden_on_this_platform(at.group, &at.fact);
+fn built(at: &Addressed) -> Value {
+    let hidden = hidden_on_this_platform(at.group, &at.fact);
     let value = match (hidden, &at.meta.default) {
         (true, Some(default)) => default.clone(),
         _ => raw(at.group, &at.fact, &at.meta),
@@ -1037,20 +956,7 @@ fn built(backend: &dyn Backend, at: &Addressed, fact_path: &str) -> Value {
         mine["userVisible"] = json!(false);
         mine["visible"] = json!(false);
     }
-    match crate::qthost::present()
-        .then(|| runtime_fields(fact_path))
-        .flatten()
-    {
-        Some(keys) => {
-            let host = backend.value_fields(fact_path, &keys.join(","));
-            let mut merged = mine;
-            keys.iter()
-                .filter_map(|k| host.get(*k).map(|v| (*k, v.clone())))
-                .for_each(|(k, v)| merged[k] = v);
-            merged
-        }
-        None => mine,
-    }
+    mine
 }
 
 fn unexposed(path: &str) -> bool {
@@ -1064,26 +970,23 @@ fn unexposed(path: &str) -> bool {
 static ANSWERED: LazyLock<SettingsMemo<String, Option<Value>>> =
     LazyLock::new(|| SettingsMemo::new(1024));
 
-pub fn get(backend: &dyn Backend, path: &str) -> Option<Value> {
-    match (path.starts_with("settings."), crate::qthost::present()) {
-        (false, _) => None,
-        (true, true) => answered(backend, path),
-        (true, false) => ANSWERED.get_or(path.to_string(), || answered(backend, path)),
-    }
+pub fn get(path: &str) -> Option<Value> {
+    path.starts_with("settings.").then_some(())?;
+    ANSWERED.get_or(path.to_string(), || answered(path))
 }
 
-fn answered(backend: &dyn Backend, path: &str) -> Option<Value> {
+fn answered(path: &str) -> Option<Value> {
     if unexposed(path) {
         return Some(json!({ "found": false, "kind": "value", "value": null }));
     }
     if path == "settings.remoteIDSettings.operatorIDValidForRegion" {
         return Some(json!({ "kind": "value", "value": operator_id_valid_for_region() }));
     }
-    if let Some(whole) = whole_group(backend, path) {
+    if let Some(whole) = whole_group(path) {
         return Some(whole);
     }
     let at = address(path)?;
-    let fact = described(backend, &at, path);
+    let fact = described(&at, path);
     match &at.field {
         None => Some(fact),
         Some(field) => fact
@@ -1112,7 +1015,7 @@ fn child_save_path(root: &str, directory: &str) -> String {
     }
 }
 
-fn object_fields(backend: &dyn Backend, path: &str, fields: &str) -> Option<Value> {
+fn object_fields(path: &str, fields: &str) -> Option<Value> {
     let object = path
         .strip_prefix("settings.")
         .filter(|rest| !rest.contains('.'))?;
@@ -1145,7 +1048,7 @@ fn object_fields(backend: &dyn Backend, path: &str, fields: &str) -> Option<Valu
             let fact_path = format!("{path}.{fact}");
             let at = address(&fact_path)?;
             Some(crate::vehiclefact::compact(
-                &described(backend, &at, &fact_path),
+                &described(&at, &fact_path),
                 fact,
             ))
         })
@@ -1301,13 +1204,13 @@ fn save_path(path: &str) -> Option<Value> {
     Some(json!({ "kind": "value", "value": child_save_path(&root, directory) }))
 }
 
-pub fn get_fields(backend: &dyn Backend, path: &str, fields: &str) -> Option<Value> {
-    if let Some(answered) = object_fields(backend, path, fields) {
+pub fn get_fields(path: &str, fields: &str) -> Option<Value> {
+    if let Some(answered) = object_fields(path, fields) {
         return Some(answered);
     }
     let at = address(path)?;
     at.field.is_none().then_some(())?;
-    let fact = described(backend, &at, path);
+    let fact = described(&at, path);
     let asked: Vec<&str> = fields
         .split(',')
         .map(str::trim)
@@ -1366,7 +1269,7 @@ fn raw_from_given(
     }
 }
 
-pub fn set(backend: &dyn Backend, path: &str, value: &str) -> Option<String> {
+pub fn set(path: &str, value: &str) -> Option<String> {
     let at = address(path)?;
     let written = crate::read::object(value);
     let given = written.get("value").cloned().unwrap_or(written);
@@ -1388,10 +1291,7 @@ pub fn set(backend: &dyn Backend, path: &str, value: &str) -> Option<String> {
         return Some(json!({ "ok": false, "reason": reason }).to_string());
     }
     store_raw(&at, &raw_given);
-    match crate::qthost::present() {
-        true => Some(backend.set(path, value)),
-        false => Some(json!({ "ok": true }).to_string()),
-    }
+    Some(json!({ "ok": true }).to_string())
 }
 
 pub fn unit_system_writes(system: i64) -> Vec<(&'static str, Value)> {
@@ -1420,7 +1320,7 @@ pub fn unit_system_writes(system: i64) -> Vec<(&'static str, Value)> {
 }
 
 fn owned_invoke(path: &str, args: &str) -> Option<String> {
-    (!crate::qthost::present() && path == "settings.unitsSettings.setUnitSystem").then_some(())?;
+    (path == "settings.unitsSettings.setUnitSystem").then_some(())?;
     let system = serde_json::from_str::<Value>(args)
         .ok()
         .and_then(|a| a.get(0).and_then(Value::as_i64))?;
@@ -1626,12 +1526,12 @@ pub fn camera_sources() -> Vec<String> {
 
 pub struct Owner<B>(pub B);
 
-fn owned(backend: &dyn Backend, path: &str) -> Option<Value> {
+fn owned(path: &str) -> Option<Value> {
     enabled()
         .then(|| {
             crate::units::get(path)
                 .or_else(|| save_path(path))
-                .or_else(|| get(backend, path))
+                .or_else(|| get(path))
         })
         .flatten()
 }
@@ -1644,29 +1544,26 @@ impl<B: Backend> Backend for Owner<B> {
         self.value_fields(path, fields).to_string()
     }
     fn value(&self, path: &str) -> Value {
-        owned(&self.0, path).unwrap_or_else(|| self.0.value(path))
+        owned(path).unwrap_or_else(|| self.0.value(path))
     }
     fn raw(&self, path: &str) -> Option<f64> {
-        owned(&self.0, path)
-            .map_or_else(|| self.0.raw(path), |answer| crate::router::raw_of(&answer))
+        owned(path).map_or_else(|| self.0.raw(path), |answer| crate::router::raw_of(&answer))
     }
     fn point(&self, path: &str) -> Option<(f64, f64)> {
-        owned(&self.0, path).map_or_else(
+        owned(path).map_or_else(
             || self.0.point(path),
             |answer| crate::router::point_of(&answer),
         )
     }
     fn value_fields(&self, path: &str, fields: &str) -> Value {
         enabled()
-            .then(|| {
-                crate::units::fields(path, fields).or_else(|| get_fields(&self.0, path, fields))
-            })
+            .then(|| crate::units::fields(path, fields).or_else(|| get_fields(path, fields)))
             .flatten()
             .unwrap_or_else(|| self.0.value_fields(path, fields))
     }
     fn set(&self, path: &str, value: &str) -> String {
         enabled()
-            .then(|| set(&self.0, path, value))
+            .then(|| set(path, value))
             .flatten()
             .unwrap_or_else(|| self.0.set(path, value))
     }
@@ -1700,15 +1597,35 @@ impl<B: Backend> Backend for Owner<B> {
 
 #[cfg(test)]
 mod tests {
-    static HANDED_TO_HOST: std::sync::Mutex<Vec<(String, String)>> =
-        std::sync::Mutex::new(Vec::new());
+    const QT_RUNTIME: [(&str, &[&str]); 5] = [
+        (
+            "appSettings.androidDontSaveToSDCard",
+            &["userVisible", "visible"],
+        ),
+        (
+            "appSettings.androidUsePosixSerial",
+            &["userVisible", "visible"],
+        ),
+        (
+            "appSettings.indoorPalette",
+            &["defaultValue", "defaultValueString", "valueEqualsDefault"],
+        ),
+        (
+            "appSettings.qLocaleLanguage",
+            &[
+                "enumIndex",
+                "enumOrValueString",
+                "enumStrings",
+                "enumValues",
+            ],
+        ),
+        (
+            "videoSettings.forceVideoDecoder",
+            &["enumStrings", "enumValues"],
+        ),
+    ];
 
-    fn record(key: &str, text: &str) {
-        HANDED_TO_HOST
-            .lock()
-            .unwrap()
-            .push((key.to_string(), text.to_string()));
-    }
+    const QT_RUNTIME_WHOLE: [&str; 1] = ["videoSettings.videoSource"];
 
     #[test]
     fn every_setting_a_group_declares_is_listed_so_its_page_can_show_it() {
@@ -1732,19 +1649,6 @@ mod tests {
         assert!(
             unlisted.is_empty(),
             "an unlisted setting is dropped from its group, so no page can show it: {unlisted:?}"
-        );
-    }
-
-    #[test]
-    fn under_a_qt_host_only_the_updater_s_own_keys_are_handed_to_qsettings() {
-        super::persist_through_host(record);
-        super::written("AppUpdate/skipped", "5.6.5-beta.22");
-        super::written("Video/streamEnabled", "true");
-        super::written("AppUpdatedNotAGroup/x", "1");
-        assert_eq!(
-            *HANDED_TO_HOST.lock().unwrap(),
-            vec![("AppUpdate/skipped".to_string(), "5.6.5-beta.22".to_string())],
-            "Qt owns every other group it persists itself, and a synchronous hop to its thread from an arbitrary writer can deadlock"
         );
     }
 
@@ -2195,26 +2099,9 @@ mod tests {
         assert_eq!(builds.get(), 3);
     }
 
-    struct Silent;
-    impl Backend for Silent {
-        fn get(&self, _path: &str) -> String {
-            String::new()
-        }
-        fn get_fields(&self, _path: &str, _fields: &str) -> String {
-            String::new()
-        }
-        fn set(&self, _path: &str, _value: &str) -> String {
-            String::new()
-        }
-        fn invoke(&self, _path: &str, _args: &str) -> String {
-            String::new()
-        }
-        fn watch(&self, _paths: &[String]) {}
-    }
-
     #[test]
     fn a_whole_group_serves_full_facts_a_settings_page_can_edit() {
-        let group: Value = get(&Silent, "settings.appSettings").unwrap();
+        let group: Value = get("settings.appSettings").unwrap();
         let facts = group["facts"].as_array().unwrap();
         let muted = facts
             .iter()
@@ -2448,7 +2335,7 @@ mod tests {
                 };
                 if path
                     .strip_prefix("settings.")
-                    .is_some_and(|short| RUNTIME_WHOLE.contains(&short))
+                    .is_some_and(|short| QT_RUNTIME_WHOLE.contains(&short))
                 {
                     return None;
                 }
@@ -2458,7 +2345,10 @@ mod tests {
                     crate::units::for_fact(&meta, crate::units::metric),
                 ));
                 let expected = by_value(expected);
-                let host = runtime_fields(path).unwrap_or(&[]);
+                let host = path
+                    .strip_prefix("settings.")
+                    .and_then(|short| QT_RUNTIME.iter().find(|(name, _)| *name == short))
+                    .map_or(&[][..], |(_, keys)| *keys);
                 let keys: Vec<String> = expected
                     .as_object()
                     .unwrap()
@@ -2592,11 +2482,11 @@ mod tests {
     }
 
     #[test]
-    fn every_field_left_to_the_host_really_differs_from_the_metadata() {
+    fn every_field_the_fixture_took_from_qt_s_runtime_really_differs_from_the_metadata() {
         let qt: serde_json::Map<String, Value> =
             serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qt.json"))
                 .unwrap();
-        RUNTIME.iter().for_each(|(short, keys)| {
+        QT_RUNTIME.iter().for_each(|(short, keys)| {
             let path = format!("settings.{short}");
             let (group, fact) = locate(&path).unwrap();
             let meta = metadata(group, fact).unwrap();

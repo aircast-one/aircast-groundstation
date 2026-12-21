@@ -192,8 +192,7 @@ pub fn silenced(kind: &str, text: &str) -> bool {
 
 pub fn post_from_vehicle(kind: &str, text: &str) -> bool {
     let title = application_name();
-    let posted = !crate::qthost::present()
-        && !silenced(kind, text)
+    let posted = !silenced(kind, text)
         && match kind {
             BRIEF => post_with(MESSAGE, &title, text, Lane::Brief),
             PAYLOAD => post_with(MESSAGE, &title, text, Lane::Payload),

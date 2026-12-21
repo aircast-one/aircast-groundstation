@@ -386,7 +386,6 @@ pub fn post_json(url: &str, body: &Value) -> Result<Value, String> {
 }
 
 pub fn get(path: &str) -> Option<Value> {
-    (!crate::qthost::present()).then_some(())?;
     let whole = object();
     match path {
         "account" => Some(whole),
@@ -397,7 +396,6 @@ pub fn get(path: &str) -> Option<Value> {
 }
 
 pub fn invoke(path: &str) -> Option<Value> {
-    (!crate::qthost::present()).then_some(())?;
     match path {
         "account.signIn" => sign_in(&post_json),
         "account.cancelSignIn" => finish(""),
@@ -409,7 +407,7 @@ pub fn invoke(path: &str) -> Option<Value> {
 }
 
 pub fn set(path: &str, value: &str) -> Option<Value> {
-    (!crate::qthost::present() && path == "account.apiBase").then_some(())?;
+    (path == "account.apiBase").then_some(())?;
     let given = serde_json::from_str::<Value>(value)
         .ok()
         .and_then(|v| v.get("value").and_then(Value::as_str).map(str::to_string))

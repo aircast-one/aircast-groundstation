@@ -365,15 +365,15 @@ fn write_enum_index(backend: &dyn Backend, path: &str, value: &str) -> Value {
     json!({ "ok": answered, "result": answered, "refusal": Value::Null, "reason": not_written(answered, &reply) })
 }
 
-fn reboot_flags(fact: &Value, qt_present: bool) -> (bool, bool) {
+fn reboot_flags(fact: &Value) -> (bool, bool) {
     (
         flag(fact, "vehicleRebootRequired"),
-        flag(fact, "qgcRebootRequired") && !qt_present,
+        flag(fact, "qgcRebootRequired"),
     )
 }
 
 fn announce_reboot(fact: &Value) {
-    let (vehicle, application) = reboot_flags(fact, crate::qthost::present());
+    let (vehicle, application) = reboot_flags(fact);
     crate::noticeboard::reboot_notice_after_write(
         vehicle,
         application,
@@ -511,19 +511,11 @@ mod tests {
     }
 
     #[test]
-    fn reboot_flags_follow_the_fact_and_leave_restart_messages_to_qt_when_it_is_there() {
+    fn reboot_flags_follow_the_fact() {
         let both =
             json!({ "kind": "fact", "vehicleRebootRequired": true, "qgcRebootRequired": true });
-        assert_eq!(reboot_flags(&both, false), (true, true));
-        assert_eq!(
-            reboot_flags(&both, true),
-            (true, false),
-            "Qt's Fact::setRawValue already posts showRebootAppMessage"
-        );
-        assert_eq!(
-            reboot_flags(&json!({ "kind": "fact" }), false),
-            (false, false)
-        );
+        assert_eq!(reboot_flags(&both), (true, true));
+        assert_eq!(reboot_flags(&json!({ "kind": "fact" })), (false, false));
     }
 
     #[test]
