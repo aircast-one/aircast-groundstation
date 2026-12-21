@@ -162,7 +162,7 @@ jobs:
         run: cmake --build . --target aar --config Release
 
       - name: Set up the pinned JDK for the native head
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ steps.setup.outputs.android_java_version }}
@@ -271,7 +271,7 @@ jobs:
           fi
 
       - name: Set up the pinned JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ steps.setup.outputs.android_java_version }}
@@ -835,7 +835,7 @@ jobs:
           echo "::warning::Publishing a partial pre-release. Did not build: $MISSING"
           echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: qgc-*
           merge-multiple: true
