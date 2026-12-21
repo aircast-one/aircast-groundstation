@@ -8,12 +8,17 @@ CONTRACT = os.environ.get(
     "VIEW_SHAPES",
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../groundstation/tests/fixtures/view-shapes.json"),
 )
+CORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../groundstation/src")
+DEVICE_KEYS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/test/resources/aircastd/keys.txt")
+RUST_TESTS = re.compile(r'^#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))? )?mod \w+ \{.*?^\}', re.M | re.S)
+RUST_LITERAL = re.compile(r'"([A-Za-z][A-Za-z0-9]*)"')
+RUST_FIELD = re.compile(r'^\s*(?:pub(?:\([a-z]+\))? )?([a-z][a-z0-9_]*): ', re.M)
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "unread-baseline.txt")
 READS = re.compile(r'\b(?:opt(?:Text|Boolean|Int|Long|Double|JSONObject|JSONArray|String)|isNull)\(\s*"([A-Za-z][A-Za-z0-9]*)"')
 NAMES_VIEW = re.compile(r'"(view\.[A-Za-z][A-Za-z0-9]*)')
 NESTED = re.compile(r'\.optJSON(?:Object|Array)\(\s*"([A-Za-z][A-Za-z0-9]*)"')
 BARE_BOOL = re.compile(r'\.optBoolean\(\s*"([A-Za-z][A-Za-z0-9]*)"\s*\)')
-HELPER_DEF = re.compile(r'fun (?:<[^>]+>\s*)?JSON(?:Object|Array)\.([a-zA-Z][A-Za-z0-9]*)\(\s*[a-zA-Z]+: String')
+HELPER_DEF = re.compile(r'fun (?:<[^>]+>\s*)?JSON(?:Object|Array)\??\.([a-zA-Z][A-Za-z0-9]*)\(\s*[a-zA-Z]+: String')
 TAKES_KEY = re.compile(
     r'fun ([a-zA-Z][A-Za-z0-9]*)\(\s*[a-zA-Z]+: JSON(?:Object|Array)\??\s*,\s*key: String'
 )
@@ -27,6 +32,28 @@ def fixture_provenance():
         capture_output=True, text=True,
     ).stdout.strip()
     return rel if dirty else ""
+
+
+def core_source():
+    return "\n".join(
+        RUST_TESTS.sub("", open(os.path.join(base, name)).read())
+        for base, _, names in os.walk(CORE)
+        for name in names
+        if name.endswith(".rs")
+    )
+
+
+def core_keys(source):
+    camel = {re.sub(r"_([a-z0-9])", lambda m: m[1].upper(), f) for f in RUST_FIELD.findall(source)}
+    return camel | set(RUST_LITERAL.findall(source))
+
+
+def device_keys():
+    return set(open(DEVICE_KEYS).read().split())
+
+
+def reads_device(files):
+    return all(name.startswith("Device") for name in files)
 
 
 def served(node, into):
@@ -173,11 +200,31 @@ def head_keys(root):
 
 
 ACCEPTED_ON = {
+    ("view.battery", "secondsLeft"): "the battery sheet prints timeLeft, the core's own wording of it",
+    ("view.autoPursuit", "pickPath"): "the core's command path for picking a target; this head starts tracking through CameraControl",
+    ("view.flightModes", "everyday"): "this head draws quick, the pinned and recently used modes, with every mode one tap further",
+    ("view.flightModes", "folded"): "see everyday",
+    ("view.flightModes", "hiddenSetting"): "this head edits pinnedSetting, the quick list, instead of hiding modes",
+    ("view.hostNotices", "brief"): "the core uses it to choose banners; this head draws the banners it is given",
+    ("view.itemFacts", "commandName"): "this head titles the editor from the mission item it opened",
+    ("view.itemFacts", "sequenceNumber"): "this head titles the editor from the mission item it opened",
+    ("view.joystick", "capable"): "the core already hides the standby setting through visible when it is false",
+    ("view.joystickSetup", "capable"): "the core already hides the standby setting through visible when it is false",
+    ("view.lens", "hFov"): "the lens row prints summary, which words both angles",
+    ("view.lens", "vFov"): "the lens row prints summary, which words both angles",
+    ("view.lens", "lastFit"): "the detail of the last measurement, kept for debugging; no head shows it",
+    ("view.links", "throughDevice"): "true only in the browser build, which reaches the vehicle through the device",
+    ("view.missionComplete", "interrupted"): "title, detail and resumeLabel already word an interrupted flight",
+    ("view.settings", "portChoice"): "marks the serial port rows where the web head adds the browser's own port choices",
+    ("view.terrainProfile", "lastSequence"): "the end of a pattern's item range; this head labels the marker with its first item",
+    ("view.vehicles", "returning"): "vehicles.rs uses it to word the fleet actions this head draws",
+    ("view.video", "whepEndpoints"): "the browser head plays WHEP itself; the core's video driver plays it here",
+    ("view.video", "whepRestarts"): "the browser head plays WHEP itself; the core's video driver plays it here",
+    ("view.videoPreview", "pipeline"): "for a head that builds its own player; the core's video driver plays the preview here",
+    ("view.virtualJoystick", "softened"): "the core softens the sticks before sending; the flag changes nothing drawn",
     ("view.gcsPosition", "sources"): "the table of every position source; the map reads usable, heading and the coordinate, and this head has no source picker",
     ("view.mapClick", "orbitDefaultRadius"): "the orbit default in the operator's unit; MapClickMenu.kt reads orbitRadiusMetres, the same default in metres beside the stepper's bounds",
-    ("view.track", "recording"): "the track records while the vehicle is armed; the map draws the points it is given and shows no recording badge",
     ("view.video", "connecting"): "the macOS head's per-camera spinner; this head reads each camera's status token from view.cameras",
-    ("view.video", "recording"): "the shutter watches video.recording itself (CameraControlLayer VIDEO_RECORDING_STATE)",
     ("view.video", "multipleSources"): "the camera switch counts view.cameras",
     ("view.video", "pipPipeline"): "the core's Android video driver plays the picture-in-picture channel itself; only a head that builds its own player (macOS) reads the pipeline",
     ("view.gcsPosition", "distanceToVehicle"): "the head reads distanceToVehicleText, the core's own formatting",
@@ -195,7 +242,6 @@ ACCEPTED_ON = {
     ("view.frame", "vehicleTypeText"): "view.frame is read by MotorsScreen for motorCount and the safety gate; "
         "naming the airframe belongs to a setup summary, not the motor test",
     ("view.aircastLink", "quality"): "the head reads qualityText; the Aircast link indicator has no QGC counterpart",
-    ("view.appLog", "empty"): "AppLogPage.kt prints the same No log entries line as AppLogging",
     ("view.appLog", "headers"): "AppLogging draws no column headers",
     ("view.battery", "secondaryText"): "the macOS head's pack subtitle; the Android battery sheet shows indicatorLines and rows like BatteryIndicator",
     ("view.camera", "canStopPhoto"): "the gate actions.rs checks for stopTakePhoto; the shutter's stop state reaches the head through panel, the PhotoVideoControl port",
@@ -203,7 +249,6 @@ ACCEPTED_ON = {
     ("view.control", "rebootRequired"): "the core posts QGC's reboot prompt itself after an accepted write (factwrite hook, 4093b4abe), so no head acts on the flag",
     ("view.control", "valueMeters"): "the geometry half of value; FactRow round-trips the cooked value through Qgc.set",
     ("view.firmware", "firmwareType"): "a part of summary, the one line SetupView shows",
-    ("view.firmware", "version"): "a part of summary, the one line SetupView shows",
     ("view.firmware", "versionType"): "a part of summary, the one line SetupView shows",
     ("view.firmwareUpgrade", "board"): "FirmwareUpgradeController shows the board only as status log lines (Connected to bootloader, Board ID, Flash size), which firmwareflash.rs posts to messages and FirmwareScreen lists",
     ("view.firstRun", "promptId"): "the core's key for the dismissed-prompt store; the head acts on show",
@@ -230,8 +275,6 @@ ACCEPTED_ON = {
     ("view.guidedActions", "roiSupported"): "folded by the core into offers, which GuidedActions.kt reads",
     ("view.hostNotices", "acknowledgedThrough"): "HostNotices.kt reads the core's split of the queue into banners, dialogs and unseen; these are the raw queue and its acknowledgement bookkeeping",
     ("view.hostNotices", "latestId"): "HostNotices.kt reads the core's split of the queue into banners, dialogs and unseen; these are the raw queue and its acknowledgement bookkeeping",
-    ("view.hostNotices", "notices"): "HostNotices.kt reads the core's split of the queue into banners, dialogs and unseen; these are the raw queue and its acknowledgement bookkeeping",
-    ("view.hostNotices", "dropped"): "HostNotices.kt reads the core's split of the queue into banners, dialogs and unseen; dropped is the raw queue's overflow bookkeeping",
     ("view.itemFacts", "customName"): "CameraCalcSection reads custom (isCustomCamera) and brands, which already lists Custom Camera like CameraCalc's cameraBrandList",
     ("view.itemFacts", "rebootRequired"): "the core posts QGC's reboot prompt itself after an accepted write (factwrite hook, 4093b4abe), so no head acts on the flag",
     ("view.itemFacts", "valueMeters"): "the geometry half of value; FactRow round-trips the cooked value through Qgc.set",
@@ -267,7 +310,6 @@ ACCEPTED_ON = {
     ("view.packetRadio", "videoPort"): "packet radio (wfb-ng) is an Aircast addition with no QGC screen to match; PacketRadioSection.kt shows the rows its design asks for",
     ("view.plan", "apmFirmware"): "planningFor flag plan.rs branches on; PlanVehicleRows shows the firmware and vehicle text like PlanViewToolBar",
     ("view.plan", "descent"): "read through PLAN_DEFAULT_KEYS in PlanDefaults.kt",
-    ("view.plan", "download"): "read by the allowed(\"download\") helper in PlanFileRules",
     ("view.plan", "rebootRequired"): "the core posts QGC's reboot prompt itself after an accepted write (factwrite hook, 4093b4abe), so no head acts on the flag",
     ("view.planTransform", "coordinateSystems"): "ItemEditor's CoordinateSystem lists the same four systems and offers Vehicle Position only while hasVehicle(), as the served list does",
     ("view.planTransform", "hasHome"): "the head tests home for null, the same fact",
@@ -278,7 +320,6 @@ ACCEPTED_ON = {
     ("view.sensorSettings", "rebootRequired"): "the core posts QGC's reboot prompt itself after an accepted write (factwrite hook, 4093b4abe), so no head acts on the flag",
     ("view.sensorSettings", "valueMeters"): "the geometry half of value; FactRow round-trips the cooked value through Qgc.set",
     ("view.settings", "rebootRequired"): "the core posts QGC's reboot prompt itself after an accepted write (factwrite hook, 4093b4abe), so no head acts on the flag",
-    ("view.terrainDownload", "started"): "total > 0; TerrainDataWarning only watches whether loaded moves while pending > 0",
     ("view.terrainProfile", "collidingItems"): "read by collidingItems(view) in TerrainProfile.kt, whose key is a default argument the read pattern cannot see",
     ("view.vehicles", "missionFlightMode"): "an input to vehicles.rs action gating; the fleet panel shows no mission mode, like MultiVehicleList",
     ("view.vehicles", "pauseSupported"): "an input to vehicles.rs mvPause gating, which the fleet actions already obey",
@@ -302,7 +343,7 @@ ONLY_IN = {
     "ports": {"FirmwareScreen.kt"},
     "bootloader": {"FirmwareScreen.kt"},
     "statusId": {"LogDownloadScreen.kt"},
-    "hold": {"WaypointSpeed.kt"},
+    "hold": {"WaypointSpeed.kt", "ItemEditor.kt"},
     "valueEqualsDefault": {"Qgc.kt"},
     "message": {"VehicleMessages.kt"},
     "values": {"InstrumentDisplay.kt"},
@@ -314,6 +355,7 @@ ONLY_IN = {
 }
 
 ACCEPTED = {
+    "engaged": "inside view.camera pursuit, which the core passes through from the device's detections stream; aircastd internal/stream/handlers.go writes it",
     "values": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "colours": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "opacities": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
@@ -346,7 +388,6 @@ ACCEPTED = {
     "valueDetails": "view.itemFacts landing pattern Altitude rows (FW/VTOLLandingPatternEditor AltitudeFactTextField showHelp -> 'Value Details' ParameterEditorDialog); the rig plan has no landing pattern, so no such row is served. Read in ParameterForm.kt",
     "rawChoice": "view.setup on the ArduPilot Flight Modes page (FLTMODE_CH/MODE_CH, APMFlightModesComponent modeChannelCombo writes the raw index); the rig records a PX4 mock, so no such row is served. Read in ParameterForm.kt",
     "firstEntryIsAll": "view.setup on the ArduPilot Flight Safety page (ARMING_CHECK); the rig records a PX4 mock, so no such bitmask is served. Read in ParameterForm.kt",
-    "wording": "view.flightModes.modeAck is the core hub's last DO_SET_MODE ack; the QGC rig has no hub vehicle, so it is null there. Read in FlightModes.kt",
     "ok": "the invoke envelope, not a view field",
     "componentId": "a parameterFile.review row (an invoke result, not a view field); paramfile.rs serves it. Read in ParameterTools.kt",
     "noVehicleValue": "a parameterFile.review row (an invoke result, not a view field); paramfile.rs serves it. Read in ParameterTools.kt",
@@ -420,7 +461,6 @@ ACCEPTED = {
         " adsb.rs serves it and a probe read SWR000 from the live head",
     "icaoAddress": "view.adsbTraffic recorded with contacts[] empty; adsb.rs serves it",
     "altitudeType": "view.adsbTraffic recorded with contacts[] empty; adsb.rs serves it",
-    "headingDegrees": "view.adsbTraffic recorded with contacts[] empty; adsb.rs serves it",
     "canDelete": "view.offlineMaps records sets[] empty because the recording has no tile cache open; offlinemaps.rs set_json serves it",
     "rowText": "view.offlineMaps records sets[] empty because the recording has no tile cache open; offlinemaps.rs set_json serves it",
     "pitchDegrees": "view.gimbalIndicator records shown:false because the recording has no gimbal; gimbalindicator.rs indicator serves it",
@@ -457,7 +497,6 @@ ACCEPTED = {
     "fixed": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs outputs_json serves it",
     "hasUnsetRequiredFunctions": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs outputs_json serves it",
     "helpUrl": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs outputs_json serves it",
-    "notes": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs outputs_json serves it",
     "channelFunction": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs channel_cells serves it",
     "disabled": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs channel_cells serves it",
     "unavailable": "view.actuatorOutputs is served from the core hub's actuator metadata, which the QGC recording has none of; actuators.rs channel_cells serves it",
@@ -535,11 +574,7 @@ ACCEPTED = {
     "writing": "view.mavlinkLog lists the saved .ulg logs, and the recording rig's log folder is empty, so the list records empty; mavlinklog.rs files serves writing per file",
     "showUnits": "InstrumentDisplay.kt reads its own SharedPreferences JSON (per-value Telemetry Display styling), not a bridge view",
     "chart": "view.inspectorCharts lists plots and charted fields only after a field is put on a chart, and the recording rig charts nothing, so plots and selectedCharted record empty; inspectorchart.rs serves field and chart per plot",
-    "field": "view.inspectorCharts lists plots and charted fields only after a field is put on a chart, and the recording rig charts nothing, so plots and selectedCharted record empty; inspectorchart.rs serves field and chart per plot",
     "singleStickDisplay": "view.joystick serves calibration only while a joystick calibration runs, and the recording rig has no joystick, so calibration records null; stickcal.rs and joystickhost.rs serve these during calibration",
-    "keepText": "view.plan carries vehicleChangePrompt only after the active vehicle changes under a dirty plan, which the recording rig never does; coreplan.rs vehicle_change_prompt serves these",
-    "loadText": "view.plan carries vehicleChangePrompt only after the active vehicle changes under a dirty plan, which the recording rig never does; coreplan.rs vehicle_change_prompt serves these",
-    "details": "view.joystick indicator is served only while a joystick is attached, and the desktop recording rig has none; joystickhost.rs indicator() serves the detail rows",
     "showIcon": "InstrumentDisplay.kt reads its own SharedPreferences JSON (per-value Telemetry Display styling), not a bridge view",
     "icon": "InstrumentDisplay.kt reads its own SharedPreferences JSON (per-value Telemetry Display styling), not a bridge view",
     "rangeType": "InstrumentDisplay.kt reads its own SharedPreferences JSON (per-value Telemetry Display styling), not a bridge view",
@@ -584,12 +619,24 @@ def main():
             print(f"CONTROL FAILED: {control} in contract = {present}, expected {expected}")
             return 3
 
-    escaped = {
-        k: sorted(v - ONLY_IN[k])
+    source = core_source()
+    written, device = core_keys(source), device_keys()
+    for name, keys, known in [("core source", written, "altitudeFrame"), ("aircastd keys.txt", device, "carrier")]:
+        if known not in keys or "notAKeyAnyViewServes" in keys:
+            print(f"CONTROL FAILED: {name} does not read as a key list")
+            return 3
+
+    beyond = {
+        k: {f for f in v - ONLY_IN[k] if not (reads_device([f]) and k in device)}
         for k, v in missing.items()
-        if k in ONLY_IN and v - ONLY_IN[k]
+        if k in ONLY_IN
     }
-    unexplained = {k: v for k, v in missing.items() if k not in ACCEPTED}
+    escaped = {k: sorted(v) for k, v in beyond.items() if v}
+    unexplained = {
+        k: v
+        for k, v in missing.items()
+        if k not in ACCEPTED and k not in written and not (reads_device(v) and k in device)
+    }
     for key, files in sorted(escaped.items()):
         print(f"  ACCEPTED ELSEWHERE: {key} is exempt in {', '.join(sorted(ONLY_IN[key]))}, "
               f"but {', '.join(files)} reads it too - a different object with the same key name")
@@ -617,7 +664,7 @@ def main():
 
     drawn = head_views(tree)
 
-    unknown = sorted(drawn - {k.split("(")[0] for k in json.load(open(CONTRACT))})
+    unknown = sorted(drawn - set(NAMES_VIEW.findall(source)))
     if unknown:
         print(f"\n  {len(unknown)} view path(s) this head names that the core does not serve:")
         print(f"    {', '.join(unknown)}")
