@@ -1,0 +1,49 @@
+{
+    "version":      1,
+    "fileType":  "FactMetaData",
+    "QGC.MetaData.Facts":
+[
+{
+    "name":             "x",
+    "shortDesc": "North",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "m"
+},
+{
+    "name":             "y",
+    "shortDesc": "East",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "m"
+},
+{
+    "name":             "z",
+    "shortDesc": "Down",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "vertical m"
+},
+{
+    "name":             "vx",
+    "shortDesc": "North Velocity",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "m/s"
+},
+{
+    "name":             "vy",
+    "shortDesc": "East Velocity",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "m/s"
+},
+{
+    "name":             "vz",
+    "shortDesc": "Down Velocity",
+    "type":             "double",
+    "decimalPlaces":    1,
+    "units":            "m/s"
+}
+]
+}

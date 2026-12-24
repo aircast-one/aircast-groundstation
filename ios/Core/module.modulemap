@@ -1,0 +1,10 @@
+module QGCCore {
+    header "../../groundstation/bridge/QGCBridgeC.h"
+    header "../../groundstation/bridge/QGCCoreC.h"
+    header "../../groundstation/bridge/QGCEntry.h"
+    header "../../groundstation/bridge/QGCMapTileC.h"
+    header "../../groundstation/bridge/QGCSyntheticC.h"
+    header "../../groundstation/bridge/QGCVideoC.h"
+    header "GStreamerPlugins.h"
+    export *
+}

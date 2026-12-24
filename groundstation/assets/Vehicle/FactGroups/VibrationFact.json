@@ -1,0 +1,40 @@
+{
+    "version":      1,
+    "fileType":  "FactMetaData",
+    "QGC.MetaData.Facts":
+[
+{
+    "name":             "xAxis",
+    "shortDesc": "Vibration X",
+    "type":             "double",
+    "decimalPlaces":    1
+},
+{
+    "name":             "yAxis",
+    "shortDesc": "Vibration Y",
+    "type":             "double",
+    "decimalPlaces":    1
+},
+{
+    "name":             "zAxis",
+    "shortDesc": "Vibration Z",
+    "type":             "double",
+    "decimalPlaces":    1
+},
+{
+    "name":             "clipCount1",
+    "shortDesc": "Accelerometer 1 Clipping",
+    "type":             "uint32"
+},
+{
+    "name":             "clipCount2",
+    "shortDesc": "Accelerometer 2 Clipping",
+    "type":             "uint32"
+},
+{
+    "name":             "clipCount3",
+    "shortDesc": "Accelerometer 3 Clipping",
+    "type":             "uint32"
+}
+]
+}

@@ -1,0 +1,311 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+let APP_LOG_VIEW = "view.appLog"
+let APP_LOG_CLEAR = "appLog.clear"
+let APP_LOG_SAVE = "appLog.save"
+let APP_LOG_SAVE_FORMAT = "settings.logManagerSettings.saveFormat.rawValue"
+private let SAVE_FORMAT_CSV = 1
+private let APP_LOG_POLL_MS = 500
+private let FILTER_DEBOUNCE_MS = 200
+private let LEVEL_WARNING = 2
+private let LEVEL_CRITICAL = 3
+private let LEVEL_STRIPE_WIDTH: CGFloat = 3
+
+struct AppLogFilter: Equatable {
+    var levelIndex: Int = 0
+    var category: String = ""
+    var text: String = ""
+    var regex: Bool = false
+}
+
+struct AppLogEntry: Equatable {
+    let sequence: Int64
+    let level: Int
+    let message: String
+    let category: String
+    let timestamp: String
+    let source: String
+}
+
+struct AppLogRead: Equatable {
+    let levels: [String]
+    let categories: [String]
+    let regexValid: Bool
+    let first: Int64?
+    let entries: [AppLogEntry]
+}
+
+private let formSafe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-*_ ")
+
+private func encoded(_ text: String) -> String {
+    (text.addingPercentEncoding(withAllowedCharacters: formSafe) ?? text).replacingOccurrences(of: " ", with: "+")
+}
+
+func appLogPath(_ filter: AppLogFilter, _ after: Int64?) -> String {
+    "\(APP_LOG_VIEW)(\(max(filter.levelIndex - 1, 0)),\(encoded(filter.category)),\(encoded(filter.text)),\(filter.regex ? 1 : 0),\(after.map(String.init) ?? ""))"
+}
+
+func appLogRead(_ view: JSON?) -> AppLogRead? {
+    guard let view, view["class"].string == "AppLog" else { return nil }
+    return AppLogRead(
+        levels: view["levels"].strings,
+        categories: view["categories"].strings,
+        regexValid: view["regexValid"].bool(true),
+        first: view["first"].isNull ? nil : view["first"].int64 ?? 0,
+        entries: view["entries"].objects.map { entry in
+            AppLogEntry(
+                sequence: entry["sequence"].int64 ?? 0,
+                level: entry["level"].int(0),
+                message: entry["message"].string,
+                category: entry["category"].string,
+                timestamp: entry["timestamp"].string,
+                source: entry["source"].string
+            )
+        }
+    )
+}
+
+func mergedEntries(_ held: [AppLogEntry], _ read: AppLogRead) -> [AppLogEntry] {
+    held.filter { entry in read.first.map { entry.sequence >= $0 } ?? false } + read.entries
+}
+
+func appLogFileName(_ saveFormat: JSON?) -> String {
+    saveFormat?["value"].int == SAVE_FORMAT_CSV ? "QGCConsole.csv" : "QGCConsole.txt"
+}
+
+func appLogMime(_ fileName: String) -> String {
+    fileName.lowercased().hasSuffix(".csv") ? "text/csv" : "text/plain"
+}
+
+private struct AppLogDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.plainText, .commaSeparatedText]
+    let text: String
+
+    init(text: String) { self.text = text }
+
+    init(configuration: ReadConfiguration) throws {
+        text = configuration.file.regularFileContents.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+private func levelColor(_ level: Int, _ theme: Theme) -> Color {
+    switch level {
+    case 0: theme.colors.onSurfaceVariant
+    case LEVEL_WARNING: theme.aircast.warning
+    case LEVEL_CRITICAL...: theme.aircast.alert
+    default: theme.colors.onSurface
+    }
+}
+
+private struct PollKey: Equatable {
+    let filter: AppLogFilter
+    let cleared: Int
+}
+
+private struct FollowKey: Equatable {
+    let count: Int
+    let following: Bool
+}
+
+private let LOG_END = "log-end"
+
+struct AppLogPage: View {
+    @Environment(\.theme) private var theme
+    @State private var filter = AppLogFilter()
+    @State private var entries: [AppLogEntry] = []
+    @State private var read: AppLogRead?
+    @State private var cleared = 0
+    @State private var notice: String?
+    @State private var atBottom = true
+    @State private var following = true
+    @State private var showCategories = false
+    @State private var saveName = appLogFileName(nil)
+    @State private var saving: AppLogDocument?
+    @State private var scope = ViewScope()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                if entries.isEmpty {
+                    Text("No log entries")
+                        .foregroundStyle(theme.colors.onSurfaceVariant)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(entries.enumerated()), id: \.element.sequence) { index, entry in
+                                AppLogRow(entry: entry, index: index)
+                            }
+                            Color.clear
+                                .frame(height: 1)
+                                .id(LOG_END)
+                                .onAppear { atBottom = true }
+                                .onDisappear { atBottom = false }
+                        }
+                    }
+                    .onChange(of: FollowKey(count: entries.count, following: following)) {
+                        if following && !entries.isEmpty { proxy.scrollTo(LOG_END, anchor: .bottom) }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .top) {
+                if !atBottom && !entries.isEmpty {
+                    Button("Show latest") { following = true }
+                        .buttonStyle(.filled)
+                        .padding(.top, Space.s2)
+                }
+            }
+            .clipped()
+            .onChange(of: atBottom) { if !atBottom { following = false } }
+            if let line = notice ?? (read?.regexValid == false ? "The search is not a valid regular expression." : nil) {
+                Divider()
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(theme.aircast.alert)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.vertical, Space.s2)
+            }
+        }
+        .searchable(text: Binding(get: { filter.text }, set: { text in filter = withChanges(filter) { $0.text = text } }), prompt: "Search log")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                AppLogMenu(
+                    filter: filter,
+                    read: read,
+                    onFilter: { filter = $0 },
+                    onCategories: { showCategories = true },
+                    onSave: save,
+                    onClear: {
+                        scope.launch {
+                            _ = await offMain { Qgc.invoke(APP_LOG_CLEAR) }
+                            cleared += 1
+                        }
+                    }
+                )
+            }
+        }
+        .task(id: PollKey(filter: filter, cleared: cleared)) {
+            try? await Task.sleep(for: .milliseconds(FILTER_DEBOUNCE_MS))
+            guard !Task.isCancelled else { return }
+            entries = []
+            while !Task.isCancelled {
+                let path = appLogPath(filter, entries.last?.sequence)
+                let next = await offMain { appLogRead(Qgc.get(path)) }
+                if let next, !Task.isCancelled {
+                    read = next
+                    entries = mergedEntries(entries, next)
+                }
+                try? await Task.sleep(for: .milliseconds(APP_LOG_POLL_MS))
+            }
+        }
+        .onDisappear { scope.cancel() }
+        .queuedSheet(isPresented: $showCategories) {
+            LoggingCategoriesDialog(onDismiss: { showCategories = false })
+        }
+        .fileExporter(
+            isPresented: presented($saving),
+            document: saving,
+            contentType: appLogMime(saveName) == "text/csv" ? .commaSeparatedText : .plainText,
+            defaultFilename: saveName
+        ) { result in
+            switch result {
+            case .success: notice = nil
+            case .failure(let error): notice = (error as? CocoaError)?.code == .userCancelled ? notice : "The file could not be written."
+            }
+        }
+    }
+
+    private func save() {
+        scope.launch {
+            let (name, saved) = await offMain { () -> (String, String?) in
+                let name = appLogFileName(Qgc.get(APP_LOG_SAVE_FORMAT))
+                return (name, Qgc.invokeResult(APP_LOG_SAVE, name).textOrNil)
+            }
+            saveName = name
+            if let saved {
+                saving = AppLogDocument(text: saved)
+            } else {
+                notice = "The log could not be read."
+            }
+        }
+    }
+}
+
+private struct AppLogRow: View {
+    let entry: AppLogEntry
+    let index: Int
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let colour = levelColor(entry.level, theme)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(entry.message)
+                .monospaced()
+                .font(.bodySmall)
+                .foregroundStyle(colour)
+                .lineLimit(2)
+                .truncationMode(.tail)
+            Text([entry.timestamp, entry.category, entry.source].filter { !$0.isEmpty }.joined(separator: "  "))
+                .monospaced()
+                .font(.labelSmall)
+                .foregroundStyle(theme.colors.onSurfaceVariant)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Space.s1)
+        .padding(.leading, LEVEL_STRIPE_WIDTH + Space.s2)
+        .padding(.trailing, Space.s2)
+        .overlay(alignment: .leading) {
+            Rectangle().fill(entry.level >= LEVEL_WARNING ? colour : .clear).frame(width: LEVEL_STRIPE_WIDTH)
+        }
+        .background(index % 2 == 0 ? theme.colors.surface : theme.colors.surfaceContainer)
+    }
+}
+
+// The log's filters and actions as the navigation bar's menu: level and category pickers, the regular-expression
+// switch for the search field, logging categories, Save and Clear.
+private struct AppLogMenu: View {
+    let filter: AppLogFilter
+    let read: AppLogRead?
+    let onFilter: (AppLogFilter) -> Void
+    let onCategories: () -> Void
+    let onSave: () -> Void
+    let onClear: () -> Void
+
+    var body: some View {
+        let levels = read?.levels ?? []
+        let categories = read?.categories ?? []
+        Menu {
+            if !levels.isEmpty {
+                Picker("Level", selection: Binding(get: { filter.levelIndex }, set: { index in onFilter(withChanges(filter) { $0.levelIndex = index }) })) {
+                    ForEach(levels.indices, id: \.self) { index in Text(sentenceCase(levels[index])).tag(index) }
+                }
+                .pickerStyle(.menu)
+            }
+            if !categories.isEmpty {
+                Picker("Category", selection: Binding(get: { filter.category }, set: { category in onFilter(withChanges(filter) { $0.category = category }) })) {
+                    ForEach(categories.indices, id: \.self) { index in
+                        Text(sentenceCase(categories[index])).tag(index == 0 ? "" : categories[index])
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+            Toggle("Regular expression", isOn: Binding(get: { filter.regex }, set: { regex in onFilter(withChanges(filter) { $0.regex = regex }) }))
+            Divider()
+            Button(action: onCategories) { Label("Logging categories…", systemImage: "list.bullet") }
+            Button(action: onSave) { Label("Save…", systemImage: "square.and.arrow.down") }
+            Button(role: .destructive, action: onClear) { Label("Clear", systemImage: "trash") }
+        } label: {
+            Label("Log options", systemImage: "line.3.horizontal.decrease.circle")
+        }
+    }
+}

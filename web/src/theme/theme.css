@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "@fontsource-variable/roboto";
+@import "./AircastTokens.css";
+@source inline("text-{display,headline,title,body,label}-{large,medium,small} text-telemetry text-telemetry-medium");
+
+@font-face {
+  font-family: "Material Symbols Rounded";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("@icon-font/material-symbols-rounded.woff2") format("woff2");
+}
+
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "liga";
+}
+
+@custom-variant desktop (@media (min-width: 840px) and (pointer: fine));
+
+:root {
+  --layout-page: 16px;
+  --layout-section: 24px;
+  --layout-form: 20px;
+  --layout-label: 6px;
+  --layout-sheet: 20px;
+  --layout-list: 16px;
+  --layout-menu: 12px;
+  --layout-dialog: 24px;
+  --aircast-mission: #b45f00;
+  --aircast-alert: #b45f00;
+  --aircast-map-land: #dde8dc;
+  --aircast-map-water: #b9d7f0;
+  --aircast-map-road: #ffffff;
+  --aircast-outdoor-background: #000000;
+  --aircast-outdoor-foreground: #ffffff;
+  --aircast-outdoor-accent: #ffd60a;
+  --aircast-on-outdoor-accent: #000000;
+  color-scheme: light;
+}
+
+@media (min-width: 840px) and (pointer: fine) {
+  :root {
+    --layout-page: 24px;
+    --layout-form: 24px;
+    --layout-sheet: 24px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --aircast-mission: #ffb870;
+    --aircast-alert: #ffb870;
+    --aircast-map-land: #1b2a24;
+    --aircast-map-water: #12263a;
+    --aircast-map-road: #3a4a44;
+    color-scheme: dark;
+  }
+}
+
+:root.dark {
+  --aircast-mission: #ffb870;
+  --aircast-alert: #ffb870;
+  --aircast-map-land: #1b2a24;
+  --aircast-map-water: #12263a;
+  --aircast-map-road: #3a4a44;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Roboto Variable", Roboto, system-ui, sans-serif;
+
+  --spacing-page: var(--layout-page);
+  --spacing-section: var(--layout-section);
+  --spacing-form: var(--layout-form);
+  --spacing-label: var(--layout-label);
+  --spacing-sheet: var(--layout-sheet);
+  --spacing-list: var(--layout-list);
+  --spacing-menu: var(--layout-menu);
+  --spacing-dialog: var(--layout-dialog);
+
+  --color-primary: var(--md-primary);
+  --color-on-primary: var(--md-on-primary);
+  --color-primary-container: var(--md-primary-container);
+  --color-on-primary-container: var(--md-on-primary-container);
+  --color-secondary: var(--md-secondary);
+  --color-on-secondary: var(--md-on-secondary);
+  --color-secondary-container: var(--md-secondary-container);
+  --color-on-secondary-container: var(--md-on-secondary-container);
+  --color-tertiary: var(--md-tertiary);
+  --color-on-tertiary: var(--md-on-tertiary);
+  --color-tertiary-container: var(--md-tertiary-container);
+  --color-error: var(--md-error);
+  --color-on-error: var(--md-on-error);
+  --color-error-container: var(--md-error-container);
+  --color-on-error-container: var(--md-on-error-container);
+  --color-background: var(--md-background);
+  --color-on-background: var(--md-on-background);
+  --color-surface: var(--md-surface);
+  --color-on-surface: var(--md-on-surface);
+  --color-surface-variant: var(--md-surface-variant);
+  --color-on-surface-variant: var(--md-on-surface-variant);
+  --color-outline: var(--md-outline);
+  --color-outline-variant: var(--md-outline-variant);
+  --color-surface-dim: var(--md-surface-dim);
+  --color-surface-bright: var(--md-surface-bright);
+  --color-surface-container-lowest: var(--md-surface-container-lowest);
+  --color-surface-container-low: var(--md-surface-container-low);
+  --color-surface-container: var(--md-surface-container);
+  --color-surface-container-high: var(--md-surface-container-high);
+  --color-surface-container-highest: var(--md-surface-container-highest);
+  --color-inverse-surface: var(--md-inverse-surface);
+  --color-inverse-on-surface: var(--md-inverse-on-surface);
+  --color-scrim: var(--md-scrim);
+  --color-success: var(--md-success);
+  --color-on-success: var(--md-on-success);
+  --color-success-container: var(--md-success-container);
+  --color-warning: var(--md-warning);
+  --color-on-warning: var(--md-on-warning);
+  --color-warning-container: var(--md-warning-container);
+  --color-mission: var(--aircast-mission);
+  --color-alert: var(--aircast-alert);
+  --color-map-land: var(--aircast-map-land);
+  --color-map-water: var(--aircast-map-water);
+  --color-map-road: var(--aircast-map-road);
+  --color-outdoor-background: var(--aircast-outdoor-background);
+  --color-outdoor-foreground: var(--aircast-outdoor-foreground);
+  --color-outdoor-accent: var(--aircast-outdoor-accent);
+  --color-on-outdoor-accent: var(--aircast-on-outdoor-accent);
+
+  --radius-shape-xs: 4px;
+  --radius-shape-sm: 8px;
+  --radius-shape-md: 12px;
+  --radius-shape-lg: 16px;
+  --radius-shape-xl: 28px;
+}
+
+@utility pane-scroll {
+  padding-inline: max(0px, (100% - var(--pane-max, 100%)) / 2);
+  @variant desktop {
+    padding-inline: 0 max(0px, 100% - var(--pane-max, 100%));
+  }
+}
+
+@utility text-display-large { font-size: calc(57px * var(--aircast-font-scale, 1)); line-height: calc(64px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-display-medium { font-size: calc(45px * var(--aircast-font-scale, 1)); line-height: calc(52px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-display-small { font-size: calc(36px * var(--aircast-font-scale, 1)); line-height: calc(44px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-headline-large { font-size: calc(32px * var(--aircast-font-scale, 1)); line-height: calc(40px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-headline-medium { font-size: calc(28px * var(--aircast-font-scale, 1)); line-height: calc(36px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-headline-small { font-size: calc(24px * var(--aircast-font-scale, 1)); line-height: calc(32px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-title-large { font-size: calc(22px * var(--aircast-font-scale, 1)); line-height: calc(28px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-title-medium { font-size: calc(16px * var(--aircast-font-scale, 1)); line-height: calc(24px * var(--aircast-font-scale, 1)); font-weight: 500; }
+@utility text-title-small { font-size: calc(14px * var(--aircast-font-scale, 1)); line-height: calc(20px * var(--aircast-font-scale, 1)); font-weight: 500; }
+@utility text-body-large { font-size: calc(16px * var(--aircast-font-scale, 1)); line-height: calc(24px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-body-medium { font-size: calc(14px * var(--aircast-font-scale, 1)); line-height: calc(20px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-body-small { font-size: calc(12px * var(--aircast-font-scale, 1)); line-height: calc(16px * var(--aircast-font-scale, 1)); font-weight: 400; }
+@utility text-label-large { font-size: calc(14px * var(--aircast-font-scale, 1)); line-height: calc(20px * var(--aircast-font-scale, 1)); font-weight: 500; }
+@utility text-label-medium { font-size: calc(12px * var(--aircast-font-scale, 1)); line-height: calc(16px * var(--aircast-font-scale, 1)); font-weight: 500; }
+@utility text-label-small { font-size: calc(11px * var(--aircast-font-scale, 1)); line-height: calc(16px * var(--aircast-font-scale, 1)); font-weight: 500; }
+@utility text-telemetry { font-size: calc(22px * var(--aircast-font-scale, 1)); line-height: calc(26.4px * var(--aircast-font-scale, 1)); font-weight: 500; font-variant-numeric: tabular-nums; }
+@utility text-telemetry-medium { font-size: calc(16px * var(--aircast-font-scale, 1)); line-height: calc(20px * var(--aircast-font-scale, 1)); font-weight: 500; font-variant-numeric: tabular-nums; }
+@utility osd-shadow { text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 8px rgb(0 0 0 / 0.45); }
+
+@layer base {
+  html, body, #root { height: 100%; margin: 0; }
+  body { background: var(--md-background); color: var(--md-on-surface); font-family: var(--font-sans); font-size: calc(16px * var(--aircast-font-scale, 1)); -webkit-font-smoothing: antialiased; }
+  button { cursor: pointer; }
+}
+
+@keyframes aircast-overlay-jiggle {
+  from { rotate: calc(-1 * var(--aircast-jiggle)); }
+  to { rotate: var(--aircast-jiggle); }
+}
+
+@keyframes m3-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+.base-ui-disable-scrollbar { scrollbar-width: none; }
+.base-ui-disable-scrollbar::-webkit-scrollbar { display: none; }

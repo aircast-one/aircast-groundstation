@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { securePage, usbBlocked } from './UsbAccess';
+
+describe('UsbAccessTest', () => {
+  it('a browser that reaches USB needs no note', () => {
+    expect(usbBlocked(true, true, 'https://fly.aircast.one/')).toBeNull();
+  });
+
+  it('a device page over plain http first offers the same page over https', () => {
+    expect(usbBlocked(false, false, 'http://falcon.local/fly/?tab=1#links')?.secureUrl).toBe('https://falcon.local/fly/?tab=1#links');
+  });
+
+  it('and says in one sentence why, without browser internals', () => {
+    expect(usbBlocked(false, false, 'http://falcon.local/fly/')?.note).toBe('The radio needs a secure page.');
+  });
+
+  it('a secure page without Web Serial asks for Chrome or Edge', () => {
+    expect(usbBlocked(false, true, 'https://fly.aircast.one/')).toEqual({ secureUrl: null, note: 'Use Chrome or Edge to connect a radio over USB.' });
+  });
+
+  it('opens the page on the https name the device holds a certificate for, keeping where the pilot was', () => {
+    const named = 'https://192-168-1-50.6f1c2a9e-3b7d-4e21-9a55-0c8d7e6f5a41.d.aircast.one';
+    expect(securePage('http://192.168.1.50/?x=1#settings', named)).toBe(`${named}/?x=1#settings`);
+    expect(securePage('http://192.168.1.50/', `${named}/ignored/path`)).toBe(`${named}/`);
+    expect(securePage('http://192.168.1.50:8080/', null)).toBe('https://192.168.1.50:8080/');
+  });
+});

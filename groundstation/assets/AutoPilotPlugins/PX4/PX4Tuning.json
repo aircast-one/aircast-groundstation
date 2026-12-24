@@ -1,0 +1,946 @@
+{
+  "copter": [
+    {
+      "autoModeChange": true,
+      "autoTuning": true,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 3.0,
+              "min": 0.3,
+              "param": "MC_ROLLRATE_K",
+              "step": 0.05,
+              "title": "Overall Multiplier (MC_ROLLRATE_K)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 0.01,
+              "min": 0.0004,
+              "param": "MC_ROLLRATE_D",
+              "step": 0.0002,
+              "title": "Differential Gain (MC_ROLLRATE_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 0.5,
+              "min": 0.1,
+              "param": "MC_ROLLRATE_I",
+              "step": 0.025,
+              "title": "Integral Gain (MC_ROLLRATE_I)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.rollRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.rollRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 3.0,
+              "min": 0.3,
+              "param": "MC_PITCHRATE_K",
+              "step": 0.05,
+              "title": "Overall Multiplier (MC_PITCHRATE_K)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 0.01,
+              "min": 0.0004,
+              "param": "MC_PITCHRATE_D",
+              "step": 0.0002,
+              "title": "Differential Gain (MC_PITCHRATE_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 0.5,
+              "min": 0.1,
+              "param": "MC_PITCHRATE_I",
+              "step": 0.025,
+              "title": "Integral Gain (MC_PITCHRATE_I)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitchRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitchRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Yaw",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 3.0,
+              "min": 0.3,
+              "param": "MC_YAWRATE_K",
+              "step": 0.05,
+              "title": "Overall Multiplier (MC_YAWRATE_K)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 0.4,
+              "min": 0.04,
+              "param": "MC_YAWRATE_I",
+              "step": 0.02,
+              "title": "Integral Gain (MC_YAWRATE_I)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.yawRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.yawRate"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 3.0,
+      "extras": [
+        "MC_AIRMODE",
+        "THR_MDL_FAC"
+      ],
+      "tab": "Rate Controller",
+      "title": "Rate",
+      "tuningMode": 1,
+      "unit": "deg/s"
+    },
+    {
+      "autoModeChange": true,
+      "autoTuning": true,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots.",
+              "max": 14.0,
+              "min": 1.0,
+              "param": "MC_ROLL_P",
+              "step": 0.5,
+              "title": "Proportional Gain (MC_ROLL_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.roll"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.roll"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots.",
+              "max": 14.0,
+              "min": 1.0,
+              "param": "MC_PITCH_P",
+              "step": 0.5,
+              "title": "Proportional Gain (MC_PITCH_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitch"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitch"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Yaw",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots (there is only a setpoint when yaw is fixed, i.e. when centering the stick).",
+              "max": 5.0,
+              "min": 1.0,
+              "param": "MC_YAW_P",
+              "step": 0.1,
+              "title": "Proportional Gain (MC_YAW_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.heading"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.yaw"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 8.0,
+      "extras": [],
+      "tab": "Attitude Controller",
+      "title": "Attitude",
+      "tuningMode": 1,
+      "unit": "deg"
+    },
+    {
+      "autoModeChange": false,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Horizontal",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the velocity overshoots (and increasing D does not help).",
+              "max": 5.0,
+              "min": 1.2,
+              "param": "MPC_XY_VEL_P_ACC",
+              "step": 0.05,
+              "title": "Proportional gain (MPC_XY_VEL_P_ACC)"
+            },
+            {
+              "description": "Increase to reduce steady-state error (e.g. wind)",
+              "max": 10.0,
+              "min": 0.2,
+              "param": "MPC_XY_VEL_I_ACC",
+              "step": 0.2,
+              "title": "Integral gain (MPC_XY_VEL_I_ACC)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 2.0,
+              "min": 0.1,
+              "param": "MPC_XY_VEL_D_ACC",
+              "step": 0.05,
+              "title": "Differential gain (MPC_XY_VEL_D_ACC)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.vy"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.vy"
+            }
+          ],
+          "plotTitle": "Horizontal (Y direction, sidewards)"
+        },
+        {
+          "name": "Vertical",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the velocity overshoots (and increasing D does not help).",
+              "max": 15.0,
+              "min": 2.0,
+              "param": "MPC_Z_VEL_P_ACC",
+              "step": 0.5,
+              "title": "Proportional gain (MPC_Z_VEL_P_ACC)"
+            },
+            {
+              "description": "Increase to reduce steady-state error",
+              "max": 3.0,
+              "min": 0.2,
+              "param": "MPC_Z_VEL_I_ACC",
+              "step": 0.05,
+              "title": "Integral gain (MPC_Z_VEL_I_ACC)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 2.0,
+              "min": 0.0,
+              "param": "MPC_Z_VEL_D_ACC",
+              "step": 0.05,
+              "title": "Differential gain (MPC_Z_VEL_D_ACC)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.vz"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.vz"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 8.0,
+      "extras": [
+        "MPC_POS_MODE"
+      ],
+      "tab": "Velocity Controller",
+      "title": "Velocity",
+      "tuningMode": 2,
+      "unit": "m/s"
+    },
+    {
+      "autoModeChange": false,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Horizontal",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the position overshoots (there is only a setpoint when hovering, i.e. when centering the stick).",
+              "max": 2.0,
+              "min": 0.0,
+              "param": "MPC_XY_P",
+              "step": 0.05,
+              "title": "Proportional gain (MPC_XY_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.y"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.y"
+            }
+          ],
+          "plotTitle": "Horizontal (Y direction, sidewards)"
+        },
+        {
+          "name": "Vertical",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the position overshoots (there is only a setpoint when hovering, i.e. when centering the stick).",
+              "max": 2.0,
+              "min": 0.0,
+              "param": "MPC_Z_P",
+              "step": 0.05,
+              "title": "Proportional gain (MPC_Z_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.z"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.z"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 50.0,
+      "extras": [
+        "MPC_POS_MODE"
+      ],
+      "tab": "Position Controller",
+      "title": "Position",
+      "tuningMode": 2,
+      "unit": "m"
+    }
+  ],
+  "plane": [
+    {
+      "autoModeChange": true,
+      "autoTuning": true,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "Proportional gain.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_RR_P",
+              "step": 0.005,
+              "title": "Proportional gain (FW_RR_P)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_RR_D",
+              "step": 0.005,
+              "title": "Differential Gain (FW_RR_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 0.5,
+              "min": 0.0,
+              "param": "FW_RR_I",
+              "step": 0.005,
+              "title": "Integral Gain (FW_RR_I)"
+            },
+            {
+              "description": "Feedforward used to compensate for aerodynamic damping.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "FW_RR_FF",
+              "step": 0.05,
+              "title": "Feedforward Gain (FW_RR_FF)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.rollRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.rollRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "Proportional Gain.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_PR_P",
+              "step": 0.005,
+              "title": "Proportional Gain (FW_PR_P)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_PR_D",
+              "step": 0.005,
+              "title": "Differential Gain (FW_PR_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 0.5,
+              "min": 0.0,
+              "param": "FW_PR_I",
+              "step": 0.005,
+              "title": "Integral Gain (FW_PR_I)"
+            },
+            {
+              "description": "Feedforward used to compensate for aerodynamic damping.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "FW_PR_FF",
+              "step": 0.05,
+              "title": "Feedforward Gain (FW_PR_FF)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitchRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitchRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Yaw",
+          "params": [
+            {
+              "description": "Proportional Gain.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_YR_P",
+              "step": 0.005,
+              "title": "Proportional Gain (FW_YR_P)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_YR_D",
+              "step": 0.005,
+              "title": "Differential Gain (FW_YR_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 50.0,
+              "min": 0.0,
+              "param": "FW_YR_I",
+              "step": 0.5,
+              "title": "Integral Gain (FW_YR_I)"
+            },
+            {
+              "description": "Feedforward used to compensate for aerodynamic damping.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "FW_YR_FF",
+              "step": 0.05,
+              "title": "Feedforward Gain (FW_YR_FF)"
+            },
+            {
+              "description": "Used to counteract the adverse yaw effect for fixed wings.",
+              "max": 1.0,
+              "min": 0.0,
+              "param": "FW_RLL_TO_YAW_FF",
+              "step": 0.01,
+              "title": "Roll control to yaw feedforward (FW_RLL_TO_YAW_FF)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.yawRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.yawRate"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 3.0,
+      "extras": [],
+      "tab": "Rate Controller",
+      "title": "Rate",
+      "tuningMode": 1,
+      "unit": "deg/s"
+    },
+    {
+      "autoModeChange": true,
+      "autoTuning": true,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "The latency between a roll step input and the achieved setpoint (inverse to a P gain)",
+              "max": 1.0,
+              "min": 0.4,
+              "param": "FW_R_TC",
+              "step": 0.05,
+              "title": "Time constant (FW_R_TC)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.roll"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.roll"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "The latency between a pitch step input and the achieved setpoint (inverse to a P gain)",
+              "max": 1.0,
+              "min": 0.2,
+              "param": "FW_P_TC",
+              "step": 0.05,
+              "title": "Time Constant (FW_P_TC)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitch"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitch"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 8.0,
+      "extras": [],
+      "tab": "Attitude Controller",
+      "title": "Attitude",
+      "tuningMode": 1,
+      "unit": "deg"
+    }
+  ],
+  "spacecraft": [
+    {
+      "autoModeChange": false,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_ROLLRATE_K",
+              "step": 0.005,
+              "title": "Overall Multiplier (SC_ROLLRATE_K)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_ROLLRATE_D",
+              "step": 0.005,
+              "title": "Differential Gain (SC_ROLLRATE_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_ROLLRATE_I",
+              "step": 0.005,
+              "title": "Integral Gain (SC_ROLLRATE_I)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.rollRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.rollRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_PITCHRATE_K",
+              "step": 0.005,
+              "title": "Overall Multiplier (SC_PITCHRATE_K)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_PITCHRATE_D",
+              "step": 0.005,
+              "title": "Differential Gain (SC_PITCHRATE_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_PITCHRATE_I",
+              "step": 0.005,
+              "title": "Integral Gain (SC_PITCHRATE_I)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitchRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitchRate"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Yaw",
+          "params": [
+            {
+              "description": "Multiplier for P, I and D gains: increase for more responsiveness, reduce if the rates overshoot (and increasing D does not help).",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_YAWRATE_K",
+              "step": 0.005,
+              "title": "Overall Multiplier (SC_YAWRATE_K)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_YAWRATE_D",
+              "step": 0.005,
+              "title": "Derivative Gain (SC_YAWRATE_D)"
+            },
+            {
+              "description": "Generally does not need much adjustment, reduce this when seeing slow oscillations.",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SC_YAWRATE_I",
+              "step": 0.005,
+              "title": "Integral Gain (SC_YAWRATE_I)"
+            },
+            {
+              "description": "Increase if the robot still has a steady-state error at maximum integral gain.",
+              "max": 5.0,
+              "min": 0.0,
+              "param": "SC_YR_INT_LIM",
+              "step": 0.005,
+              "title": "Integral Limit (SC_YR_INT_LIM)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.yawRate"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.yawRate"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 3.0,
+      "extras": [
+        "MC_AIRMODE",
+        "THR_MDL_FAC"
+      ],
+      "tab": "Rate Controller",
+      "title": "Rate",
+      "tuningMode": 1,
+      "unit": "deg/s"
+    },
+    {
+      "autoModeChange": true,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Roll",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots.",
+              "max": 14.0,
+              "min": 1.0,
+              "param": "SC_ROLL_P",
+              "step": 0.5,
+              "title": "Proportional Gain (SC_ROLL_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.roll"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.roll"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Pitch",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots.",
+              "max": 14.0,
+              "min": 1.0,
+              "param": "SC_PITCH_P",
+              "step": 0.5,
+              "title": "Proportional Gain (SC_PITCH_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.pitch"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.pitch"
+            }
+          ],
+          "plotTitle": ""
+        },
+        {
+          "name": "Yaw",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the attitude overshoots (there is only a setpoint when yaw is fixed, i.e. when centering the stick).",
+              "max": 5.0,
+              "min": 1.0,
+              "param": "SC_YAW_P",
+              "step": 0.1,
+              "title": "Proportional Gain (SC_YAW_P)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.heading"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.setpoint.yaw"
+            }
+          ],
+          "plotTitle": ""
+        }
+      ],
+      "chartSeconds": 8.0,
+      "extras": [],
+      "tab": "Attitude Controller",
+      "title": "Attitude",
+      "tuningMode": 1,
+      "unit": "deg"
+    },
+    {
+      "autoModeChange": false,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Velocity",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the velocity overshoots (and increasing D does not help).",
+              "max": 20.0,
+              "min": 0.0,
+              "param": "SPC_VEL_P",
+              "step": 0.05,
+              "title": "Proportional gain (SPC_VEL_P)"
+            },
+            {
+              "description": "Damping: increase to reduce overshoots and oscillations, but not higher than really needed.",
+              "max": 3.0,
+              "min": 0.0,
+              "param": "SPC_VEL_D",
+              "step": 0.05,
+              "title": "Differential gain (SPC_VEL_D)"
+            },
+            {
+              "description": "Increase to reduce steady-state error (e.g. wind)",
+              "max": 10.0,
+              "min": 0.0,
+              "param": "SPC_VEL_I",
+              "step": 0.2,
+              "title": "Integral gain (SPC_VEL_I)"
+            },
+            {
+              "description": "Increase to enlarge the allowed integral compensation.",
+              "max": 5.0,
+              "min": 0.0,
+              "param": "SPC_VEL_I_LIM",
+              "step": 0.2,
+              "title": "Integral gain Limiter (SPC_VEL_I_LIM)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.vx"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.vx"
+            }
+          ],
+          "plotTitle": "Velocity (X axis)"
+        }
+      ],
+      "chartSeconds": 8.0,
+      "extras": [],
+      "tab": "Velocity Controller",
+      "title": "Velocity",
+      "tuningMode": 2,
+      "unit": "m/s"
+    },
+    {
+      "autoModeChange": false,
+      "autoTuning": false,
+      "axes": [
+        {
+          "name": "Position",
+          "params": [
+            {
+              "description": "Increase for more responsiveness, reduce if the position overshoots.",
+              "max": 20.0,
+              "min": 0.0,
+              "param": "SPC_POS_P",
+              "step": 0.05,
+              "title": "Proportional gain (SPC_POS_P)"
+            },
+            {
+              "description": "Increase for faster convergence to zero steady-state error.",
+              "max": 2.0,
+              "min": 0.0,
+              "param": "SPC_POS_I",
+              "step": 0.001,
+              "title": "Integral gain (SPC_POS_I)"
+            },
+            {
+              "description": "Anti-windup limit for the position controller integral component.",
+              "max": 2.0,
+              "min": 0.0,
+              "param": "SPC_POS_I_LIM",
+              "step": 0.001,
+              "title": "Integral gain limit (SPC_POS_I_LIM)"
+            },
+            {
+              "description": "Increase for more responsiveness, reduce if the position overshoots.",
+              "max": 20.0,
+              "min": 0.0,
+              "param": "SPC_VEL_MAX",
+              "step": 0.05,
+              "title": "Position Error Limit (SPC_VEL_MAX)"
+            }
+          ],
+          "plot": [
+            {
+              "name": "Response",
+              "path": "vehicle.localPosition.x"
+            },
+            {
+              "name": "Setpoint",
+              "path": "vehicle.localPositionSetpoint.x"
+            }
+          ],
+          "plotTitle": "Position (X direction)"
+        }
+      ],
+      "chartSeconds": 50.0,
+      "extras": [],
+      "tab": "Position Controller",
+      "title": "Position",
+      "tuningMode": 2,
+      "unit": "m"
+    }
+  ]
+}

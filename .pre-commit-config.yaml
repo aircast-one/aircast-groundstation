@@ -1,0 +1,104 @@
+default_language_version:
+  node: 24.22.2
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents, --unsafe]
+      - id: check-json
+      - id: check-toml
+      - id: pretty-format-json
+        args: ['--indent=2', '--no-ensure-ascii', '--no-sort-keys']
+        files: ^(\.github/|tools/).*\.json$
+      - id: check-xml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=2000']
+      - id: check-case-conflict
+      - id: check-shebang-scripts-are-executable
+      - id: check-executables-have-shebangs
+      - id: trailing-whitespace
+        args: ['--markdown-linebreak-ext=md']
+      - id: end-of-file-fixer
+        exclude: \.(png|jpg|jpeg|gif|svg|ico|bin|dat)$
+      - id: mixed-line-ending
+        args: ['--fix=lf']
+        exclude: \.(bat|ps1)$
+
+  - repo: https://github.com/trufflesecurity/trufflehog
+    rev: v3.95.7
+    hooks:
+      - id: trufflehog
+        args: ['--only-verified', '--exclude-paths=tools/configs/trufflehog-exclude.txt']
+
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v22.1.5
+    hooks:
+      - id: clang-format
+        args: ['--dry-run', '--Werror']
+        types_or: [c++, c]
+        exclude: ^(build/|libs/)
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.20
+    hooks:
+      - id: ruff
+      - id: ruff-format
+        args: [--check]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: ['-e', 'SC1091']
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: local
+    hooks:
+      - id: zizmor
+        name: zizmor (GitHub Actions security)
+        entry: zizmor
+        language: python
+        additional_dependencies: ['zizmor>=1.25.2']
+        files: ^\.github/(workflows|actions)/.*\.ya?ml$
+        types: [yaml]
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.37.4
+    hooks:
+      - id: check-jsonschema
+        name: Validate .github/build-config.json
+        files: ^\.github/build-config\.json$
+        args: ['--schemafile', '.github/build-config.schema.json']
+
+  - repo: https://github.com/renovatebot/pre-commit-hooks
+    rev: 43.249.6
+    hooks:
+      - id: renovate-config-validator
+        files: ^\.github/renovate\.json$
+
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.49.0
+    hooks:
+      - id: markdownlint
+        exclude: ^CHANGELOG\.md$
+
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.48.0
+    hooks:
+      - id: typos
+        args: []
+        files: \.(md|markdown|txt|rst)$
+
+exclude: ^build/

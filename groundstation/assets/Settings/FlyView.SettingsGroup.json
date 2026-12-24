@@ -1,0 +1,412 @@
+{
+    "version": 1,
+    "fileType": "FactMetaData",
+    "QGC.MetaData.Facts": [
+        {
+            "name": "guidedMinimumAltitude",
+            "shortDesc": "Minimum altitude allowed for guided mode actions like takeoff and altitude changes.",
+            "type": "double",
+            "units": "vertical m",
+            "default": 2,
+            "label": "Minimum Altitude",
+            "keywords": "altitude,guided,minimum"
+        },
+        {
+            "name": "guidedMaximumAltitude",
+            "shortDesc": "Maximum altitude allowed for guided mode actions like takeoff and altitude changes.",
+            "type": "double",
+            "units": "vertical m",
+            "default": 500,
+            "label": "Maximum Altitude",
+            "keywords": "altitude,guided,maximum"
+        },
+        {
+            "name": "showLogReplayStatusBar",
+            "shortDesc": "Show the playback control bar during telemetry log replay.",
+            "type": "bool",
+            "default": false,
+            "label": "Show Telemetry Log Replay Status Bar",
+            "keywords": "log replay"
+        },
+        {
+            "name": "showAdditionalIndicatorsCompass",
+            "shortDesc": "Display additional heading reference indicators on the compass.",
+            "type": "bool",
+            "default": false,
+            "label": "Show additional heading indicators on Compass",
+            "keywords": "compass,indicators"
+        },
+        {
+            "name": "lockNoseUpCompass",
+            "shortDesc": "Always show north pointing up on the compass instead of rotating with vehicle heading.",
+            "type": "bool",
+            "default": false,
+            "label": "Lock Compass Nose-Up",
+            "keywords": "compass,hud"
+        },
+        {
+            "name": "keepMapCenteredOnVehicle",
+            "shortDesc": "Automatically pan the map to keep the vehicle centered on screen during flight.",
+            "type": "bool",
+            "default": false,
+            "label": "Keep Map Centered On Vehicle",
+            "keywords": "center map"
+        },
+        {
+            "name": "showSimpleCameraControl",
+            "shortDesc": "Display simple camera trigger controls using MAVLink DIGICAM_CONTROL commands.",
+            "type": "bool",
+            "default": false,
+            "label": "Show simple camera controls (DIGICAM_CONTROL)",
+            "keywords": "camera control"
+        },
+        {
+            "name": "showPhotoVideoControl",
+            "shortDesc": "Show the photo/video recording control on the fly view.",
+            "type": "bool",
+            "default": true,
+            "label": "Show photo/video recording control",
+            "keywords": "camera,photo,video,record"
+        },
+        {
+            "name": "showObstacleDistanceOverlay",
+            "shortDesc": "Show obstacle distance overlay on map and video.",
+            "type": "bool",
+            "default": false,
+            "label": "Show obstacle distance overlay on map and video."
+        },
+        {
+            "name": "forwardFlightGoToLocationLoiterRad",
+            "shortDesc": "Loiter radius when circling a go-to destination during fixed-wing flight. (ArduPilot only)",
+            "type": "double",
+            "units": "m",
+            "default": 80,
+            "min": 25,
+            "label": "Go-to loiter radius (fixed-wing)",
+            "keywords": "loiter radius,guided"
+        },
+        {
+            "name": "goToLocationRequiresConfirmInGuided",
+            "shortDesc": "Require explicit confirmation for go-to-location commands while in Guided mode.",
+            "type": "bool",
+            "default": true,
+            "label": "Confirm each go-to",
+            "keywords": "goto,go to,guided"
+        },
+        {
+            "name": "updateHomePosition",
+            "shortDesc": "Automatically update the vehicle return-to-home position from the GCS GPS location.",
+            "type": "bool",
+            "default": false,
+            "label": "Home follows this device",
+            "keywords": "home position"
+        },
+        {
+            "name": "requestControlAllowTakeover",
+            "shortDesc": "When requesting vehicle control, allow other GCS to override control automatically, or require this GCS to accept the request first.",
+            "type": "bool",
+            "default": false,
+            "label": "Allow takeover"
+        },
+        {
+            "name": "requestControlTimeout",
+            "shortDesc": "Timeout in seconds before a request to a GCS to allow takeover is assumed to be rejected. This is used to display the timeout graphically on requestor and GCS in control.",
+            "type": "uint32",
+            "min": 3,
+            "max": 60,
+            "default": 10,
+            "label": "Request timeout (sec)"
+        },
+        {
+            "name": "payloadBays",
+            "shortDesc": "How many payload bays the drop system has. Above 1, each bay drops on its own.",
+            "type": "uint32",
+            "min": 1,
+            "max": 6,
+            "default": 1,
+            "label": "Payload bays",
+            "keywords": "gripper,drop,release,bay"
+        },
+        {
+            "name": "payloadRelease",
+            "shortDesc": "One gripper opens and closes for every bay, or each bay has its own servo",
+            "longDesc": "One gripper sends the gripper command, and ArduPilot has a single gripper. A servo per bay moves each bay's own servo output with DO_SET_SERVO, so several grippers drop one at a time. ArduPilot only: PX4 does not take DO_SET_SERVO.",
+            "type": "uint32",
+            "enumStrings": "One gripper,A servo per bay",
+            "enumValues": "0,1",
+            "default": 0,
+            "label": "Bays release with",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay1Output",
+            "shortDesc": "The flight controller output bay 1's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 1's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 9,
+            "label": "Bay 1 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay1ReleasePwm",
+            "shortDesc": "Bay 1 release PWM",
+            "longDesc": "The pulse width that opens bay 1 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 1 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay1HoldPwm",
+            "shortDesc": "Bay 1 hold PWM",
+            "longDesc": "The pulse width that closes bay 1 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 1 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay2Output",
+            "shortDesc": "The flight controller output bay 2's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 2's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 10,
+            "label": "Bay 2 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay2ReleasePwm",
+            "shortDesc": "Bay 2 release PWM",
+            "longDesc": "The pulse width that opens bay 2 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 2 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay2HoldPwm",
+            "shortDesc": "Bay 2 hold PWM",
+            "longDesc": "The pulse width that closes bay 2 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 2 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay3Output",
+            "shortDesc": "The flight controller output bay 3's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 3's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 11,
+            "label": "Bay 3 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay3ReleasePwm",
+            "shortDesc": "Bay 3 release PWM",
+            "longDesc": "The pulse width that opens bay 3 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 3 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay3HoldPwm",
+            "shortDesc": "Bay 3 hold PWM",
+            "longDesc": "The pulse width that closes bay 3 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 3 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay4Output",
+            "shortDesc": "The flight controller output bay 4's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 4's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 12,
+            "label": "Bay 4 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay4ReleasePwm",
+            "shortDesc": "Bay 4 release PWM",
+            "longDesc": "The pulse width that opens bay 4 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 4 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay4HoldPwm",
+            "shortDesc": "Bay 4 hold PWM",
+            "longDesc": "The pulse width that closes bay 4 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 4 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay5Output",
+            "shortDesc": "The flight controller output bay 5's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 5's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 13,
+            "label": "Bay 5 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay5ReleasePwm",
+            "shortDesc": "Bay 5 release PWM",
+            "longDesc": "The pulse width that opens bay 5 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 5 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay5HoldPwm",
+            "shortDesc": "Bay 5 hold PWM",
+            "longDesc": "The pulse width that closes bay 5 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 5 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay6Output",
+            "shortDesc": "The flight controller output bay 6's servo is on (SERVO9 = 9)",
+            "longDesc": "The servo output (SERVOn) that bay 6's own servo is wired to. 0 leaves the bay without an output.",
+            "type": "uint32",
+            "min": 0,
+            "max": 16,
+            "default": 14,
+            "label": "Bay 6 output",
+            "keywords": "gripper,drop,release,bay,servo,payload"
+        },
+        {
+            "name": "payloadBay6ReleasePwm",
+            "shortDesc": "Bay 6 release PWM",
+            "longDesc": "The pulse width that opens bay 6 and drops its payload. Taken from GRIP_RELEASE when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1900,
+            "units": "us",
+            "label": "Bay 6 release PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "payloadBay6HoldPwm",
+            "shortDesc": "Bay 6 hold PWM",
+            "longDesc": "The pulse width that closes bay 6 and holds its payload. Taken from GRIP_GRAB when the flight controller has one.",
+            "type": "uint32",
+            "min": 500,
+            "max": 2500,
+            "default": 1100,
+            "units": "us",
+            "label": "Bay 6 hold PWM",
+            "keywords": "gripper,drop,release,bay,servo,payload,pwm"
+        },
+        {
+            "name": "enableAutomaticMissionPopups",
+            "shortDesc": "Automatically show mission start and resume confirmation dialogs.",
+            "type": "bool",
+            "default": true,
+            "label": "Enable automatic mission start/resume popups",
+            "keywords": "mission popup"
+        },
+        {
+            "name": "cameraLightChannel",
+            "shortDesc": "RC channel driving the camera light. 0 hides the light button.",
+            "type": "uint32",
+            "min": 0,
+            "max": 18,
+            "default": 0,
+            "label": "Camera light channel"
+        },
+        {
+            "name": "cameraRecordChannel",
+            "shortDesc": "RC channel driving the camera's own recording. 0 records only the ground station stream.",
+            "type": "uint32",
+            "min": 0,
+            "max": 18,
+            "default": 0,
+            "label": "Camera record channel"
+        },
+        {
+            "name": "cameraZoomChannel",
+            "shortDesc": "RC channel driving camera zoom. 0 hides the zoom slider.",
+            "type": "uint32",
+            "min": 0,
+            "max": 18,
+            "default": 0,
+            "label": "Camera zoom channel"
+        },
+        {
+            "name": "gimbalPanChannel",
+            "shortDesc": "RC channel driving gimbal pan. 0 disables panning.",
+            "type": "uint32",
+            "min": 0,
+            "max": 18,
+            "default": 0,
+            "label": "Gimbal pan channel"
+        },
+        {
+            "name": "gimbalTiltChannel",
+            "shortDesc": "RC channel driving gimbal tilt. 0 disables on-screen gimbal control.",
+            "type": "uint32",
+            "min": 0,
+            "max": 18,
+            "default": 0,
+            "label": "Gimbal tilt channel"
+        },
+        {
+            "name": "rcControls",
+            "shortDesc": "User-defined on-screen RC controls as JSON: [{label, channel, type: slider|button|switch3|momentary, orientation: vertical|horizontal}]",
+            "type": "string",
+            "default": "[]",
+            "label": "User-defined on-screen RC controls as JSON: [{label, channel, type: slider|button|switch3|momentary, orientation: vertical|horizontal}]"
+        }
+    ]
+}

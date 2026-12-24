@@ -1,0 +1,98 @@
+{
+    "version": 1,
+    "fileType": "FactMetaData",
+    "QGC.MetaData.Facts": [
+        {
+            "name": "enableOnScreenControl",
+            "shortDesc": "Enable on Screen Camera Control",
+            "type": "bool",
+            "default": true,
+            "label": "Enable on Screen Camera Control"
+        },
+        {
+            "name": "clickAndDrag",
+            "shortDesc": "Use click and drag control instead of click to point",
+            "type": "bool",
+            "default": false,
+            "label": "Click and drag"
+        },
+        {
+            "name": "onScreenStick",
+            "shortDesc": "Steer the camera with an on-screen joystick",
+            "longDesc": "Shows a joystick by the camera controls that turns and tilts the camera. Drags and taps on the picture then leave the camera alone.",
+            "type": "bool",
+            "default": false,
+            "label": "On-screen joystick"
+        },
+        {
+            "name": "cameraVFov",
+            "shortDesc": "Vertical camera field of view",
+            "type": "uint32",
+            "default": 80,
+            "units": "deg",
+            "label": "Vertical camera field of view"
+        },
+        {
+            "name": "cameraHFov",
+            "shortDesc": "Horizontal camera field of view",
+            "type": "uint32",
+            "default": 80,
+            "units": "deg",
+            "label": "Horizontal camera field of view"
+        },
+        {
+            "name": "cameraSlideSpeed",
+            "shortDesc": "Maximum gimbal speed on click and drag (deg/sec)",
+            "type": "uint32",
+            "default": 30,
+            "units": "deg/s",
+            "label": "Max speed"
+        },
+        {
+            "name": "showAzimuthIndicatorOnMap",
+            "shortDesc": "Show gimbal Azimuth indicator over vehicle icon in map",
+            "type": "bool",
+            "default": true,
+            "label": "Show gimbal azimuth indicator in map"
+        },
+        {
+            "name": "toolbarIndicatorShowAzimuth",
+            "shortDesc": "Show Azimuth instead of local yaw on top toolbar gimbal indicator",
+            "type": "bool",
+            "default": true,
+            "label": "Show Azimuth instead of local yaw on top toolbar gimbal indicator"
+        },
+        {
+            "name": "toolbarIndicatorShowAcquireReleaseControl",
+            "shortDesc": "Show Azimuth Acquire/release buttons in the gimbal buttons panel",
+            "type": "bool",
+            "default": false,
+            "label": "Show Acquire/Release control button"
+        },
+        {
+            "name": "joystickButtonsSpeed",
+            "shortDesc": "Rate used for joystick button control (deg/sec)",
+            "longDesc": "When a joystick button is set to gimbal left/right/up/down, it will send this rate when pressed, and it will stop moving when button is released",
+            "type": "uint32",
+            "default": 20,
+            "units": "deg/s",
+            "label": "Joystick buttons speed"
+        },
+        {
+            "name": "zoomMinSpeed",
+            "shortDesc": "Maximum gimbal speed for min zoom (deg/sec)",
+            "type": "uint32",
+            "default": 5,
+            "units": "deg/s",
+            "label": "Min speed (max zoom)"
+        },
+        {
+            "name": "zoomMaxSpeed",
+            "shortDesc": "Minimum gimbal speed for max zoom (deg/sec)",
+            "type": "uint32",
+            "default": 60,
+            "units": "deg/s",
+            "label": "Max speed (min zoom)"
+        }
+    ]
+}

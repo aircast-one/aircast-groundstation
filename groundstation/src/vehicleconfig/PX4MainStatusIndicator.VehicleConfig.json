@@ -1,0 +1,19 @@
+{
+    "fileType": "VehicleConfig",
+    "version": 1,
+    "params": {
+        "_requiredNavDllAct": { "name": "NAV_DLL_ACT", "required": true }
+    },
+    "sections": [
+        {
+            "title": "If the aircraft loses this app",
+            "controls": [
+                {
+                    "param": "NAV_DLL_ACT",
+                    "label": "Vehicle Action",
+                    "control": "combobox"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,70 @@
+name: Rust Core
+
+on:
+  pull_request:
+    paths:
+      - 'groundstation/**'
+      - '.github/workflows/groundstation.yml'
+      - '.github/actions/rust-toolchain/**'
+  push:
+    branches:
+      - master
+      - 'Stable*'
+    paths:
+      - 'groundstation/**'
+      - '.github/workflows/groundstation.yml'
+      - '.github/actions/rust-toolchain/**'
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: cargo test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install libudev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev
+
+      - name: Rust toolchain
+        uses: ./.github/actions/rust-toolchain
+        with:
+          cache: 'true'
+          targets: wasm32-unknown-unknown
+
+      - name: ArduPilot parameter metadata
+        run: git clone --depth 1 https://github.com/ArduPilot/ParameterRepository .cache/CPM/ardupilotparams/main
+
+      - name: Format
+        working-directory: groundstation
+        run: cargo fmt --check
+
+      - name: Test
+        working-directory: groundstation
+        run: cargo test --locked
+
+      - name: Test the synthetic view
+        working-directory: groundstation
+        run: cargo test --locked --features synthetic
+
+      - name: Check the browser build
+        working-directory: groundstation
+        run: cargo check --locked --lib --target wasm32-unknown-unknown

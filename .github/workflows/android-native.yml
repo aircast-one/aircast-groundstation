@@ -1,0 +1,57 @@
+name: Android App
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'groundstation/**'
+      - '.github/build-config.json'
+      - '.github/workflows/android-native.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'android/**'
+      - 'groundstation/**'
+      - '.github/build-config.json'
+      - '.github/workflows/android-native.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      AIRCAST_ABI: arm64-v8a
+      AIRCAST_VERSION_CODE: ${{ github.run_number }}
+      AIRCAST_VERSION_NAME: ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set Android SDK location
+        run: |
+          echo "ANDROID_SDK_ROOT=${RUNNER_TEMP}/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=${RUNNER_TEMP}/android-sdk" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/android-setup
+
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          android-abis: arm64-v8a
+          cargo-ndk: 'true'
+
+      - name: Unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testCoreDebugUnitTest

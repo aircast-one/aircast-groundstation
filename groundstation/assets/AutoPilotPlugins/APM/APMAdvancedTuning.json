@@ -1,0 +1,150 @@
+[
+  {
+    "tab": "Rate",
+    "title": "Rate",
+    "unit": "deg/s",
+    "extras": [],
+    "tuningMode": 0,
+    "autoModeChange": false,
+    "autoTuning": false,
+    "chartSeconds": 3.0,
+    "axes": [
+      {
+        "name": "Roll",
+        "plotTitle": "",
+        "plot": [
+          {
+            "name": "Response",
+            "path": "vehicle.rollRate"
+          },
+          {
+            "name": "Setpoint",
+            "path": "vehicle.setpoint.rollRate"
+          }
+        ],
+        "params": [
+          {
+            "title": "Roll axis angle controller P gain",
+            "description": "",
+            "param": "ATC_ANG_RLL_P",
+            "min": 3.0,
+            "max": 12.0,
+            "step": 1.0
+          },
+          {
+            "title": "Roll axis rate controller P gain",
+            "description": "",
+            "param": "ATC_RAT_RLL_P",
+            "min": 0.001,
+            "max": 0.5,
+            "step": 0.025
+          },
+          {
+            "title": "Roll axis rate controller I gain",
+            "description": "",
+            "param": "ATC_RAT_RLL_I",
+            "min": 0.01,
+            "max": 2.0,
+            "step": 0.05
+          },
+          {
+            "title": "Roll axis rate controller D gain",
+            "description": "",
+            "param": "ATC_RAT_RLL_D",
+            "min": 0.0,
+            "max": 0.05,
+            "step": 0.001
+          }
+        ]
+      },
+      {
+        "name": "Pitch",
+        "plotTitle": "",
+        "plot": [
+          {
+            "name": "Response",
+            "path": "vehicle.pitchRate"
+          },
+          {
+            "name": "Setpoint",
+            "path": "vehicle.setpoint.pitchRate"
+          }
+        ],
+        "params": [
+          {
+            "title": "Pitch axis angle controller P gain",
+            "description": "",
+            "param": "ATC_ANG_PIT_P",
+            "min": 3.0,
+            "max": 12.0,
+            "step": 1.0
+          },
+          {
+            "title": "Pitch axis rate controller P gain",
+            "description": "",
+            "param": "ATC_RAT_PIT_P",
+            "min": 0.001,
+            "max": 0.5,
+            "step": 0.025
+          },
+          {
+            "title": "Pitch axis rate controller I gain",
+            "description": "",
+            "param": "ATC_RAT_PIT_I",
+            "min": 0.01,
+            "max": 2.0,
+            "step": 0.05
+          },
+          {
+            "title": "Pitch axis rate controller D gain",
+            "description": "",
+            "param": "ATC_RAT_PIT_D",
+            "min": 0.0,
+            "max": 0.05,
+            "step": 0.001
+          }
+        ]
+      },
+      {
+        "name": "Yaw",
+        "plotTitle": "",
+        "plot": [
+          {
+            "name": "Response",
+            "path": "vehicle.yawRate"
+          },
+          {
+            "name": "Setpoint",
+            "path": "vehicle.setpoint.yawRate"
+          }
+        ],
+        "params": [
+          {
+            "title": "Yaw axis angle controller P gain",
+            "description": "",
+            "param": "ATC_ANG_YAW_P",
+            "min": 3.0,
+            "max": 12.0,
+            "step": 1.0
+          },
+          {
+            "title": "Yaw axis rate controller P gain",
+            "description": "",
+            "param": "ATC_RAT_YAW_P",
+            "min": 0.1,
+            "max": 2.5,
+            "step": 0.05
+          },
+          {
+            "title": "Yaw axis rate controller I gain",
+            "description": "",
+            "param": "ATC_RAT_YAW_I",
+            "min": 0.01,
+            "max": 1.0,
+            "step": 0.05
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,738 @@
+use std::ffi::{CStr, CString, c_char};
+use std::sync::{LazyLock, Mutex};
+
+use crate::router::{Backend, Core};
+
+#[global_allocator]
+static ALLOCATOR: std::alloc::System = std::alloc::System;
+
+type EventFn = Option<unsafe extern "C" fn(*const c_char, *const c_char)>;
+
+struct Hostless;
+
+impl Backend for Hostless {
+    fn get(&self, _path: &str) -> String {
+        r#"{"kind":"null"}"#.to_string()
+    }
+    fn get_fields(&self, _path: &str, _fields: &str) -> String {
+        r#"{"kind":"null"}"#.to_string()
+    }
+    fn set(&self, _path: &str, _value: &str) -> String {
+        r#"{"ok":false,"reason":"no host"}"#.to_string()
+    }
+    fn invoke(&self, _path: &str, _args: &str) -> String {
+        r#"{"ok":false,"reason":"no host"}"#.to_string()
+    }
+    fn watch(&self, _paths: &[String]) {}
+    fn core_guided(&self, action: &serde_json::Value) -> Option<Result<(), String>> {
+        let vehicle = action
+            .get("vehicle")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|id| u8::try_from(id).ok())?;
+        let mut hub = crate::hub::lock();
+        hub.carries(vehicle).then_some(())?;
+        let started = hub.guided(Some(vehicle), action, crate::hub::now_ms());
+        drop(hub);
+        Some(started.map(|outbound| {
+            start_pump();
+            deliver(outbound);
+            announce_guided();
+        }))
+    }
+}
+
+fn guide(action: &serde_json::Value) -> Option<Result<(), String>> {
+    Hostless.core_guided(action)
+}
+
+static CORE: LazyLock<Core<crate::settingsstore::Owner<crate::vehiclefacade::Facade<Hostless>>>> =
+    LazyLock::new(|| {
+        crate::corelinks::set_hooks(registry_open, registry_close);
+        let _ = crate::lens::GUIDE.set(guide);
+        Core::new(crate::settingsstore::Owner(crate::vehiclefacade::Facade(
+            Hostless,
+        )))
+    });
+
+fn registry_open(
+    config: crate::linkconfig::LinkConfig,
+) -> Result<crate::transport::LinkId, (String, &'static str)> {
+    install_hub_sink();
+    start_pump();
+    crate::linkhost::open(&crate::linkhost::TRANSPORTS, config)
+        .map_err(|failure| (failure.reason, failure.remedy))
+}
+
+fn registry_close(id: crate::transport::LinkId) {
+    crate::linkhost::close(
+        &crate::linkhost::TRANSPORTS,
+        id,
+        "disconnected by the operator",
+    );
+    crate::hub::lock().link_closed(id);
+}
+static HEAD: Mutex<EventFn> = Mutex::new(None);
+
+fn c(text: &str) -> CString {
+    CString::new(text).unwrap_or_default()
+}
+
+fn text(ptr: *const c_char) -> String {
+    match ptr.is_null() {
+        true => String::new(),
+        false => unsafe { CStr::from_ptr(ptr) }
+            .to_string_lossy()
+            .into_owned(),
+    }
+}
+
+#[cfg(any(native_synthetic, all(feature = "synthetic", target_family = "wasm")))]
+pub(crate) fn core_get(path: &str) -> String {
+    CORE.get(path)
+}
+
+fn give(text: String) -> *mut c_char {
+    c(&text).into_raw()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_get(path: *const c_char) -> *mut c_char {
+    give(CORE.get(&text(path)))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_get_fields(
+    path: *const c_char,
+    fields_csv: *const c_char,
+) -> *mut c_char {
+    give(CORE.get_fields(&text(path), &text(fields_csv)))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_set(
+    path: *const c_char,
+    value_json: *const c_char,
+) -> *mut c_char {
+    give(CORE.set(&text(path), &text(value_json)))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_invoke(
+    path: *const c_char,
+    args_json: *const c_char,
+) -> *mut c_char {
+    let answer = CORE.invoke(&text(path), &text(args_json));
+    announce_notices();
+    give(answer)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_set_application_name(name: *const c_char) {
+    crate::noticeboard::set_application_name(&text(name));
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_set_application_version(version: *const c_char) {
+    let version = text(version);
+    crate::mavlinklog::set_application_version(&version);
+    crate::appupdate::start(&version, announce_app_update);
+}
+
+fn announce_app_update() {
+    CORE.on_event(crate::appupdate::APP_UPDATE_CHANGED, "null")
+        .iter()
+        .for_each(|(path, json)| announce(path, json));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn qgc_core_links_start() {
+    LazyLock::force(&CORE);
+    install_hub_sink();
+    start_pump();
+    crate::corelinks::start();
+}
+
+fn announce_notices() {
+    if crate::noticeboard::take_changed() {
+        CORE.on_event(crate::noticeboard::NOTICES_CHANGED, "null")
+            .iter()
+            .for_each(|(path, json)| announce(path, json));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_watch(paths_csv: *const c_char) {
+    CORE.watch("", &split(paths_csv))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_watch_client(client: *const c_char, paths_csv: *const c_char) {
+    CORE.watch(&text(client), &split(paths_csv))
+}
+
+fn split(paths_csv: *const c_char) -> Vec<String> {
+    crate::view::split_paths(&text(paths_csv))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_set_event_handler(handler: EventFn) {
+    *HEAD.lock().unwrap() = handler;
+    crate::terrainservice::set_notify(Box::new(|| {
+        crate::coreplan::terrain_arrived();
+        CORE.on_event(crate::terrainservice::TERRAIN_CHANGED, "null")
+            .iter()
+            .for_each(|(path, json)| announce(path, json));
+    }));
+    *crate::detections::ON_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = handler.map(|_| {
+        std::sync::Arc::new(announce_detections) as std::sync::Arc<dyn Fn() + Send + Sync>
+    });
+    *crate::coreplan::ON_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = handler
+        .map(|_| std::sync::Arc::new(announce_plan) as std::sync::Arc<dyn Fn() + Send + Sync>);
+    *crate::adsb::ON_CHANGE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = handler
+        .map(|_| std::sync::Arc::new(announce_adsb) as std::sync::Arc<dyn Fn() + Send + Sync>);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_free(text: *mut c_char) {
+    if !text.is_null() {
+        drop(unsafe { CString::from_raw(text) });
+    }
+}
+
+fn outcome(result: Result<u32, crate::linkhost::Failure>) -> *mut c_char {
+    give(match result {
+        Ok(id) => serde_json::json!({ "ok": true, "id": id }).to_string(),
+        Err(failure) => {
+            serde_json::json!({ "ok": false, "reason": failure.reason, "remedy": failure.remedy })
+                .to_string()
+        }
+    })
+}
+
+static HUB_SINK: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+static PUMP: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+const PUMP_PERIOD: std::time::Duration = std::time::Duration::from_millis(100);
+
+fn deliver(outbound: Vec<(u32, Vec<u8>)>) {
+    outbound.iter().for_each(|(link, bytes)| {
+        crate::linkhost::write(&crate::linkhost::TRANSPORTS, *link, bytes);
+    });
+}
+
+static GUIDED_ANNOUNCED: Mutex<String> = Mutex::new(String::new());
+
+fn announce_guided() {
+    if HEAD.lock().unwrap().is_none() {
+        return;
+    }
+    let snapshot = crate::hub::lock().guided_snapshot(None).to_string();
+    let changed = {
+        let mut last = GUIDED_ANNOUNCED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let changed = *last != snapshot;
+        *last = snapshot.clone();
+        changed
+    };
+    if changed {
+        announce("view.coreGuided", &snapshot);
+    }
+}
+
+const HEADLESS_POLL_MS: u64 = 250;
+static LAST_POLL_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn poll_due() -> bool {
+    let now = crate::hub::now_ms();
+    let last = LAST_POLL_MS.load(std::sync::atomic::Ordering::Relaxed);
+    now.saturating_sub(last) >= HEADLESS_POLL_MS
+        && LAST_POLL_MS
+            .compare_exchange(
+                last,
+                now,
+                std::sync::atomic::Ordering::Relaxed,
+                std::sync::atomic::Ordering::Relaxed,
+            )
+            .is_ok()
+}
+
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn start_pump() {
+    PUMP.get_or_init(|| {
+        std::thread::Builder::new()
+            .name("groundstation-pump".to_string())
+            .spawn(|| {
+                loop {
+                    std::thread::sleep(until_next_pump());
+                    pump_once();
+                }
+            })
+            .expect("pump thread");
+    });
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn until_next_pump() -> std::time::Duration {
+    let now = crate::hub::now_ms();
+    crate::hub::lock()
+        .next_autodrop_due_ms()
+        .map_or(PUMP_PERIOD, |due| {
+            PUMP_PERIOD.min(std::time::Duration::from_millis(due.saturating_sub(now)))
+        })
+}
+
+#[cfg(target_family = "wasm")]
+pub(crate) fn start_pump() {}
+
+pub(crate) fn pump_once() {
+    crate::pumpguard::guarded("hub", || {
+        let (open, kinds) = {
+            let transports = crate::linkhost::TRANSPORTS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let open = transports.open_ids();
+            let cloud: Vec<_> = open
+                .iter()
+                .copied()
+                .filter(|id| {
+                    transports.config(*id).is_some_and(|c| {
+                        matches!(c.kind, crate::linkconfig::Kind::AircastCloud { .. })
+                    })
+                })
+                .collect();
+            let high_latency: Vec<_> = open
+                .iter()
+                .copied()
+                .filter(|id| transports.config(*id).is_some_and(|c| c.high_latency))
+                .collect();
+            let usb_direct: Vec<_> = open.iter().copied().filter(|id| transports.config(*id).is_some_and(|c| matches!(&c.kind, crate::linkconfig::Kind::Serial { port_name, .. } if crate::linkhost::is_usb_direct(port_name)))).collect();
+            let radio: Vec<_> = open.iter().copied().filter(|id| transports.config(*id).is_some_and(|c| matches!(&c.kind, crate::linkconfig::Kind::Serial { port_name, .. } if !crate::linkhost::is_usb_direct(port_name)))).collect();
+            let labels = open
+                .iter()
+                .filter_map(|id| {
+                    transports
+                        .describe(*id)
+                        .map(|(name, kind, _)| (*id, (name, kind)))
+                })
+                .collect();
+            (
+                open,
+                crate::hub::LinkKinds {
+                    cloud,
+                    high_latency,
+                    usb_direct,
+                    radio,
+                    labels,
+                    down: transports.down_ids(),
+                },
+            )
+        };
+        let outbound = {
+            let mut hub = crate::hub::lock();
+            hub.retain_links(&open);
+            hub.check_links(crate::hub::now_ms(), &kinds);
+            hub.tick_with(crate::hub::now_ms(), crate::hub::now_us() / 1_000_000)
+        };
+        deliver(outbound);
+        let v1_links = crate::hub::lock().take_v1_reports();
+        v1_links.into_iter().for_each(|link| {
+            let name = crate::linkhost::TRANSPORTS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .describe(link)
+                .map_or_else(|| "unknown".to_string(), |(name, _, _)| name);
+            crate::noticeboard::post(
+                crate::noticeboard::MESSAGE,
+                "",
+                &crate::hub::mavlink_v1_notice(&name, &crate::noticeboard::application_name()),
+            );
+        });
+        crate::hub::lock()
+            .take_notices()
+            .iter()
+            .for_each(|(kind, body)| {
+                crate::noticeboard::post_from_vehicle(kind, body);
+            });
+        announce_notices();
+    });
+    crate::pumpguard::guarded("links", || crate::corelinks::tick(crate::hub::now_ms()));
+    crate::pumpguard::guarded("heartbeat", || {
+        if crate::vehiclefacade::switched_on() {
+            crate::gcsheartbeat::tick(crate::hub::now_ms());
+        }
+    });
+    crate::pumpguard::guarded("sticks", || {
+        crate::virtualjoystick::flush(web_time::Instant::now())
+    });
+    crate::pumpguard::guarded("rest", || {
+        crate::nmea::maintain();
+        crate::usbradio::maintain();
+        crate::applog::flush_to_disk();
+        crate::signingkeys::tick(crate::hub::now_ms());
+        if crate::vehiclefacade::switched_on() {
+            if crate::hub::lock().remote_inputs_due(crate::hub::now_ms()) {
+                let (settings, fix) = crate::remoteidview::inputs(
+                    &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
+                    crate::hub::now_us() / 1000,
+                );
+                crate::hub::lock().set_remote_inputs(settings, fix, crate::hub::now_ms());
+            }
+            crate::telemetrylog::vehicles(crate::hub::lock().vehicle_ids().len());
+            crate::mavlinklog::tick();
+            let logged: Vec<crate::csvlog::Logged> = {
+                let hub = crate::hub::lock();
+                (0..hub.vehicle_ids().len())
+                    .filter_map(|listed| {
+                        hub.listed(listed).map(|vehicle| crate::csvlog::Logged {
+                            id: vehicle.id,
+                            listed,
+                            armed: vehicle.armed(),
+                            sub: vehicle.is_ardusub(),
+                        })
+                    })
+                    .collect()
+            };
+            crate::csvlog::tick(
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
+                &logged,
+                crate::hub::now_ms(),
+            );
+            crate::subtitles::tick(
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
+                crate::hub::now_ms(),
+            );
+            crate::forwarding::maintain();
+            crate::ntrip::sync();
+            crate::joystickhost::tick(crate::hub::now_ms(), &CORE.watched());
+            crate::wfbhost::tick(crate::hub::now_ms());
+            crate::camsettings::tick(crate::hub::now_ms());
+            crate::followme::tick(
+                &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
+                crate::hub::now_ms(),
+            );
+            crate::detections::maintain(&crate::settingsstore::Owner(
+                crate::vehiclefacade::Facade(Hostless),
+            ));
+            crate::gimbalgeo::set_lens(crate::gimbalgeo::lens_of(&crate::settingsstore::Owner(
+                crate::vehiclefacade::Facade(Hostless),
+            )));
+            let gimbals_live = crate::hub::lock().any_gimbals();
+            if crate::gimbal::announce_due(crate::hub::now_ms(), gimbals_live) {
+                CORE.on_event(crate::gimbal::GIMBAL_CHANGED, "null")
+                    .iter()
+                    .for_each(|(path, json)| announce(path, json));
+            }
+            if crate::payloadrail::take_changed() {
+                CORE.on_event(crate::payloadrail::RAIL_CHANGED, "null")
+                    .iter()
+                    .for_each(|(path, json)| announce(path, json));
+            }
+            if crate::sixpos::take_changed() {
+                CORE.on_event(crate::sixpos::SIX_POS_CHANGED, "null")
+                    .iter()
+                    .for_each(|(path, json)| announce(path, json));
+            }
+            if crate::mavinspect::lock().tick(crate::hub::now_ms()) {
+                CORE.on_event(crate::mavinspect::INSPECTOR_CHANGED, "null")
+                    .iter()
+                    .for_each(|(path, json)| announce(path, json));
+            }
+        }
+        announce_guided();
+        if crate::viewer3d::take_parsed() {
+            CORE.on_event(crate::viewer3d::VIEWER3D_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        crate::devicefind::tick(crate::hub::now_ms());
+        if crate::deeplinksetup::take_changed() {
+            CORE.on_event(crate::deeplinksetup::SETUP_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        let watched = CORE.watched();
+        crate::deviceviews::follow_watched(&watched);
+        crate::videohost::follow_previews(&watched);
+        if crate::deviceviews::take_changed() {
+            CORE.on_event(crate::deviceviews::VIEWS_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::devicewizard::take_changed() {
+            CORE.on_event(crate::devicewizard::WIZARD_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::deviceflights::take_render_changed() {
+            CORE.on_event(crate::deviceflights::RENDER_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::synthview::take_changed() {
+            CORE.on_event(crate::synthview::SYNTHETIC_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::map3d::take_changed() {
+            CORE.on_event(crate::map3d::MAP3D_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::lens::take_changed() {
+            CORE.on_event(crate::lens::LENS_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        if crate::devicetrack::take_changed() {
+            CORE.on_event(crate::devicetrack::TRACK_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        crate::routerec::tick(crate::hub::now_ms());
+        if crate::routerec::take_changed() {
+            CORE.on_event(crate::routerec::ROUTE_CHANGED, "null")
+                .iter()
+                .for_each(|(path, json)| announce(path, json));
+        }
+        crate::adsb::pump(crate::hub::now_ms());
+        let changed = if poll_due() {
+            CORE.poll()
+        } else {
+            CORE.poll_motion()
+        };
+        changed.iter().for_each(|(path, json)| announce(path, json));
+        if crate::detections::lock().went_stale(crate::hub::now_ms()) {
+            announce_detections();
+        }
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_mission(request_json: *const c_char) -> *mut c_char {
+    let request: serde_json::Value =
+        serde_json::from_str(&text(request_json)).unwrap_or(serde_json::Value::Null);
+    let vehicle = request
+        .get("vehicle")
+        .and_then(serde_json::Value::as_u64)
+        .map(|id| id as u8);
+    let sent = crate::hub::lock().mission_request(vehicle, &request, crate::hub::now_ms());
+    give(match sent {
+        Ok(outbound) => {
+            deliver(outbound);
+            serde_json::json!({ "ok": true }).to_string()
+        }
+        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_guided(action_json: *const c_char) -> *mut c_char {
+    let action: serde_json::Value =
+        serde_json::from_str(&text(action_json)).unwrap_or(serde_json::Value::Null);
+    let vehicle = action
+        .get("vehicle")
+        .and_then(serde_json::Value::as_u64)
+        .map(|id| id as u8);
+    let started = crate::hub::lock().guided(vehicle, &action, crate::hub::now_ms());
+    give(match started {
+        Ok(outbound) => {
+            start_pump();
+            deliver(outbound);
+            announce_guided();
+            serde_json::json!({ "ok": true }).to_string()
+        }
+        Err(reason) => serde_json::json!({ "ok": false, "reason": reason }).to_string(),
+    })
+}
+
+fn install_hub_sink() {
+    HUB_SINK.get_or_init(|| {
+        let sink: crate::linkhost::FrameSink =
+            std::sync::Arc::new(|frame: &crate::transport::Frame| {
+                if !frame.replay {
+                    let verdict = crate::signing::lock().inbound(
+                        frame.link,
+                        frame.header.system_id,
+                        &frame.raw,
+                        &frame.message,
+                        &|| crate::signingkeys::load().all(),
+                        crate::hub::now_ms(),
+                    );
+                    verdict.notices.iter().for_each(|notice| {
+                        crate::noticeboard::post_from_vehicle(crate::noticeboard::MESSAGE, notice);
+                    });
+                    if !verdict.accept {
+                        return;
+                    }
+                }
+                let dropped = crate::hub::v1_dropped(frame.v2, &frame.message);
+                if crate::vehiclefacade::switched_on() && !dropped {
+                    crate::telemetrylog::received(frame);
+                }
+                let outbound = {
+                    let mut hub = crate::hub::lock();
+                    let outbound = hub.on_frame(
+                        crate::hub::Origin {
+                            link: frame.link,
+                            replay: frame.replay,
+                            v2: frame.v2,
+                        },
+                        &frame.header,
+                        &frame.message,
+                        crate::hub::now_us(),
+                        crate::hub::now_ms(),
+                    );
+                    hub.note_aircast_link(&frame.header, &frame.message, &frame.raw);
+                    outbound
+                };
+                deliver(outbound);
+                if crate::vehiclefacade::switched_on() && !dropped {
+                    crate::forwarding::forward(frame);
+                    crate::apmfollow::relay(frame);
+                    let (vehicles, active) = {
+                        let hub = crate::hub::lock();
+                        (hub.vehicle_ids(), hub.active_id())
+                    };
+                    crate::mavinspect::lock().observe(frame, &vehicles, active);
+                }
+            });
+        crate::linkhost::TRANSPORTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_frame_sink(Some(sink));
+        let extra: crate::linkhost::ExtraSink =
+            std::sync::Arc::new(|extra: &crate::transport::Extra| {
+                if !crate::signing::lock().accepts_undecoded(extra.link, &extra.raw) {
+                    return;
+                }
+                let outbound = crate::hub::lock().on_extra(
+                    &extra.header,
+                    extra.msgid,
+                    &crate::mavinspect::payload(&extra.raw, extra.v2),
+                );
+                deliver(outbound);
+                if crate::vehiclefacade::switched_on() {
+                    let (vehicles, active) = {
+                        let hub = crate::hub::lock();
+                        (hub.vehicle_ids(), hub.active_id())
+                    };
+                    crate::mavinspect::lock().observe_extra(extra, &vehicles, active);
+                }
+            });
+        crate::linkhost::TRANSPORTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_extra_sink(Some(extra));
+    });
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_link_open(config_json: *const c_char) -> *mut c_char {
+    install_hub_sink();
+    start_pump();
+    outcome(crate::linkhost::open_json(
+        &crate::linkhost::TRANSPORTS,
+        &text(config_json),
+    ))
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_link_close(id: u32, reason: *const c_char) -> bool {
+    let closed = crate::linkhost::close(&crate::linkhost::TRANSPORTS, id, &text(reason));
+    crate::hub::lock().link_closed(id);
+    closed
+}
+
+fn announce(path: &str, json: &str) {
+    let handler = *HEAD.lock().unwrap();
+    if let Some(handler) = handler {
+        let (path, json) = (c(path), c(json));
+        unsafe { handler(path.as_ptr(), json.as_ptr()) };
+    }
+}
+
+fn announce_plan() {
+    CORE.on_event(crate::coreplan::CHANGED, "null")
+        .iter()
+        .for_each(|(path, json)| announce(path, json));
+}
+
+fn announce_detections() {
+    let snapshot = crate::detections::lock()
+        .snapshot(crate::hub::now_ms())
+        .to_string();
+    announce("view.detections", &snapshot);
+}
+
+fn announce_adsb() {
+    let snapshot = crate::adsb::lock()
+        .announced(crate::hub::now_ms())
+        .to_string();
+    announce("view.adsbTraffic", &snapshot);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_settings_open(path: *const c_char) {
+    crate::settingsstore::open(std::path::Path::new(&text(path)));
+    crate::applog::load_categories();
+    crate::diaglog::start();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_gcs_position_source(token: *const c_char) {
+    let token = if token.is_null() {
+        String::new()
+    } else {
+        unsafe { CStr::from_ptr(token) }
+            .to_string_lossy()
+            .into_owned()
+    };
+    crate::gcsposition::lock().host_source(crate::gcsposition::Source::from_token(&token));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn qgc_core_gcs_position_update(
+    latitude: f64,
+    longitude: f64,
+    altitude: f64,
+    horizontal_accuracy_m: f64,
+    vertical_accuracy_m: f64,
+    direction_deg: f64,
+    direction_accuracy_deg: f64,
+) {
+    let update = crate::gcsposition::Update {
+        latitude: Some(latitude),
+        longitude: Some(longitude),
+        altitude: Some(altitude),
+        horizontal_accuracy_m: Some(horizontal_accuracy_m),
+        vertical_accuracy_m: Some(vertical_accuracy_m),
+        direction_deg: Some(direction_deg),
+        direction_accuracy_deg: Some(direction_accuracy_deg),
+        ground_speed_m_s: None,
+    };
+    crate::gcsposition::report(update);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn qgc_core_gcs_position_error(code: i64) {
+    crate::gcsposition::lock().on_error(code);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn qgc_core_video_take_restart(channel: i32) -> bool {
+    usize::try_from(channel).is_ok_and(crate::videohost::take_restart)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_set_map_cache_path(path: *const c_char) {
+    let path = text(path);
+    crate::terrainservice::set_cache_path(
+        (!path.is_empty()).then(|| std::path::PathBuf::from(path)),
+    );
+}

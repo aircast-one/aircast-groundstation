@@ -1,0 +1,1283 @@
+{
+    "camera-high-altitude": {
+        "adjustedFootprintFrontal": "36.8372093",
+        "adjustedFootprintSide": "55.2558140",
+        "distanceToSurface": 120,
+        "focalLength": 8.6,
+        "frontalOverlap": 70,
+        "imageDensity": "3.3659731",
+        "imageHeight": 3648,
+        "imageWidth": 5472,
+        "kind": "camera",
+        "landscape": true,
+        "sensorHeight": 8.8,
+        "sensorWidth": 13.2,
+        "sideOverlap": 70
+    },
+    "camera-landscape": {
+        "adjustedFootprintFrontal": "15.3488372",
+        "adjustedFootprintSide": "23.0232558",
+        "distanceToSurface": 50,
+        "focalLength": 8.6,
+        "frontalOverlap": 70,
+        "imageDensity": "1.4024888",
+        "imageHeight": 3648,
+        "imageWidth": 5472,
+        "kind": "camera",
+        "landscape": true,
+        "sensorHeight": 8.8,
+        "sensorWidth": 13.2,
+        "sideOverlap": 70
+    },
+    "camera-long-lens": {
+        "adjustedFootprintFrontal": "32.0000000",
+        "adjustedFootprintSide": "48.0000000",
+        "distanceToSurface": 80,
+        "focalLength": 24,
+        "frontalOverlap": 60,
+        "imageDensity": "2.0000000",
+        "imageHeight": 4000,
+        "imageWidth": 6000,
+        "kind": "camera",
+        "landscape": true,
+        "sensorHeight": 24,
+        "sensorWidth": 36,
+        "sideOverlap": 60
+    },
+    "camera-low-overlap": {
+        "adjustedFootprintFrontal": "40.9302326",
+        "adjustedFootprintSide": "69.0697674",
+        "distanceToSurface": 50,
+        "focalLength": 8.6,
+        "frontalOverlap": 20,
+        "imageDensity": "1.4024888",
+        "imageHeight": 3648,
+        "imageWidth": 5472,
+        "kind": "camera",
+        "landscape": true,
+        "sensorHeight": 8.8,
+        "sensorWidth": 13.2,
+        "sideOverlap": 10
+    },
+    "camera-portrait": {
+        "adjustedFootprintFrontal": "23.0232558",
+        "adjustedFootprintSide": "15.3488372",
+        "distanceToSurface": 50,
+        "focalLength": 8.6,
+        "frontalOverlap": 70,
+        "imageDensity": "1.4024888",
+        "imageHeight": 3648,
+        "imageWidth": 5472,
+        "kind": "camera",
+        "landscape": false,
+        "sensorHeight": 8.8,
+        "sensorWidth": 13.2,
+        "sideOverlap": 70
+    },
+    "concave-0deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5442466 47.3995000,8.5442466 47.3995000,8.5450414 47.3960000,8.5450414 47.3960000,8.5458361 47.3995000,8.5458363 47.3995000,8.5466311 47.3960000,8.5466309 47.3960000,8.5474257 47.3975710,8.5474258 47.3977034,8.5482206 47.3960000,8.5482205 47.3960000,8.5490153 47.3978359,8.5490154 47.3979684,8.5498103 47.3960000,8.5498101",
+        "turnAround": 0
+    },
+    "concave-0deg-refly": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "refly": true,
+        "transects": "47.3960000,8.5442466 47.3995000,8.5442466 47.3995000,8.5450414 47.3960000,8.5450414 47.3960000,8.5458361 47.3995000,8.5458363 47.3995000,8.5466311 47.3960000,8.5466309 47.3960000,8.5474257 47.3975710,8.5474258 47.3977034,8.5482206 47.3960000,8.5482205 47.3960000,8.5490153 47.3978359,8.5490154 47.3979684,8.5498103 47.3960000,8.5498101 47.3963815,8.5500000 47.3963816,8.5440000 47.3969213,8.5440000 47.3969211,8.5500000 47.3974608,8.5500000 47.3974610,8.5440000 47.3980006,8.5440000 47.3980006,8.5470000 47.3985403,8.5470000 47.3985403,8.5440000 47.3990800,8.5440000 47.3990799,8.5470000",
+        "turnAround": 0
+    },
+    "concave-60deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 60,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3995000,8.5443675 47.3993559,8.5440000 47.3987328,8.5440000 47.3995000,8.5459572 47.3992856,8.5470000 47.3981096,8.5440000 47.3974865,8.5440000 47.3986625,8.5470000 47.3980393,8.5470000 47.3968633,8.5440000 47.3962401,8.5440000 47.3975620,8.5473721 47.3979689,8.5500000 47.3960000,8.5449771 47.3960000,8.5465667 47.3973458,8.5500000 47.3967227,8.5500000 47.3960000,8.5481564 47.3960000,8.5497461 47.3960995,8.5500000",
+        "turnAround": 0
+    },
+    "concave-60deg-refly": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 60,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "refly": true,
+        "transects": "47.3995000,8.5443675 47.3993559,8.5440000 47.3987328,8.5440000 47.3995000,8.5459572 47.3992856,8.5470000 47.3981096,8.5440000 47.3974865,8.5440000 47.3986625,8.5470000 47.3980393,8.5470000 47.3968633,8.5440000 47.3962401,8.5440000 47.3975620,8.5473721 47.3979689,8.5500000 47.3960000,8.5449771 47.3960000,8.5465667 47.3973458,8.5500000 47.3967227,8.5500000 47.3960000,8.5481564 47.3960000,8.5497461 47.3960995,8.5500000 47.3979611,8.5500000 47.3979952,8.5499710 47.3978612,8.5491672 47.3968816,8.5500000 47.3960000,8.5498318 47.3995000,8.5468561 47.3995000,8.5459383 47.3960000,8.5489141 47.3960000,8.5479963 47.3995000,8.5450205 47.3995000,8.5441027 47.3960000,8.5470786 47.3960000,8.5461609 47.3985415,8.5440000 47.3974621,8.5440000 47.3960000,8.5452432 47.3960000,8.5443255 47.3963828,8.5440000",
+        "turnAround": 0
+    },
+    "concave-alternate": {
+        "alternate": true,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5442466 47.3995000,8.5442466 47.3995000,8.5458363 47.3960000,8.5458361 47.3960000,8.5474257 47.3975710,8.5474258 47.3978359,8.5490154 47.3960000,8.5490153 47.3960000,8.5498101 47.3979684,8.5498103 47.3977034,8.5482206 47.3960000,8.5482205 47.3960000,8.5466309 47.3995000,8.5466311 47.3995000,8.5450414 47.3960000,8.5450414",
+        "turnAround": 0
+    },
+    "corridor-bent": {
+        "corridorWidth": 120,
+        "entryPoint": 0,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "transects": "47.3962173,8.5437644 47.3976364,8.5466026 47.3995000,8.5466026 47.3995000,8.5473974 47.3973636,8.5473974 47.3957827,8.5442356",
+        "turnAround": 0
+    },
+    "corridor-bent-entry-1": {
+        "corridorWidth": 120,
+        "entryPoint": 1,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "transects": "47.3957827,8.5442356 47.3973636,8.5473974 47.3995000,8.5473974 47.3995000,8.5466026 47.3976364,8.5466026 47.3962173,8.5437644",
+        "turnAround": 0
+    },
+    "corridor-bent-entry-2": {
+        "corridorWidth": 120,
+        "entryPoint": 2,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "transects": "47.3995000,8.5466026 47.3976364,8.5466026 47.3962173,8.5437644 47.3957827,8.5442356 47.3973636,8.5473974 47.3995000,8.5473974",
+        "turnAround": 0
+    },
+    "corridor-bent-entry-3": {
+        "corridorWidth": 120,
+        "entryPoint": 3,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "transects": "47.3995000,8.5473974 47.3973636,8.5473974 47.3957827,8.5442356 47.3962173,8.5437644 47.3976364,8.5466026 47.3995000,8.5466026",
+        "turnAround": 0
+    },
+    "corridor-items-bent": {
+        "corridorWidth": 120,
+        "distanceToSurface": 60,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.3962173,8.5437644,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.3976364,8.5466026,60]",
+            "16 3 [0,0,0,null,47.3995,8.5466026,60]",
+            "16 3 [0,0,0,null,47.3995,8.5473974,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.3973636,8.5473974,60]",
+            "16 3 [0,0,0,null,47.3957827,8.5442356,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "corridorItems",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "triggerDistance": 40,
+        "turnAround": 0
+    },
+    "corridor-items-straight": {
+        "corridorWidth": 120,
+        "distanceToSurface": 60,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.396,8.5436026,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5436026,60]",
+            "16 3 [0,0,0,null,47.399,8.5443974,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5443974,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "corridorItems",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "triggerDistance": 40,
+        "turnAround": 0
+    },
+    "corridor-items-turn": {
+        "corridorWidth": 120,
+        "distanceToSurface": 60,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.3957302,8.5436026,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5436026,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5436026,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5436026,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5443974,60]",
+            "16 3 [0,0,0,null,47.399,8.5443974,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5443974,60]",
+            "16 3 [0,0,0,null,47.3957302,8.5443974,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "corridorItems",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "triggerDistance": 40,
+        "turnAround": 30
+    },
+    "corridor-single": {
+        "corridorWidth": 40,
+        "entryPoint": 0,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "transects": "47.3960000,8.5440000 47.3975000,8.5470000 47.3995000,8.5470000",
+        "turnAround": 0
+    },
+    "corridor-straight": {
+        "corridorWidth": 120,
+        "entryPoint": 0,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "transects": "47.3960000,8.5436026 47.3990000,8.5436026 47.3990000,8.5443974 47.3960000,8.5443974",
+        "turnAround": 0
+    },
+    "corridor-straight-turn": {
+        "corridorWidth": 120,
+        "entryPoint": 0,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "transects": "47.3957302,8.5436026 47.3960000,8.5436026 47.3990000,8.5436026 47.3992698,8.5436026 47.3992698,8.5443974 47.3990000,8.5443974 47.3960000,8.5443974 47.3957302,8.5443974",
+        "turnAround": 30
+    },
+    "corridor-straight-wide": {
+        "corridorWidth": 300,
+        "entryPoint": 0,
+        "gridSpacing": 60,
+        "kind": "corridor",
+        "polyline": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "transects": "47.3960000,8.5424104 47.3990000,8.5424103 47.3990000,8.5432052 47.3960000,8.5432052 47.3960000,8.5440000 47.3990000,8.5440000 47.3990000,8.5447948 47.3960000,8.5447948 47.3960000,8.5455896 47.3990000,8.5455897",
+        "turnAround": 0
+    },
+    "items-concave-0deg": {
+        "distanceToSurface": 60,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.396,8.5442466,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.3995,8.5442466,60]",
+            "16 3 [0,0,0,null,47.3995,8.5450414,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5450414,60]",
+            "16 3 [0,0,0,null,47.396,8.5458361,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.3995,8.5458363,60]",
+            "16 3 [0,0,0,null,47.3995,8.5466311,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5466309,60]",
+            "16 3 [0,0,0,null,47.396,8.5474257,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.397571,8.5474258,60]",
+            "16 3 [0,0,0,null,47.3977034,8.5482206,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5482205,60]",
+            "16 3 [0,0,0,null,47.396,8.5490153,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.3978359,8.5490154,60]",
+            "16 3 [0,0,0,null,47.3979684,8.5498103,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5498101,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "items",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ],
+        "turnAround": 0
+    },
+    "items-square-0deg": {
+        "distanceToSurface": 60,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.396,8.5447092,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5447092,60]",
+            "16 3 [0,0,0,null,47.399,8.545504,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.545504,60]",
+            "16 3 [0,0,0,null,47.396,8.5462987,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5462989,60]",
+            "16 3 [0,0,0,null,47.399,8.5470937,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5470935,60]",
+            "16 3 [0,0,0,null,47.396,8.5478883,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5478885,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "items",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "turnAround": 0
+    },
+    "items-square-turnaround": {
+        "distanceToSurface": 60,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "items": [
+            "16 3 [0,0,0,null,47.3957302,8.5447092,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5447092,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5447092,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5447092,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5455041,60]",
+            "16 3 [0,0,0,null,47.399,8.545504,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.545504,60]",
+            "16 3 [0,0,0,null,47.3957302,8.545504,60]",
+            "16 3 [0,0,0,null,47.3957302,8.5462987,60]",
+            "16 3 [0,0,0,null,47.396,8.5462987,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5462989,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5462989,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5470937,60]",
+            "16 3 [0,0,0,null,47.399,8.5470937,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.396,8.5470935,60]",
+            "16 3 [0,0,0,null,47.3957302,8.5470935,60]",
+            "16 3 [0,0,0,null,47.3957302,8.5478883,60]",
+            "16 3 [0,0,0,null,47.396,8.5478883,60]",
+            "206 2 [40,0,1,0,0,0,0]",
+            "16 3 [0,0,0,null,47.399,8.5478885,60]",
+            "16 3 [0,0,0,null,47.3992698,8.5478886,60]",
+            "206 2 [0,0,1,0,0,0,0]"
+        ],
+        "kind": "items",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "turnAround": 30
+    },
+    "offset-concave-minus": {
+        "kind": "offset",
+        "moved": "47.3957751,8.5436688 47.3957751,8.5503312 47.3982867,8.5503312 47.3977867,8.5473312 47.3997249,8.5473312 47.3997249,8.5436688",
+        "offset": -25,
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ]
+    },
+    "offset-concave-plus": {
+        "kind": "offset",
+        "moved": "47.3962249,8.5443312 47.3962249,8.5496688 47.3977133,8.5496688 47.3972133,8.5466688 47.3992751,8.5466688 47.3992751,8.5443312",
+        "offset": 25,
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.398,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3975,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.544
+            }
+        ]
+    },
+    "offset-square-minus": {
+        "kind": "offset",
+        "moved": "47.3956402,8.5434701 47.3956402,8.5485299 47.3993598,8.5485299 47.3993598,8.5434701",
+        "offset": -40,
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ]
+    },
+    "offset-square-plus": {
+        "kind": "offset",
+        "moved": "47.3963598,8.5445299 47.3963598,8.5474701 47.3986402,8.5474701 47.3986402,8.5445299",
+        "offset": 40,
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ]
+    },
+    "offset-triangle-plus": {
+        "kind": "offset",
+        "moved": "47.3965397,8.5453822 47.3965397,8.5486178 47.3984271,8.5470000",
+        "offset": 60,
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ]
+    },
+    "square-0deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5447092 47.3990000,8.5447092 47.3990000,8.5455040 47.3960000,8.5455040 47.3960000,8.5462987 47.3990000,8.5462989 47.3990000,8.5470937 47.3960000,8.5470935 47.3960000,8.5478883 47.3990000,8.5478885",
+        "turnAround": 0
+    },
+    "square-30deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 30,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3990000,8.5448672 47.3979802,8.5440000 47.3969008,8.5440000 47.3990000,8.5457850 47.3990000,8.5467028 47.3960000,8.5441518 47.3960000,8.5450695 47.3990000,8.5476206 47.3983669,8.5480000 47.3960000,8.5459873 47.3960000,8.5469050 47.3972876,8.5480000 47.3962084,8.5480000 47.3960000,8.5478228",
+        "turnAround": 0
+    },
+    "square-90deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 90,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3989161,8.5480000 47.3989162,8.5440000 47.3983765,8.5440000 47.3983765,8.5480000 47.3978368,8.5480000 47.3978369,8.5440000 47.3972972,8.5440000 47.3972971,8.5480000 47.3967574,8.5480000 47.3967575,8.5440000 47.3962178,8.5440000 47.3962178,8.5480000",
+        "turnAround": 0
+    },
+    "square-alternate": {
+        "alternate": true,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5447092 47.3990000,8.5447092 47.3990000,8.5462989 47.3960000,8.5462987 47.3960000,8.5478883 47.3990000,8.5478885 47.3990000,8.5470937 47.3960000,8.5470935 47.3960000,8.5455040 47.3990000,8.5455040",
+        "turnAround": 0
+    },
+    "square-entry-1": {
+        "alternate": false,
+        "entryPoint": 1,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5478883 47.3990000,8.5478885 47.3990000,8.5470937 47.3960000,8.5470935 47.3960000,8.5462987 47.3990000,8.5462989 47.3990000,8.5455040 47.3960000,8.5455040 47.3960000,8.5447092 47.3990000,8.5447092",
+        "turnAround": 0
+    },
+    "square-entry-2": {
+        "alternate": false,
+        "entryPoint": 2,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3990000,8.5447092 47.3960000,8.5447092 47.3960000,8.5455040 47.3990000,8.5455040 47.3990000,8.5462989 47.3960000,8.5462987 47.3960000,8.5470935 47.3990000,8.5470937 47.3990000,8.5478885 47.3960000,8.5478883",
+        "turnAround": 0
+    },
+    "square-entry-3": {
+        "alternate": false,
+        "entryPoint": 3,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3990000,8.5478885 47.3960000,8.5478883 47.3960000,8.5470935 47.3990000,8.5470937 47.3990000,8.5462989 47.3960000,8.5462987 47.3960000,8.5455040 47.3990000,8.5455040 47.3990000,8.5447092 47.3960000,8.5447092",
+        "turnAround": 0
+    },
+    "square-neg45deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": -45,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5441356 47.3960921,8.5440000 47.3968553,8.5440000 47.3960000,8.5452596 47.3960000,8.5463836 47.3976185,8.5440000 47.3983817,8.5440000 47.3960000,8.5475075 47.3964288,8.5480000 47.3990000,8.5442135 47.3990000,8.5453375 47.3971921,8.5480000 47.3979553,8.5480000 47.3990000,8.5464615 47.3990000,8.5475856 47.3987186,8.5480000",
+        "turnAround": 0
+    },
+    "square-tight-spacing": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 20,
+        "gridAngle": 0,
+        "gridSpacing": 25,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5441793 47.3990000,8.5441793 47.3990000,8.5445105 47.3960000,8.5445105 47.3960000,8.5448416 47.3990000,8.5448417 47.3990000,8.5451729 47.3960000,8.5451728 47.3960000,8.5455040 47.3990000,8.5455040 47.3990000,8.5458352 47.3960000,8.5458351 47.3960000,8.5461663 47.3990000,8.5461664 47.3990000,8.5464976 47.3960000,8.5464974 47.3960000,8.5468286 47.3990000,8.5468288 47.3990000,8.5471599 47.3960000,8.5471598 47.3960000,8.5474909 47.3990000,8.5474911 47.3990000,8.5478223 47.3960000,8.5478221",
+        "turnAround": 0
+    },
+    "square-turnaround": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.548
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.399,
+                "longitude": 8.544
+            }
+        ],
+        "refly": false,
+        "transects": "47.3957302,8.5447092 47.3960000,8.5447092 47.3990000,8.5447092 47.3992698,8.5447092 47.3992698,8.5455041 47.3990000,8.5455040 47.3960000,8.5455040 47.3957302,8.5455040 47.3957302,8.5462987 47.3960000,8.5462987 47.3990000,8.5462989 47.3992698,8.5462989 47.3992698,8.5470937 47.3990000,8.5470937 47.3960000,8.5470935 47.3957302,8.5470935 47.3957302,8.5478883 47.3960000,8.5478883 47.3990000,8.5478885 47.3992698,8.5478886",
+        "turnAround": 30
+    },
+    "triangle-0deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 0,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "refly": false,
+        "transects": "47.3960000,8.5442466 47.3962877,8.5442466 47.3972150,8.5450414 47.3960000,8.5450414 47.3960000,8.5458361 47.3981423,8.5458362 47.3990696,8.5466311 47.3960000,8.5466309 47.3960000,8.5474257 47.3990032,8.5474259 47.3980760,8.5482207 47.3960000,8.5482205 47.3960000,8.5490153 47.3971488,8.5490154 47.3962216,8.5498101 47.3960000,8.5498101",
+        "turnAround": 0
+    },
+    "triangle-45deg": {
+        "alternate": false,
+        "entryPoint": 0,
+        "frontalSpacing": 40,
+        "gridAngle": 45,
+        "gridSpacing": 60,
+        "kind": "survey",
+        "polygon": [
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.544
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.396,
+                "longitude": 8.55
+            },
+            {
+                "altitude": 0,
+                "latitude": 47.3995,
+                "longitude": 8.547
+            }
+        ],
+        "refly": false,
+        "transects": "47.3991002,8.5473427 47.3979869,8.5457030 47.3961612,8.5441382 47.3986178,8.5477563 47.3981353,8.5481698 47.3960000,8.5450248 47.3960000,8.5461488 47.3976529,8.5485833 47.3971705,8.5489968 47.3960000,8.5472729 47.3960000,8.5483969 47.3966880,8.5494103 47.3962056,8.5498238 47.3960000,8.5495209",
+        "turnAround": 0
+    }
+}

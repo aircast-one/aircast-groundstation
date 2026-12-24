@@ -1,0 +1,266 @@
+{
+    "version": 1,
+    "fileType": "FactMetaData",
+    "QGC.MetaData.Facts": [
+        {
+            "name": "autoConnectUDP",
+            "shortDesc": "Automatically connect to vehicles detected on UDP network connections.",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to a vehicle which is detected on a UDP communication link.",
+            "type": "bool",
+            "default": false,
+            "label": "Automatically open a connection over UDP",
+            "keywords": "auto connect,udp"
+        },
+        {
+            "name": "autoConnectPixhawk",
+            "shortDesc": "Automatically connect to Pixhawk autopilots detected on USB.",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to a Pixhawk board which is connected via USB.",
+            "type": "bool",
+            "default": true,
+            "label": "Automatically connect to a Pixhawk board",
+            "keywords": "auto connect,pixhawk,usb"
+        },
+        {
+            "name": "autoConnectSiKRadio",
+            "shortDesc": "Automatically connect to SiK radio modules detected on serial/USB.",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to a vehicle which is detected on a SiK Radio communication link.",
+            "type": "bool",
+            "default": true,
+            "label": "Automatically connect to a SiK Radio",
+            "keywords": "auto connect,sik radio"
+        },
+        {
+            "name": "autoConnectRTKGPS",
+            "shortDesc": "Automatically connect to RTK GPS receivers detected on USB.",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to an RTK GPS which is connected via USB.",
+            "type": "bool",
+            "default": true,
+            "label": "Automatically connect to an RTK GPS",
+            "keywords": "auto connect,rtk gps"
+        },
+        {
+            "name": "autoConnectLibrePilot",
+            "shortDesc": "Automatically connect to LibrePilot autopilots detected on USB.",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to a LibrePilot board which is connected via USB.",
+            "type": "bool",
+            "default": true,
+            "label": "Automatically connect to a LibrePilot",
+            "keywords": "auto connect,librepilot"
+        },
+        {
+            "name": "nmeaSource",
+            "shortDesc": "NMEA GPS source for GCS position",
+            "longDesc": "NMEA GPS source for GCS position",
+            "type": "uint32",
+            "enumStrings": "Disabled,UDP Port,Serial Port",
+            "enumValues": "0,1,2",
+            "default": 0,
+            "label": "NMEA GPS source for GCS position"
+        },
+        {
+            "name": "autoConnectNmeaPort",
+            "shortDesc": "NMEA GPS serial device for GCS position",
+            "longDesc": "NMEA GPS serial device for GCS position",
+            "type": "string",
+            "default": "",
+            "label": "NMEA GPS serial device for GCS position"
+        },
+        {
+            "name": "autoConnectNmeaBaud",
+            "shortDesc": "NMEA GPS Baudrate",
+            "longDesc": "NMEA GPS Baudrate",
+            "type": "uint32",
+            "default": 4800,
+            "label": "NMEA GPS Baudrate"
+        },
+        {
+            "name": "usbRadioPort",
+            "shortDesc": "Radio streaming its channels over USB with an EdgeTX script",
+            "longDesc": "A radio running the Aircast USB radio script (aircast-usb.lua) streams its channels over USB serial. On the radio: SYS → Hardware → USB-VCP set to LUA; plug in and choose USB Serial (VCP); then SYS → Tools → Aircast USB. While it streams, its channels 1 to 18 fly the active vehicle as RC overrides. Off sends nothing.",
+            "type": "string",
+            "default": "",
+            "label": "Radio on USB (EdgeTX script)"
+        },
+        {
+            "name": "usbRadioStandby",
+            "shortDesc": "Network standby (4G / Starlink): the radio flies over its own link, and the aircraft's network link takes over with its channels if that link drops",
+            "longDesc": "The radio's channels go to the aircraft's computer instead of the flight controller. While the radio's own link flies the aircraft they are held back; if that link fades or the flight controller reports a radio failsafe, the aircraft's computer flies these channels over its network link (4G, Starlink or any IP link) until the radio's link is good again. ArduPilot multicopters with aircastd only.",
+            "type": "bool",
+            "default": false,
+            "label": "Network standby (4G / Starlink)"
+        },
+        {
+            "name": "usbRadioPitchChannel",
+            "shortDesc": "Camera pitch channel",
+            "longDesc": "The radio channel that tilts the camera: its lowest value points straight down, its highest straight ahead. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 18,
+            "label": "Camera pitch channel"
+        },
+        {
+            "name": "usbRadioYawChannel",
+            "shortDesc": "Camera yaw channel",
+            "longDesc": "The radio channel that turns the camera left and right: off its centre the camera keeps turning, faster the further over, and back in the centre it stops. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 20,
+            "label": "Camera yaw channel"
+        },
+        {
+            "name": "usbRadioYawSpeed",
+            "shortDesc": "Camera yaw speed",
+            "longDesc": "How fast the yaw channel turns the camera with its slider all the way over. A small move nudges the camera slowly and the speed rises toward this as the slider goes further over: halfway is about a quarter of it.",
+            "type": "uint8",
+            "min": 1,
+            "max": 180,
+            "default": 60,
+            "units": "deg/s",
+            "label": "Camera yaw speed"
+        },
+        {
+            "name": "usbRadioZoomChannel",
+            "shortDesc": "Camera zoom channel",
+            "longDesc": "The radio channel that sets the camera's zoom level, from wide at its lowest to full zoom at its highest. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 21,
+            "label": "Camera zoom channel"
+        },
+        {
+            "name": "usbRadioPictureChannel",
+            "shortDesc": "Camera picture channel",
+            "longDesc": "A three-position switch: visible, the camera's own picture, thermal. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 22,
+            "label": "Camera picture channel"
+        },
+        {
+            "name": "usbRadioPaletteChannel",
+            "shortDesc": "Thermal palette channel",
+            "longDesc": "A momentary switch: each press steps to the next thermal palette. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 24,
+            "label": "Thermal palette channel"
+        },
+        {
+            "name": "usbRadioDropChannel",
+            "shortDesc": "Payload drop channel",
+            "longDesc": "Flipping it up drops the payload, once the drop is armed. It has to read up on two lines in a row. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 11,
+            "label": "Payload drop channel"
+        },
+        {
+            "name": "usbRadioArmChannel",
+            "shortDesc": "Payload arm channel",
+            "longDesc": "High arms the payload drop; the middle and low positions keep it safe. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 12,
+            "label": "Payload arm channel"
+        },
+        {
+            "name": "usbRadioBayChannel",
+            "shortDesc": "Payload bay channel",
+            "longDesc": "A six-position switch picking the bay the drop releases. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 5,
+            "label": "Payload bay channel"
+        },
+        {
+            "name": "usbRadioSixPos",
+            "shortDesc": "The radio's learned 6POS positions",
+            "longDesc": "The channel value each 6POS button sends, buttons 1 to 6, learned by pressing each one. Empty reads the 6POS as EdgeTX or R2D2 send it.",
+            "type": "string",
+            "default": "",
+            "label": "6POS positions"
+        },
+        {
+            "name": "usbRadioTiltChannel",
+            "shortDesc": "Camera tilt knob channel",
+            "longDesc": "A knob that tilts the camera like the pitch channel: its lowest value points straight down, its highest straight ahead. Whichever of the two moved last steers. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 19,
+            "label": "Camera tilt knob channel"
+        },
+        {
+            "name": "usbRadioLookChannel",
+            "shortDesc": "Camera look switch channel",
+            "longDesc": "A three-position switch: its high end points the camera ahead and undoes every turn, its low end points it straight down, the middle leaves it where it is. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 23,
+            "label": "Camera look switch channel"
+        },
+        {
+            "name": "usbRadioLookReversed",
+            "shortDesc": "Reverse the camera look switch",
+            "longDesc": "Swaps the look switch's ends: its low end points the camera ahead and its high end straight down.",
+            "type": "bool",
+            "default": false,
+            "label": "Reverse the camera look switch"
+        },
+        {
+            "name": "usbRadioStickChannel",
+            "shortDesc": "Left stick camera switch channel",
+            "longDesc": "High hands the left stick to the camera: up and down tilt it like the pitch channel, left and right turn it like the yaw channel. The drone holds its altitude and heading meanwhile, and gets each stick back once it passes the centre. Modes where the stick sets the throttle directly, like Stabilize, keep the stick on the drone. The radio's script sets an empty channel up for it. 0 turns it off.",
+            "type": "uint8",
+            "min": 0,
+            "max": 24,
+            "default": 17,
+            "label": "Left stick camera switch channel"
+        },
+        {
+            "name": "autoConnectZeroConf",
+            "shortDesc": "Automatically open a connection with Zero-Conf",
+            "longDesc": "If this option is enabled GroundControl will automatically connect to a vehicle which is detected over Zero-Conf.",
+            "type": "bool",
+            "default": true,
+            "label": "Automatically open a connection with Zero-Conf"
+        },
+        {
+            "name": "udpListenPort",
+            "shortDesc": "UDP port for autoconnect",
+            "type": "uint16",
+            "default": 14550,
+            "label": "UDP port for autoconnect"
+        },
+        {
+            "name": "udpTargetHostIP",
+            "shortDesc": "UDP target host IP for autoconnect",
+            "type": "string",
+            "default": "",
+            "label": "UDP target host IP for autoconnect"
+        },
+        {
+            "name": "udpTargetHostPort",
+            "shortDesc": "UDP target host port for autoconnect",
+            "type": "uint16",
+            "default": 14550,
+            "label": "UDP target host port for autoconnect"
+        },
+        {
+            "name": "nmeaUdpPort",
+            "shortDesc": "Udp port to receive NMEA streams",
+            "type": "uint16",
+            "default": 14401,
+            "label": "Udp port to receive NMEA streams"
+        }
+    ]
+}
