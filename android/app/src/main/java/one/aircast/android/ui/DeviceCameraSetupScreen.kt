@@ -57,40 +57,6 @@ private fun CameraSetupParts(camera: CameraView, opened: String, onOpen: (String
     val name = camera.name
     val setup = camera.setup
     PartDisclosure(setup.watch.part, CameraSetupSection.Watch, opened) { WatchBody(camera, onOpen) }
-    PartDisclosure(setup.radio.part, CameraSetupSection.Radio, opened) {
-        LinkedNoticeView(setup.radio.notice, onOpen)
-        if (setup.radio.form) {
-            key(setup.radio.address) {
-                DeviceForm(
-                    fields = listOf(
-                        DeviceField(
-                            name = "address",
-                            label = "Address wfb_tx reads from",
-                            value = setup.radio.address,
-                            keyboard = KeyboardType.Uri,
-                            hint = "The default is where a stock wfb-ng install reads from.",
-                        ),
-                    ),
-                    method = DeviceMethod.PUT,
-                    path = "/api/v1/cameras/$name/radio",
-                    submit = "Save",
-                    success = "$name is now going over the radio.",
-                    note = "Takes effect immediately — no restart.",
-                )
-            }
-        }
-        if (setup.radio.stop) {
-            ButtonRow {
-                ActionButton(
-                    label = "Stop",
-                    tonal = false,
-                    request = DeviceRequest(DeviceMethod.DELETE, "/api/v1/cameras/$name/radio"),
-                    success = "Stopped sending $name over the radio.",
-                    confirm = ActionConfirm("Stop the radio", "Stop sending $name over the radio link?", "Stop"),
-                )
-            }
-        }
-    }
     PartDisclosure(setup.servers.part, CameraSetupSection.Servers, opened) {
         Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(DEST_SHAPE).border(1.dp, MaterialTheme.colorScheme.outlineVariant, DEST_SHAPE)) {
             setup.servers.dests.map { dest ->
@@ -114,23 +80,7 @@ private fun CameraSetupParts(camera: CameraView, opened: String, onOpen: (String
         )
         DeviceText("A link stops working when it expires or when you turn it off. It is not a lock: anyone who can already reach this device on your network can watch the camera anyway.")
     }
-    PartDisclosure(setup.detect.part, CameraSetupSection.Detect, opened) {
-        val detectHere = cameraSectionHref(name, CameraSetupSection.Detect)
-        DeviceSwitchRow(
-            title = "Draw detection boxes for $name",
-            checked = setup.detect.on,
-            on = DeviceRequest(DeviceMethod.PUT, "/api/v1/cameras/$name/detection"),
-            off = DeviceRequest(DeviceMethod.DELETE, "/api/v1/cameras/$name/detection"),
-            success = "Detection turned on for $name.",
-            offSuccess = "Detection turned off for $name.",
-        )
-        DeviceText(
-            "Draw object-detection boxes over this camera. The video is untouched — boxes are sent as data and drawn by viewers, so there's no added latency. " +
-                "The model, and whether it runs on the CPU or the Hailo-8, is set on the Detection page.",
-        )
-        if (setup.detect.model.isNotEmpty()) NoteLink(setup.detect.model, "Change model →", MaterialTheme.typography.bodyMedium) { onOpenFrom("/settings/detection", detectHere) }
-        setup.detect.notice?.let { notice -> LinkedNoticeView(notice) { onOpenFrom(it, detectHere) } }
-    }
+    CameraExtensionSections(name, setup.extensions, opened) { onOpenFrom(it, cameraSectionHref(name, "")) }
     PartDisclosure(setup.record.part, CameraSetupSection.Record, opened) {
         DeviceSwitchRow(
             title = "Record $name to disk",

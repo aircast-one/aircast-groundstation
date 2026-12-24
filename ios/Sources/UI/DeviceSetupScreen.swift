@@ -121,7 +121,7 @@ private struct SetupWizard: View {
             }
         }
         .background {
-            if nav.back { OverridePageHeading(title: DEVICE_SCREENS["/setup"]?.title ?? "", onBack: { go(step - 1) }) }
+            if nav.back { OverridePageHeading(title: deviceScreen("/setup")?.title ?? "", onBack: { go(step - 1) }) }
         }
         .pagePrimaryAction(setupPrimaryTitle(nav), enabled: nav.finish ? !finishing.busy : nav.next != nil) { primary(nav) }
         .onChange(of: step) { withAnimation { scroll?.scrollTo(SETUP_TOP, anchor: .top) } }

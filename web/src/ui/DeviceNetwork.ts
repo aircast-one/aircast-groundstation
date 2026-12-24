@@ -28,7 +28,7 @@ export type UplinkCard = {
 
 export type SmsMessage = { readonly from: string; readonly text: string; readonly when: string };
 
-export type SimSettings = { readonly summary: string; readonly apn: string; readonly placeholder: string; readonly metered: string; readonly options: readonly DeviceOption[] };
+export type SimSettings = { readonly path: string; readonly summary: string; readonly apn: string; readonly placeholder: string; readonly metered: string; readonly options: readonly DeviceOption[] };
 
 export type ModemCard = CardHead & {
   readonly notices: readonly DeviceBadge[];
@@ -40,7 +40,7 @@ export type ModemCard = CardHead & {
   readonly sim: SimSettings | null;
 };
 
-export type StarlinkDemo = { readonly on: boolean; readonly note: string; readonly condition: string; readonly conditions: readonly DeviceOption[]; readonly first: boolean };
+export type StarlinkDemo = { readonly path: string; readonly on: boolean; readonly note: string; readonly condition: string; readonly conditions: readonly DeviceOption[]; readonly first: boolean };
 
 export type StarlinkCard = CardHead & {
   readonly absent: boolean;
@@ -49,7 +49,7 @@ export type StarlinkCard = CardHead & {
   readonly pollError: string;
   readonly facts: readonly DeviceFact[];
   readonly firmware: string;
-  readonly address: { readonly value: string; readonly fallback: string; readonly defaultFirst: boolean; readonly open: boolean };
+  readonly address: { readonly path: string; readonly value: string; readonly fallback: string; readonly defaultFirst: boolean; readonly open: boolean };
 };
 
 export type WifiCard = CardHead & {
@@ -181,7 +181,7 @@ const parseUplink = (json: Json | null): UplinkCard => ({
 });
 
 const parseSim = (json: Json | null): SimSettings | null =>
-  json === null ? null : { summary: optText(json, 'summary'), apn: optText(json, 'apn'), placeholder: optText(json, 'placeholder'), metered: optText(json, 'metered'), options: parseOptions(json, 'options') };
+  json === null ? null : { path: optText(json, 'path'), summary: optText(json, 'summary'), apn: optText(json, 'apn'), placeholder: optText(json, 'placeholder'), metered: optText(json, 'metered'), options: parseOptions(json, 'options') };
 
 const parseModem = (json: Json | null): ModemCard | null => {
   const messages = optJSONObject(json, 'messages');
@@ -200,7 +200,7 @@ const parseModem = (json: Json | null): ModemCard | null => {
 };
 
 const parseDemo = (json: Json | null): StarlinkDemo | null =>
-  json === null ? null : { on: optBoolean(json, 'on'), note: optText(json, 'note'), condition: optText(json, 'condition'), conditions: parseOptions(json, 'conditions'), first: optBoolean(json, 'first') };
+  json === null ? null : { path: optText(json, 'path'), on: optBoolean(json, 'on'), note: optText(json, 'note'), condition: optText(json, 'condition'), conditions: parseOptions(json, 'conditions'), first: optBoolean(json, 'first') };
 
 const parseStarlink = (json: Json | null): StarlinkCard => {
   const address = optJSONObject(json, 'address');
@@ -212,7 +212,7 @@ const parseStarlink = (json: Json | null): StarlinkCard => {
     pollError: optText(json, 'pollError'),
     facts: parseFacts(json),
     firmware: optText(json, 'firmware'),
-    address: { value: optText(address, 'value'), fallback: optText(address, 'default'), defaultFirst: optBoolean(address, 'defaultFirst'), open: optBoolean(address, 'open') },
+    address: { path: optText(address, 'path'), value: optText(address, 'value'), fallback: optText(address, 'default'), defaultFirst: optBoolean(address, 'defaultFirst'), open: optBoolean(address, 'open') },
   };
 };
 

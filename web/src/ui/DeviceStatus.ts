@@ -8,6 +8,7 @@ import { useDeviceView } from '@/ui/DeviceView';
 export type DeviceAction = { readonly label: string; readonly href: string };
 export type DeviceCheck = { readonly label: string; readonly value: string; readonly level: number; readonly href: string; readonly action: string };
 export type DevicePage = { readonly title: string; readonly href: string; readonly icon: string; readonly summary: string; readonly needs: boolean };
+export type DeviceExtension = { readonly id: string; readonly name: string; readonly state: string; readonly level: number; readonly port: number | null };
 export type DeviceUplink = {
   readonly carrier: string;
   readonly backup: string;
@@ -30,10 +31,9 @@ export type DeviceStatus = {
   readonly setup: DeviceAction | null;
   readonly checks: readonly DeviceCheck[];
   readonly pages: readonly DevicePage[];
+  readonly extensions: readonly DeviceExtension[] | null;
   readonly link: DeviceUplink | null;
   readonly health: DeviceHealth | null;
-  readonly events: string;
-  readonly eventsAlert: boolean;
 };
 
 const parseCharts = (json: Json | null): readonly DeviceChartView[] => jsonObjects(optJSONArray(json, 'charts')).flatMap((chart) => {
@@ -63,6 +63,29 @@ const deviceAction = (json: Json | null): DeviceAction | null => {
   return href === '' ? null : { label: optText(json, 'label'), href };
 };
 
+const EXTENSION_STATES: ReadonlyMap<string, Pick<DeviceExtension, 'state' | 'level'>> = new Map([
+  ['running', { state: 'Running', level: DeviceLevel.Ready }],
+  ['starting', { state: 'Starting', level: DeviceLevel.Neutral }],
+  ['crashing', { state: 'Keeps crashing', level: DeviceLevel.Blocked }],
+  ['missing', { state: 'Service not found', level: DeviceLevel.Blocked }],
+  ['stopped', { state: 'Stopped', level: DeviceLevel.Neutral }],
+]);
+
+const extensionState = (state: string): Pick<DeviceExtension, 'state' | 'level'> => EXTENSION_STATES.get(state) ?? { state, level: DeviceLevel.Neutral };
+
+const parseExtensions = (json: ReturnType<typeof optJSONArray>): readonly DeviceExtension[] | null =>
+  json === null
+    ? null
+    : jsonObjects(json).map((extension) => {
+        const state = optText(extension, 'state');
+        const port = optInt(extension, 'port');
+        return { id: optText(extension, 'id'), name: optText(extension, 'name'), ...extensionState(state), port: state === 'running' && port > 0 ? port : null };
+      });
+
+export const parseExtensionList = (json: unknown): readonly DeviceExtension[] | null => (isJson(json) ? parseExtensions(optJSONArray(json, 'extensions')) : null);
+
+export const extensionName = (status: DeviceStatus | null, id: string): string => status?.extensions?.find((extension) => extension.id === id)?.name ?? 'Extension';
+
 export const parseDeviceStatus = (json: unknown): DeviceStatus | null =>
   isJson(json) && optText(json, 'headline') !== ''
     ? {
@@ -86,12 +109,13 @@ export const parseDeviceStatus = (json: unknown): DeviceStatus | null =>
           summary: optText(page, 'summary'),
           needs: optBoolean(page, 'needs'),
         })),
+        extensions: parseExtensions(optJSONArray(json, 'extensions')),
         link: parseUplink(optJSONObject(json, 'link')),
         health: parseHealth(optJSONObject(json, 'health')),
-        events: optText(json, 'events'),
-        eventsAlert: optBoolean(json, 'eventsAlert'),
       }
     : null;
+
+export const extensionPage = (origin: string, port: number): string => `http://${new URL(origin === '' ? location.origin : origin).hostname}:${port}/`;
 
 const PAGE_ICONS: ReadonlyMap<string, DrawableName> = new Map<string, DrawableName>([
   ['qr-code', 'ic_link'],
@@ -105,6 +129,7 @@ const PAGE_ICONS: ReadonlyMap<string, DrawableName> = new Map<string, DrawableNa
   ['settings', 'ic_developer_board'],
   ['server', 'ic_terminal'],
   ['scan-search', 'ic_build'],
+  ['puzzle', 'ic_layers'],
 ]);
 
 export const devicePageIcon = (icon: string): DrawableName => PAGE_ICONS.get(icon) ?? 'ic_settings';

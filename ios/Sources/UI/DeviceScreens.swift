@@ -16,20 +16,39 @@ struct DeviceScreenEntry {
     let screen: @MainActor (DeviceScreenProps) -> AnyView
 }
 
-let DEVICE_SCREENS: [String: DeviceScreenEntry] = [
+private let DEVICE_SCREENS: [String: DeviceScreenEntry] = [
     "/telemetry": DeviceScreenEntry(title: "Telemetry") { AnyView(DeviceTelemetryScreen(props: $0)) },
     "/connect": DeviceScreenEntry(title: "Ground station links") { AnyView(DeviceConnectScreen(props: $0)) },
-    "/flights": DeviceScreenEntry(title: "Flight log") { AnyView(DeviceFlightsScreen(props: $0)) },
     "/settings/device": DeviceScreenEntry(title: "Device") { AnyView(DeviceSettingsScreen(props: $0)) },
     "/settings/engineering": DeviceScreenEntry(title: "Engineering") { AnyView(DeviceEngineeringScreen(props: $0)) },
     "/settings/video": DeviceScreenEntry(title: "Video engine") { AnyView(DeviceVideoScreen(props: $0)) },
-    "/settings/detection": DeviceScreenEntry(title: "Detection") { AnyView(DeviceDetectionScreen(props: $0)) },
+    "/extensions": DeviceScreenEntry(title: "Extensions") { AnyView(ExtensionsScreen(props: $0)) },
     "/settings/recordings": DeviceScreenEntry(title: "Recordings") { _ in AnyView(DeviceRecordingsScreen()) },
     "/network": DeviceScreenEntry(title: "Connection") { AnyView(DeviceNetworkScreen(props: $0)) },
     "/streaming": DeviceScreenEntry(title: "Cameras") { AnyView(DeviceCamerasScreen(props: $0)) },
     "/settings/camera": DeviceScreenEntry(title: "Watching & recording") { AnyView(DeviceCameraSetupScreen(props: $0)) },
     "/setup": DeviceScreenEntry(title: "Device setup") { AnyView(DeviceSetupScreen(props: $0)) },
 ]
+
+struct ExtensionPath: Equatable {
+    let id: String
+    let settings: Bool
+}
+
+func extensionPath(_ path: String) -> ExtensionPath? {
+    let parts = path.split(separator: "/").map(String.init)
+    guard parts.first == "extensions" else { return nil }
+    if parts.count == 2, !["add", "guide"].contains(parts[1]) { return ExtensionPath(id: parts[1], settings: false) }
+    if parts.count == 3, parts[2] == "settings" { return ExtensionPath(id: parts[1], settings: true) }
+    return nil
+}
+
+func deviceScreen(_ path: String) -> DeviceScreenEntry? {
+    guard let ext = extensionPath(path) else { return DEVICE_SCREENS[path] }
+    return ext.settings
+        ? DeviceScreenEntry(title: "Extension") { AnyView(ExtensionSettingsScreen(props: $0)) }
+        : DeviceScreenEntry(title: "Extension") { AnyView(ExtensionMenuScreen(props: $0)) }
+}
 
 struct DevicePath: Equatable {
     let path: String

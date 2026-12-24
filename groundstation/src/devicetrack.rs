@@ -230,6 +230,7 @@ mod tests {
             host: "falcon.local".into(),
             camera: "gimbal".into(),
             port: None,
+            detector: "acme-detector".into(),
         }
     }
 
@@ -310,7 +311,7 @@ mod tests {
     fn a_point_locks_on_a_detection_and_a_rectangle_starts_the_visual_tracker() {
         assert_eq!(
             source().track_url(),
-            "http://falcon.local/api/v1/cameras/gimbal/track"
+            "http://falcon.local/api/v1/extensions/acme-detector/cameras/gimbal/track"
         );
         let refused = answer(
             Ok((

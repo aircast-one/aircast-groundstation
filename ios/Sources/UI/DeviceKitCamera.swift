@@ -2,9 +2,6 @@ import SwiftUI
 
 private let PREVIEW_ASPECT: CGFloat = 16.0 / 9.0
 private let PREVIEW_CORNER: CGFloat = 12
-
-// Plays a camera's WHEP stream on a native video channel the core hands out for view.videoPreview(<endpoint>),
-// the same surface the fly view draws its main and picture-in-picture video on.
 struct WhepPreview: View {
     let endpoint: String
     let watch: String
@@ -93,7 +90,6 @@ struct PartDisclosure<Content: View>: View {
     @Environment(\.LocalNativeList) private var nativeList
 
     var body: some View {
-        // In a NativeForm the part is a DisclosureGroup whose rows join the section; elsewhere the hand-drawn fold.
         DeviceGroup(part.title, summary: part.summary, badge: part.badge, initiallyOpen: part.open || opened == section) {
             if nativeList {
                 content()
@@ -105,7 +101,6 @@ struct PartDisclosure<Content: View>: View {
                     .accessibilityLabel(part.title)
             }
         }
-        // The page scrolls to the opened part (a list only builds the rows on screen, so a row cannot do it itself).
         .id(section)
     }
 }

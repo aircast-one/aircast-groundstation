@@ -355,7 +355,7 @@ ONLY_IN = {
 }
 
 ACCEPTED = {
-    "engaged": "inside view.camera pursuit, which the core passes through from the device's detections stream; aircastd internal/stream/handlers.go writes it",
+    "engaged": "inside view.camera pursuit, which the core polls from aircastd GET /api/v1/cameras/{camera}/pursuit in detections.rs poll_pursuit",
     "values": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "colours": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "opacities": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",

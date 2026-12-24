@@ -56,6 +56,7 @@ struct SmsInbox: Equatable {
 }
 
 struct SimSettings: Equatable {
+    let path: String
     let summary: String
     let apn: String
     let placeholder: String
@@ -76,6 +77,7 @@ struct ModemCard: Equatable {
 }
 
 struct StarlinkDemo: Equatable {
+    let path: String
     let on: Bool
     let note: String
     let condition: String
@@ -84,6 +86,7 @@ struct StarlinkDemo: Equatable {
 }
 
 struct StarlinkAddress: Equatable {
+    let path: String
     let value: String
     let fallback: String
     let defaultFirst: Bool
@@ -320,7 +323,7 @@ private func netUplink(_ json: JSON) -> UplinkCard {
 
 private func netSim(_ json: JSON?) -> SimSettings? {
     json.map {
-        SimSettings(summary: $0["summary"].string, apn: $0["apn"].string, placeholder: $0["placeholder"].string, metered: $0["metered"].string, options: parseOptions($0, "options"))
+        SimSettings(path: $0["path"].string, summary: $0["summary"].string, apn: $0["apn"].string, placeholder: $0["placeholder"].string, metered: $0["metered"].string, options: parseOptions($0, "options"))
     }
 }
 
@@ -345,7 +348,7 @@ private func netModem(_ json: JSON?) -> ModemCard? {
 
 private func netDemo(_ json: JSON?) -> StarlinkDemo? {
     json.map {
-        StarlinkDemo(on: $0["on"].bool, note: $0["note"].string, condition: $0["condition"].string, conditions: parseOptions($0, "conditions"), first: $0["first"].bool)
+        StarlinkDemo(path: $0["path"].string, on: $0["on"].bool, note: $0["note"].string, condition: $0["condition"].string, conditions: parseOptions($0, "conditions"), first: $0["first"].bool)
     }
 }
 
@@ -360,6 +363,7 @@ private func netStarlink(_ json: JSON) -> StarlinkCard {
         facts: netFacts(json),
         firmware: json["firmware"].string,
         address: StarlinkAddress(
+            path: address["path"].string,
             value: address["value"].string,
             fallback: address["default"].string,
             defaultFirst: address["defaultFirst"].bool,

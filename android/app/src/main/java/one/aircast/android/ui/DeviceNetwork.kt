@@ -39,7 +39,7 @@ internal data class SmsMessage(val from: String, val text: String, val time: Str
 
 internal data class SmsInbox(val summary: String, val items: List<SmsMessage>)
 
-internal data class SimSettings(val summary: String, val apn: String, val placeholder: String, val metered: String, val options: List<DeviceOption>)
+internal data class SimSettings(val path: String, val summary: String, val apn: String, val placeholder: String, val metered: String, val options: List<DeviceOption>)
 
 internal data class ModemCard(
     val status: DeviceBadge,
@@ -53,9 +53,9 @@ internal data class ModemCard(
     val sim: SimSettings?,
 )
 
-internal data class StarlinkDemo(val on: Boolean, val note: String, val condition: String, val conditions: List<DeviceOption>, val first: Boolean)
+internal data class StarlinkDemo(val path: String, val on: Boolean, val note: String, val condition: String, val conditions: List<DeviceOption>, val first: Boolean)
 
-internal data class StarlinkAddress(val value: String, val fallback: String, val defaultFirst: Boolean, val open: Boolean)
+internal data class StarlinkAddress(val path: String, val value: String, val fallback: String, val defaultFirst: Boolean, val open: Boolean)
 
 internal data class StarlinkCard(
     val status: DeviceBadge,
@@ -199,7 +199,7 @@ private fun parseUplink(json: JSONObject): UplinkCard = UplinkCard(
 )
 
 private fun parseSim(json: JSONObject?): SimSettings? =
-    json?.let { SimSettings(it.optText("summary"), it.optText("apn"), it.optText("placeholder"), it.optText("metered"), parseOptions(it, "options")) }
+    json?.let { SimSettings(it.optText("path"), it.optText("summary"), it.optText("apn"), it.optText("placeholder"), it.optText("metered"), parseOptions(it, "options")) }
 
 private fun parseModem(json: JSONObject?): ModemCard? = json?.let {
     val messages = it.section("messages")
@@ -217,7 +217,7 @@ private fun parseModem(json: JSONObject?): ModemCard? = json?.let {
 }
 
 private fun parseDemo(json: JSONObject?): StarlinkDemo? =
-    json?.let { StarlinkDemo(it.optBoolean("on"), it.optText("note"), it.optText("condition"), parseOptions(it, "conditions"), it.optBoolean("first")) }
+    json?.let { StarlinkDemo(it.optText("path"), it.optBoolean("on"), it.optText("note"), it.optText("condition"), parseOptions(it, "conditions"), it.optBoolean("first")) }
 
 private fun parseStarlink(json: JSONObject): StarlinkCard {
     val address = json.section("address")
@@ -229,7 +229,7 @@ private fun parseStarlink(json: JSONObject): StarlinkCard {
         pollError = json.optText("pollError"),
         facts = parseFacts(json),
         firmware = json.optText("firmware"),
-        address = StarlinkAddress(address.optText("value"), address.optText("default"), address.optBoolean("defaultFirst"), address.optBoolean("open")),
+        address = StarlinkAddress(address.optText("path"), address.optText("value"), address.optText("default"), address.optBoolean("defaultFirst"), address.optBoolean("open")),
     )
 }
 

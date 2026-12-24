@@ -1,48 +1,15 @@
 package one.aircast.android.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.ui.text.input.KeyboardType
 import one.aircast.android.R
 import org.json.JSONObject
 
 @Composable
 internal fun DeviceVideoScreen(props: DeviceScreenProps) {
     val view = deviceView("video", ::parseVideo) ?: return FootNote("Waiting for the device to answer…")
-    view.radio?.let { RadioSection(it) }
     SharingSection(view.sharing)
     StatusLine("These apply to every camera on this device. Which camera goes where is set on the camera itself.")
     SetupRow(title = view.engineering.title, subtitle = view.engineering.summary, icon = R.drawable.ic_terminal, onClick = { props.onOpen(view.engineering.href) })
-}
-
-@Composable
-private fun RadioSection(radio: RadioSettings) {
-    DeviceSection("Packet radio", radio.status) {
-        DeviceText("The channel has to match the ground station exactly — a mismatch looks the same as a dead radio. Saving restarts the radio, so the link drops for a few seconds.")
-        key("${radio.channel}|${radio.region}|${radio.txPower}") {
-            DeviceForm(
-                fields = listOf(
-                    DeviceField("channel", "Channel", radio.channel, hint = "1-14 on 2.4 GHz, 32-177 on 5 GHz. 165 is 5825 MHz.", keyboard = KeyboardType.Number),
-                    DeviceField("region", "Region", radio.region, hint = "Two-letter country code for the regulatory domain. BO permits the highest transmit power."),
-                    DeviceField(
-                        "tx_power",
-                        "Transmit power",
-                        radio.txPower,
-                        placeholder = "driver default",
-                        hint = "0-30. Leave empty for the driver default — the legal ceiling and the heat the adapter can shed are both airframe-specific.",
-                        keyboard = KeyboardType.Number,
-                    ),
-                ),
-                method = DeviceMethod.PUT,
-                path = "/api/v1/settings/radio",
-                submit = "Save",
-                success = "Radio settings applied.",
-                confirm = ActionConfirm("Restart the radio?", "Change the radio and restart it? The link drops for a few seconds — do this on the ground.", "Restart"),
-                note = "Restarts the radio.",
-            )
-        }
-        DeviceDisclosure("Technical details") { DeviceText(radio.details) }
-    }
 }
 
 @Composable

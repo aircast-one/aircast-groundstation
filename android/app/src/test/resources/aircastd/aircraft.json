@@ -3,9 +3,9 @@
   "level": 0,
   "headline": "Ready to fly",
   "detail": "Picture and telemetry are both live and ready for your ground station.",
-  "setup": {
-    "label": "Finish setting up",
-    "href": "/setup"
+  "action": {
+    "label": "Connect your ground station",
+    "href": "/connect"
   },
   "checks": [
     {
@@ -28,7 +28,8 @@
     {
       "title": "Ground station links",
       "href": "/connect",
-      "icon": "qr-code"
+      "icon": "qr-code",
+      "summary": "RTSP video, MAVLink telemetry"
     },
     {
       "title": "Cameras",
@@ -40,7 +41,7 @@
       "title": "Video engine",
       "href": "/settings/video",
       "icon": "sliders-horizontal",
-      "summary": "mediamtx \u00b7 packet radio"
+      "summary": "public sharing"
     },
     {
       "title": "Connection",
@@ -52,7 +53,7 @@
       "title": "Telemetry",
       "href": "/telemetry",
       "icon": "activity",
-      "summary": "mavlink, 115200"
+      "summary": "mavlink, USB"
     },
     {
       "title": "Recordings",
@@ -61,10 +62,15 @@
       "summary": "nothing recorded"
     },
     {
-      "title": "Flight log",
-      "href": "/flights",
-      "icon": "clock",
-      "summary": "none recorded"
+      "title": "Kite",
+      "href": "/extensions/kite",
+      "icon": "puzzle"
+    },
+    {
+      "title": "Extensions",
+      "href": "/extensions",
+      "icon": "puzzle",
+      "summary": "0 extensions"
     },
     {
       "title": "Device",
@@ -76,7 +82,7 @@
       "title": "Engineering",
       "href": "/settings/engineering",
       "icon": "server",
-      "summary": "mediamtx \u00b7 no sign-in needed"
+      "summary": "engine \u00b7 no sign-in needed"
     },
     {
       "title": "Set up this device step by step",
@@ -84,6 +90,7 @@
       "icon": "scan-search"
     }
   ],
+  "extensions": [],
   "link": {
     "carrier": "wlan0",
     "backup": "No backup link \u2014 video stops if this one drops.",

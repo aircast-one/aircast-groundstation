@@ -1,13 +1,5 @@
 import Foundation
 
-struct RadioSettings: Equatable {
-    let status: DeviceBadge
-    let channel: String
-    let region: String
-    let txPower: String
-    let details: String
-}
-
 struct PublicSharing: Equatable {
     let status: DeviceBadge
     let on: Bool
@@ -21,15 +13,8 @@ struct DevicePageLink: Equatable {
 }
 
 struct VideoView: Equatable {
-    let radio: RadioSettings?
     let sharing: PublicSharing
     let engineering: DevicePageLink
-}
-
-private func parseRadio(_ json: JSON?) -> RadioSettings? {
-    json.map {
-        RadioSettings(status: parseBadge($0["status"].objectOrNil), channel: $0["channel"].string, region: $0["region"].string, txPower: $0["txPower"].string, details: $0["details"].string)
-    }
 }
 
 private func parseSharing(_ json: JSON) -> PublicSharing {
@@ -42,5 +27,5 @@ private func parsePageLink(_ json: JSON?) -> DevicePageLink {
 
 func parseVideo(_ json: JSON) -> VideoView? {
     guard let sharing = json["sharing"].objectOrNil else { return nil }
-    return VideoView(radio: parseRadio(json["radio"].objectOrNil), sharing: parseSharing(sharing), engineering: parsePageLink(json["engineering"].objectOrNil))
+    return VideoView(sharing: parseSharing(sharing), engineering: parsePageLink(json["engineering"].objectOrNil))
 }

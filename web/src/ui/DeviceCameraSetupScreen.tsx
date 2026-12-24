@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { FilledTonalButton, OutlinedTextField, Text, TextButton } from '@/m3';
 import { md } from '@/theme/Colors';
 import { type CameraView, type ServerDest, type ShareLink, SETUP_SECTIONS, cloudflareTarget, openedSection, parseCameras } from '@/ui/DeviceCameras';
+import { CameraExtensions } from '@/ui/DeviceExtensionScreens';
 import { useDeviceDraft } from '@/ui/DeviceDraft';
 import { ActionButton, CopyRow, DeviceColumns, DeviceForm, DeviceNotice, DeviceSwitchRow, DeviceText, LinkButton, RefusalText, useDeviceAction } from '@/ui/DeviceKit';
 import { LinkedNoticeView, PartDisclosure } from '@/ui/DeviceKitCamera';
@@ -38,7 +39,6 @@ const Row = ({ children }: { children: ReactNode }) => <div className="flex flex
 
 const CameraSetup = ({ camera, opened, onOpen, onOpenFrom, onClose }: { camera: CameraView; opened: string; onOpen: Open; onOpenFrom: (href: string, returnTo: string) => void; onClose: () => void }) => {
   const { name, setup } = camera;
-  const fromDetect = (href: string) => onOpenFrom(href, `/settings/camera?camera=${encodeURIComponent(name)}#${SETUP_SECTIONS.detect}`);
   return (
     <>
       <DeviceColumns
@@ -46,42 +46,6 @@ const CameraSetup = ({ camera, opened, onOpen, onOpenFrom, onClose }: { camera: 
           <>
             <PartDisclosure part={setup.watch.part} id={SETUP_SECTIONS.watch} opened={opened}>
               <WatchBody camera={camera} onOpen={onOpen} />
-            </PartDisclosure>
-            <PartDisclosure part={setup.radio.part} id={SETUP_SECTIONS.radio} opened={opened}>
-              <LinkedNoticeView notice={setup.radio.notice} onOpen={onOpen} />
-              {setup.radio.form ? (
-                <DeviceForm
-                  method="PUT"
-                  path={`/api/v1/cameras/${name}/radio`}
-                  submit="Save"
-                  success={`${name} is now going over the radio.`}
-                  note="Takes effect immediately — no restart."
-                  fields={[
-                    {
-                      name: 'address',
-                      label: 'Address wfb_tx reads from',
-                      value: setup.radio.address,
-                      keyboard: 'uri',
-                      hint: 'The default is where a stock wfb-ng install reads from.',
-                    },
-                  ]}
-                />
-              ) : null}
-              {setup.radio.stop ? (
-                <Row>
-                  <ActionButton
-                    label="Stop"
-                    tonal={false}
-                    request={{ method: 'DELETE', path: `/api/v1/cameras/${name}/radio` }}
-                    success={`Stopped sending ${name} over the radio.`}
-                    confirm={{
-                      title: 'Stop the radio',
-                      text: `Stop sending ${name} over the radio link?`,
-                      confirm: 'Stop',
-                    }}
-                  />
-                </Row>
-              ) : null}
             </PartDisclosure>
             <PartDisclosure part={setup.servers.part} id={SETUP_SECTIONS.servers} opened={opened}>
               <div className="mx-list overflow-hidden rounded-shape-md border border-outline-variant">
@@ -119,26 +83,7 @@ const CameraSetup = ({ camera, opened, onOpen, onOpenFrom, onClose }: { camera: 
               />
               <DeviceText text="A link stops working when it expires or when you turn it off. It is not a lock: anyone who can already reach this device on your network can watch the camera anyway." />
             </PartDisclosure>
-            <PartDisclosure part={setup.detect.part} id={SETUP_SECTIONS.detect} opened={opened}>
-              <DeviceSwitchRow
-                title={`Draw detection boxes for ${name}`}
-                checked={setup.detect.on}
-                on={{ method: 'PUT', path: `/api/v1/cameras/${name}/detection` }}
-                off={{ method: 'DELETE', path: `/api/v1/cameras/${name}/detection` }}
-                success={`Detection turned on for ${name}.`}
-                offSuccess={`Detection turned off for ${name}.`}
-              />
-              <DeviceText text="Draw object-detection boxes over this camera. The video is untouched — boxes are sent as data and drawn by viewers, so there's no added latency. The model, and whether it runs on the CPU or the Hailo-8, is set on the Detection page." />
-              {setup.detect.model !== '' ? (
-                <Row>
-                  <Text typography="bodyMedium" color={md('onSurfaceVariant')}>
-                    {setup.detect.model}
-                  </Text>
-                  <TextButton onClick={() => fromDetect('/settings/detection')}>Change model →</TextButton>
-                </Row>
-              ) : null}
-              {setup.detect.notice !== null ? <LinkedNoticeView notice={setup.detect.notice} onOpen={fromDetect} /> : null}
-            </PartDisclosure>
+            <CameraExtensions camera={name} extensions={setup.extensions} opened={opened} onOpen={(href) => onOpenFrom(href, `/settings/camera?camera=${encodeURIComponent(name)}`)} />
             <PartDisclosure part={setup.record.part} id={SETUP_SECTIONS.record} opened={opened}>
               <DeviceSwitchRow
                 title={`Record ${name} to disk`}

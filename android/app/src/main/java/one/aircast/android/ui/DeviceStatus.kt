@@ -35,7 +35,6 @@ internal data class DeviceStatus(
     val pages: List<DevicePage>,
     val link: DeviceUplink?,
     val health: DeviceHealth?,
-    val events: String,
 )
 
 internal fun parseDevicePage(json: JSONObject?): DevicePage =
@@ -69,7 +68,6 @@ internal fun parseDeviceStatus(json: JSONObject): DeviceStatus? =
             pages = it.deviceObjects("pages").map(::parseDevicePage),
             link = parseUplink(it.optJSONObject("link")),
             health = parseHealth(it.optJSONObject("health")),
-            events = it.optText("events"),
         )
     }
 
@@ -78,6 +76,7 @@ private val PAGE_ICONS = mapOf(
     "video" to R.drawable.ic_videocam,
     "sliders-horizontal" to R.drawable.ic_tune,
     "crosshair" to R.drawable.ic_center_focus,
+    "puzzle" to R.drawable.ic_layers,
     "network" to R.drawable.ic_lan,
     "activity" to R.drawable.ic_analytics,
     "gauge" to R.drawable.ic_stop_circle,

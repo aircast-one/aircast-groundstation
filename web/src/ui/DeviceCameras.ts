@@ -2,7 +2,7 @@ import { type Json, isJson, jsonObjects, optBoolean, optInt, optJSONArray, optJS
 import { type DeviceBadge, type DeviceChartView, type DeviceOption, parseBadge, parseChart, parseOptions } from '@/ui/DeviceKit';
 import { type CameraWizardView, type PortAddress, parseCameraWizard } from '@/ui/DeviceCameraWizard';
 import { type DevicePage } from '@/ui/DeviceStatus';
-import { DeviceLevel } from '@/ui/DeviceLevel';
+import { type CameraExtension, parseCameraExtensions } from '@/ui/DeviceExtensionPage';
 import { type ConnectTarget, parseTargets } from '@/ui/DeviceConnect';
 import { type DeviceEndpoint, parseEndpointList } from '@/ui/DeviceTelemetry';
 
@@ -53,25 +53,13 @@ export type CameraSetup = {
     readonly cloudLinks: readonly DeviceEndpoint[];
     readonly cloudCopy: string;
   };
-  readonly radio: {
-    readonly part: SetupPart;
-    readonly notice: LinkedNotice;
-    readonly form: boolean;
-    readonly address: string;
-    readonly stop: boolean;
-  };
   readonly servers: { readonly part: SetupPart; readonly dests: readonly ServerDest[] };
   readonly shares: {
     readonly part: SetupPart;
     readonly links: readonly ShareLink[];
     readonly hours: readonly DeviceOption[];
   };
-  readonly detect: {
-    readonly part: SetupPart;
-    readonly on: boolean;
-    readonly model: string;
-    readonly notice: LinkedNotice | null;
-  };
+  readonly extensions: readonly CameraExtension[];
   readonly record: {
     readonly part: SetupPart;
     readonly on: boolean;
@@ -116,15 +104,6 @@ const parsePart = (json: Json | null): SetupPart => ({
   open: optBoolean(json, 'open'),
 });
 
-const parseLinkedNotice = (json: Json | null): LinkedNotice | null => {
-  if (json === null) return null;
-  const link = optJSONObject(json, 'link');
-  return {
-    ...parseBadge(json),
-    link: link === null ? null : { label: optText(link, 'label'), href: optText(link, 'href') },
-  };
-};
-
 export const parsePage = (json: Json | null): DevicePage => ({
   title: optText(json, 'title'),
   href: optText(json, 'href'),
@@ -133,14 +112,10 @@ export const parsePage = (json: Json | null): DevicePage => ({
   needs: optBoolean(json, 'needs'),
 });
 
-const EMPTY_NOTICE: LinkedNotice = { level: DeviceLevel.Neutral, text: '', link: null };
-
 const parseSetup = (json: Json | null): CameraSetup => {
   const watch = optJSONObject(json, 'watch');
-  const radio = optJSONObject(json, 'radio');
   const servers = optJSONObject(json, 'servers');
   const shares = optJSONObject(json, 'shares');
-  const detect = optJSONObject(json, 'detect');
   const record = optJSONObject(json, 'record');
   const gimbal = optJSONObject(json, 'gimbal');
   return {
@@ -151,13 +126,6 @@ const parseSetup = (json: Json | null): CameraSetup => {
       signIn: optBoolean(watch, 'signIn'),
       cloudLinks: parseEndpointList(watch, 'cloudLinks'),
       cloudCopy: optText(watch, 'cloudCopy'),
-    },
-    radio: {
-      part: parsePart(optJSONObject(radio, 'part')),
-      notice: parseLinkedNotice(optJSONObject(radio, 'notice')) ?? EMPTY_NOTICE,
-      form: optBoolean(radio, 'form'),
-      address: optText(radio, 'address'),
-      stop: optBoolean(radio, 'stop'),
     },
     servers: {
       part: parsePart(optJSONObject(servers, 'part')),
@@ -184,12 +152,7 @@ const parseSetup = (json: Json | null): CameraSetup => {
       })),
       hours: parseOptions(shares, 'hours'),
     },
-    detect: {
-      part: parsePart(optJSONObject(detect, 'part')),
-      on: optBoolean(detect, 'on'),
-      model: optText(detect, 'model'),
-      notice: parseLinkedNotice(optJSONObject(detect, 'notice')),
-    },
+    extensions: parseCameraExtensions(json),
     record: {
       part: parsePart(optJSONObject(record, 'part')),
       on: optBoolean(record, 'on'),
@@ -269,10 +232,8 @@ export const cloudflareTarget = (app: string, track: string): string => (app.tri
 
 export const SETUP_SECTIONS = {
   watch: 'cam-watch',
-  radio: 'cam-radio',
   servers: 'cam-servers',
   shares: 'cam-share',
-  detect: 'cam-detect',
   record: 'cam-record',
   gimbal: 'cam-gimbal',
 } as const;

@@ -114,7 +114,7 @@ internal fun deviceLevelColor(level: Int): Color = when (level) {
 }
 
 @Composable
-private fun levelTextColor(level: Int): Color = if (level == DeviceLevel.Neutral) MaterialTheme.colorScheme.onSurface else deviceLevelColor(level)
+internal fun levelTextColor(level: Int): Color = if (level == DeviceLevel.Neutral) MaterialTheme.colorScheme.onSurface else deviceLevelColor(level)
 
 @DrawableRes
 private fun levelIcon(level: Int): Int = when (level) {

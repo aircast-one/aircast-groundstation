@@ -56,15 +56,6 @@ const camera = (name: string, live: boolean) => ({
       cloudLinks: [],
       links: [],
     },
-    radio: {
-      part: { title: 'Video without cellular', summary: 's' },
-      notice: {
-        level: 3,
-        text: 'needs the engine',
-        link: { label: 'What carries video', href: '/settings/video' },
-      },
-      form: false,
-    },
     servers: {
       part: { title: 'Your own server', summary: 's' },
       dests: [
@@ -83,7 +74,7 @@ const camera = (name: string, live: boolean) => ({
       links: [{ id: 'x', label: '—', url: 'http://dev/s/x', dead: 'Turned off 1 Jan 09:00' }],
       hours: [{ value: '24', label: '1 day' }],
     },
-    detect: { part: { title: 'Detection overlay', summary: 's' }, on: false },
+    extensions: [{ id: 'kite', name: 'Kite', href: '/extensions/kite/settings', running: false }],
     record: { part: { title: 'Recording', summary: 's' }, on: true, full: true },
   },
   topic: {
@@ -119,10 +110,6 @@ describe('DeviceCamerasTest', () => {
     expect(portToAddress(dark?.fix ?? null)).toBeNull();
     expect(dark?.diagnosis?.level).toBe(DeviceLevel.Blocked);
     expect(live?.setup.watch.part.badge).toEqual({ level: DeviceLevel.Warn, text: 'cloud sign-in' });
-    expect(live?.setup.radio.notice.link).toEqual({
-      label: 'What carries video',
-      href: '/settings/video',
-    });
     expect(live?.setup.servers.dests[0]).toMatchObject({
       kind: 'cloudflare',
       on: true,
@@ -131,7 +118,7 @@ describe('DeviceCamerasTest', () => {
       watch: '/watch/cam2?via=cloudflare',
     });
     expect(live?.setup.shares.links[0]?.dead).toBe('Turned off 1 Jan 09:00');
-    expect(live?.setup.detect.notice).toBeNull();
+    expect(live?.setup.extensions).toEqual([{ id: 'kite', name: 'Kite', href: '/extensions/kite/settings', running: false, blocks: [] }]);
     expect(live?.setup.record).toMatchObject({ on: true, full: true, usage: '' });
     expect(live?.setup.gimbal).toBeNull();
     expect(live?.topic.href).toBe('/settings/camera?camera=cam2');

@@ -22,9 +22,9 @@ final class DeviceNetworkTests: XCTestCase {
             "signal": { "label": "Signal", "values": [80, -1, 72], "max": 100, "value": "72%", "level": 3 },
             "facts": [{ "label": "APN (in use)", "value": "internet" }],
             "messages": { "summary": "1 on the SIM · latest from MAGTICOM", "items": [{ "from": "MAGTICOM", "text": "code 2157", "when": "Sep 25 17:41" }] },
-            "sim": { "summary": "APN internet", "apn": "internet", "placeholder": "auto", "metered": "auto", "options": [{ "value": "auto", "label": "Automatic" }] }
+            "sim": { "path": "/api/v1/extensions/kite/settings", "summary": "APN internet", "apn": "internet", "placeholder": "auto", "metered": "auto", "options": [{ "value": "auto", "label": "Automatic" }] }
           },
-          "starlink": { "status": { "level": 3, "text": "no dish" }, "summary": "", "notices": [], "facts": [], "address": { "value": "10.0.0.9:9200", "default": "192.168.100.1:9200", "defaultFirst": true, "open": true } },
+          "starlink": { "status": { "level": 3, "text": "no dish" }, "summary": "", "notices": [], "facts": [], "address": { "path": "/api/v1/extensions/dish/settings", "value": "10.0.0.9:9200", "default": "192.168.100.1:9200", "defaultFirst": true, "open": true } },
           "wifi": { "status": { "level": 3, "text": "not joined" }, "summary": "join a network", "reopen": { "host": "harness.local", "hostname": "harness" } },
           "interfaces": {
             "status": { "level": 3, "text": "" },
@@ -86,8 +86,9 @@ final class DeviceNetworkTests: XCTestCase {
         XCTAssertEqual(view.uplink.switches, [])
         XCTAssertEqual(view.modem?.signal?.values, [80.0, -1.0, 72.0])
         XCTAssertEqual(view.modem?.messages.items.first?.from, "MAGTICOM")
+        XCTAssertEqual(view.modem?.sim?.path, "/api/v1/extensions/kite/settings")
         XCTAssertEqual(view.modem?.sim?.apn, "internet")
-        XCTAssertEqual(view.starlink.address, StarlinkAddress(value: "10.0.0.9:9200", fallback: "192.168.100.1:9200", defaultFirst: true, open: true))
+        XCTAssertEqual(view.starlink.address, StarlinkAddress(path: "/api/v1/extensions/dish/settings", value: "10.0.0.9:9200", fallback: "192.168.100.1:9200", defaultFirst: true, open: true))
         XCTAssertNil(view.starlink.demo)
         XCTAssertNil(view.wifi.joined)
         XCTAssertNil(view.wifi.held)

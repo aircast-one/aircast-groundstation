@@ -49,7 +49,6 @@ struct DeviceStatus: Equatable {
     let pages: [DevicePage]
     let link: DeviceUplink?
     let health: DeviceHealth?
-    let events: String
 }
 
 func parseDevicePage(_ json: JSON?) -> DevicePage {
@@ -102,8 +101,7 @@ func parseDeviceStatus(_ json: JSON) -> DeviceStatus? {
         },
         pages: json["pages"].objects.map { parseDevicePage($0) },
         link: parseUplink(json["link"].objectOrNil),
-        health: parseHealth(json["health"].objectOrNil),
-        events: json["events"].string
+        health: parseHealth(json["health"].objectOrNil)
     )
 }
 
@@ -119,6 +117,7 @@ private let PAGE_ICONS: [String: Icon] = [
     "settings": .developerBoard,
     "server": .terminal,
     "scan-search": .build,
+    "puzzle": .layers,
 ]
 
 func devicePageIcon(_ icon: String) -> Icon { PAGE_ICONS[icon] ?? .settings }

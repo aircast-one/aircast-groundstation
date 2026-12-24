@@ -225,11 +225,19 @@ fn resolve(origin: &str, path: &str) -> Option<String> {
         .map(String::from)
 }
 
-fn page_name(page: &str) -> bool {
-    !page.is_empty()
-        && page
+pub fn plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        && !name.starts_with('.')
+}
+
+fn page_name(page: &str) -> bool {
+    match page.split_once("?id=") {
+        Some((name, id)) => plain_name(name) && plain_name(id),
+        None => plain_name(page),
+    }
 }
 
 pub fn event_view(line: &str) -> Option<Value> {
@@ -241,7 +249,10 @@ pub fn event_view(line: &str) -> Option<Value> {
 }
 
 fn events_url(origin: &str, page: &str) -> String {
-    format!("{origin}/api/v1/views/{page}/events")
+    match page.split_once('?') {
+        Some((name, query)) => format!("{origin}/api/v1/views/{name}/events?{query}"),
+        None => format!("{origin}/api/v1/views/{page}/events"),
+    }
 }
 
 pub fn device_view(_backend: &dyn Backend, args: &[String]) -> Value {
@@ -836,6 +847,21 @@ mod tests {
     }
 
     #[test]
+    fn an_extension_s_page_is_named_by_its_id() {
+        assert!(page_name("extensionpage?id=acme-lights"));
+        assert!(!page_name("extensionpage?id=") && !page_name("extensionpage?id=a&b=c"));
+        assert!(!page_name("extensionpage?id=../x") && !page_name("extensionpage?name=x"));
+        assert_eq!(
+            events_url("http://10.0.0.5", "extensionpage?id=acme-lights"),
+            "http://10.0.0.5/api/v1/views/extensionpage/events?id=acme-lights"
+        );
+        assert_eq!(
+            events_url("http://10.0.0.5", "aircraft"),
+            "http://10.0.0.5/api/v1/views/aircraft/events"
+        );
+    }
+
+    #[test]
     fn a_view_arrives_as_a_data_line_and_the_heartbeat_carries_none() {
         assert_eq!(
             event_view(r#"data: {"headline":"Ready to fly"}"#),
@@ -882,7 +908,7 @@ mod tests {
     fn a_form_carries_each_file_and_field_in_its_own_part() {
         let parts = [
             Part::File {
-                name: "hef".into(),
+                name: "model".into(),
                 file_name: "yolo.hef".into(),
                 bytes: vec![0, 1],
             },
@@ -893,10 +919,10 @@ mod tests {
         ];
         assert_eq!(
             multipart("b0", &parts),
-            b"--b0\r\nContent-Disposition: form-data; name=\"hef\"; filename=\"yolo.hef\"\r\nContent-Type: application/octet-stream\r\n\r\n\x00\x01\r\n--b0\r\nContent-Disposition: form-data; name=\"use\"\r\n\r\ntrue\r\n--b0--\r\n".to_vec()
+            b"--b0\r\nContent-Disposition: form-data; name=\"model\"; filename=\"yolo.hef\"\r\nContent-Type: application/octet-stream\r\n\r\n\x00\x01\r\n--b0\r\nContent-Disposition: form-data; name=\"use\"\r\n\r\ntrue\r\n--b0--\r\n".to_vec()
         );
         assert!(
-            read_part(&json!({ "name": "hef", "file": "/nonexistent/yolo.hef" }))
+            read_part(&json!({ "name": "model", "file": "/nonexistent/yolo.hef" }))
                 .is_err_and(|reason| reason.starts_with("Could not read yolo.hef"))
         );
     }
@@ -1011,17 +1037,17 @@ mod tests {
         );
         let model = std::env::temp_dir().join("aircast-device-upload.hef");
         std::fs::write(&model, b"weights").unwrap();
-        let parts = json!([{ "name": "hef", "file": model.to_string_lossy() }, { "name": "use", "value": "true" }]);
+        let parts = json!([{ "name": "model", "file": model.to_string_lossy() }, { "name": "use", "value": "true" }]);
         assert_eq!(
             run(
                 UPLOAD,
-                &json!(["POST", "/api/v1/detection/models", parts]).to_string()
+                &json!(["POST", "/api/v1/extensions/acme-detector/models", parts]).to_string()
             )["result"]["switched"],
             true
         );
         let sent = asked.recv().unwrap();
         assert!(
-            sent.starts_with("POST /api/v1/detection/models ")
+            sent.starts_with("POST /api/v1/extensions/acme-detector/models ")
                 && sent.contains("filename=\"aircast-device-upload.hef\"")
                 && sent.contains("weights")
                 && sent.contains("name=\"use\"\r\n\r\ntrue"),

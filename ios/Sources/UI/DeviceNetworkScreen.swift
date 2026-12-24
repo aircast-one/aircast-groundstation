@@ -217,7 +217,7 @@ private struct ModemSection: View {
                             DeviceField(name: "metered", label: "Data usage", value: sim.metered, options: sim.options),
                         ],
                         method: .PUT,
-                        path: "/api/v1/network/cellular",
+                        path: sim.path,
                         submit: "Save",
                         success: "Cellular settings applied.",
                         confirm: ActionConfirm(
@@ -262,20 +262,22 @@ private struct StarlinkSection: View {
             if !starlink.pollError.isEmpty { NetMono(text: starlink.pollError) }
             ForEach(starlink.facts, id: \.label) { DeviceFact(label: $0.label, value: $0.value) }
             if !starlink.firmware.isEmpty { DeviceFact(label: "Firmware", value: starlink.firmware) }
-            DeviceGroup("Dish address", initiallyOpen: starlink.address.open) {
-                DeviceText(
-                    text: "The network address of the Starlink dish. Leave the default unless the dish is reached at a different address on this device's network. Port 9200 is assumed if you leave it off."
-                )
-                if starlink.address.defaultFirst { UseDefaultAddress(fallback: starlink.address.fallback) }
-                DeviceForm(
-                    fields: [DeviceField(name: "addr", label: "Dish address", value: starlink.address.value, placeholder: "192.168.100.1:9200", keyboard: .uri)],
-                    method: .PUT,
-                    path: "/api/v1/settings/starlink",
-                    submit: "Save",
-                    success: "Dish address saved."
-                )
-                .id(starlink.address.value)
-                if !starlink.address.defaultFirst { UseDefaultAddress(fallback: starlink.address.fallback) }
+            if !starlink.address.path.isEmpty {
+                DeviceGroup("Dish address", initiallyOpen: starlink.address.open) {
+                    DeviceText(
+                        text: "The network address of the Starlink dish. Leave the default unless the dish is reached at a different address on this device's network. Port 9200 is assumed if you leave it off."
+                    )
+                    if starlink.address.defaultFirst { UseDefaultAddress(address: starlink.address) }
+                    DeviceForm(
+                        fields: [DeviceField(name: "addr", label: "Dish address", value: starlink.address.value, placeholder: "192.168.100.1:9200", keyboard: .uri)],
+                        method: .PUT,
+                        path: starlink.address.path,
+                        submit: "Save",
+                        success: "Dish address saved."
+                    )
+                    .id(starlink.address.value)
+                    if !starlink.address.defaultFirst { UseDefaultAddress(address: starlink.address) }
+                }
             }
             if let demo = starlink.demo, !demo.first { DemoDish(demo: demo) }
         }
@@ -283,14 +285,14 @@ private struct StarlinkSection: View {
 }
 
 private struct UseDefaultAddress: View {
-    let fallback: String
+    let address: StarlinkAddress
 
     var body: some View {
-        if !fallback.isEmpty {
+        if !address.fallback.isEmpty {
             DeviceButtonRow {
                 ActionButton(
-                    label: "Use default (\(fallback))",
-                    request: DeviceRequest(method: .PUT, path: "/api/v1/settings/starlink", body: deviceBody(["addr": fallback])),
+                    label: "Use default (\(address.fallback))",
+                    request: DeviceRequest(method: .PUT, path: address.path, body: deviceBody(["addr": address.fallback])),
                     success: "Dish address back to the default."
                 )
             }
@@ -298,8 +300,8 @@ private struct UseDefaultAddress: View {
     }
 }
 
-private func demoCondition(_ condition: String) -> DeviceRequest {
-    DeviceRequest(method: .PUT, path: "/api/v1/starlink/demo", body: deviceBody(["condition": condition]))
+private func demoCondition(_ demo: StarlinkDemo, _ condition: String) -> DeviceRequest {
+    DeviceRequest(method: .PUT, path: demo.path, body: deviceBody(["condition": condition]))
 }
 
 private struct DemoDish: View {
@@ -309,15 +311,15 @@ private struct DemoDish: View {
 
     private func pick(_ condition: String) {
         let action = action, notice = notice
-        Task { @MainActor in _ = await action.run(demoCondition(condition), success: "Demo dish condition changed.", notice: notice) }
+        Task { @MainActor in _ = await action.run(demoCondition(demo, condition), success: "Demo dish condition changed.", notice: notice) }
     }
 
     var body: some View {
         DeviceSwitchRow(
             title: "Demo dish",
             checked: demo.on,
-            on: demoCondition("healthy"),
-            off: demoCondition("off"),
+            on: demoCondition(demo, "healthy"),
+            off: demoCondition(demo, "off"),
             detail: demo.note,
             success: "Demo dish on — simulated, not a real dish.",
             offSuccess: "Demo dish off."

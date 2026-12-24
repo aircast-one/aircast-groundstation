@@ -43,7 +43,7 @@ private struct BackendSection: View {
             DeviceGroup("Technical details") {
                 DeviceText(
                     text: "Both backends bind the same ports — 8554, 8888, 8889, 1935, 8890 — so only one can run, and the choice is read once at startup. Switching writes the setting and restarts aircastd into it; " +
-                        "if the restart fails the setting still stands and the next boot lands on it. Camera paths carry across in both directions. Only the engine can send a camera to a wfb-ng packet radio."
+                        "if the restart fails the setting still stands and the next boot lands on it. Camera paths carry across in both directions. Only the engine can send video on to an extension."
                 )
             }
         }

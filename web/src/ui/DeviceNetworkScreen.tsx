@@ -307,7 +307,7 @@ const ModemSection = ({ modem }: { modem: ModemCard }) => (
       <DeviceDisclosure title="SIM & APN" summary={modem.sim.summary}>
         <DeviceForm
           method="PUT"
-          path="/api/v1/network/cellular"
+          path={modem.sim.path}
           submit="Save"
           success="Cellular settings applied."
           note="Re-dials the modem on save."
@@ -340,31 +340,33 @@ const StarlinkSection = ({ starlink }: { starlink: StarlinkCard }) => (
       <DeviceFact key={fact.label} label={fact.label} value={fact.value} />
     ))}
     {starlink.firmware !== '' ? <DeviceFact label="Firmware" value={starlink.firmware} /> : null}
-    <DeviceDisclosure title="Dish address" initiallyOpen={starlink.address.open}>
-      <DishAddress starlink={starlink} />
-    </DeviceDisclosure>
+    {starlink.address.path !== '' ? (
+      <DeviceDisclosure title="Dish address" initiallyOpen={starlink.address.open}>
+        <DishAddress starlink={starlink} />
+      </DeviceDisclosure>
+    ) : null}
   </DeviceSection>
 );
 
 const DishAddress = ({ starlink }: { starlink: StarlinkCard }) => (
   <>
     <DeviceText text="The network address of the Starlink dish. Leave the default unless the dish is reached at a different address on this device's network. Port 9200 is assumed if you leave it off." />
-    {starlink.address.defaultFirst ? <UseDefaultAddress fallback={starlink.address.fallback} /> : null}
+    {starlink.address.defaultFirst ? <UseDefaultAddress address={starlink.address} /> : null}
     <DeviceForm
       method="PUT"
-      path="/api/v1/settings/starlink"
+      path={starlink.address.path}
       submit="Save"
       success="Dish address saved."
       fields={[{ name: 'addr', label: 'Dish address', value: starlink.address.value, placeholder: '192.168.100.1:9200', keyboard: 'uri' }]}
     />
-    {!starlink.address.defaultFirst ? <UseDefaultAddress fallback={starlink.address.fallback} /> : null}
+    {!starlink.address.defaultFirst ? <UseDefaultAddress address={starlink.address} /> : null}
   </>
 );
 
-const UseDefaultAddress = ({ fallback }: { fallback: string }) =>
-  fallback === '' ? null : (
+const UseDefaultAddress = ({ address }: { address: StarlinkCard['address'] }) =>
+  address.fallback === '' ? null : (
     <Actions>
-      <ActionButton label={`Use default (${fallback})`} request={{ method: 'PUT', path: '/api/v1/settings/starlink', body: { addr: fallback } }} success="Dish address back to the default." />
+      <ActionButton label={`Use default (${address.fallback})`} request={{ method: 'PUT', path: address.path, body: { addr: address.fallback } }} success="Dish address back to the default." />
     </Actions>
   );
 
@@ -376,8 +378,8 @@ const DemoDish = ({ demo }: { demo: StarlinkDemo }) => {
         title="Demo dish"
         detail={demo.note}
         checked={demo.on}
-        on={{ method: 'PUT', path: '/api/v1/starlink/demo', body: { condition: 'healthy' } }}
-        off={{ method: 'PUT', path: '/api/v1/starlink/demo', body: { condition: 'off' } }}
+        on={{ method: 'PUT', path: demo.path, body: { condition: 'healthy' } }}
+        off={{ method: 'PUT', path: demo.path, body: { condition: 'off' } }}
         success="Demo dish on — simulated, not a real dish."
         offSuccess="Demo dish off."
       />
@@ -388,7 +390,7 @@ const DemoDish = ({ demo }: { demo: StarlinkDemo }) => {
             value={demo.condition}
             options={demo.conditions}
             enabled={!action.busy}
-            onPick={(condition) => void action.run({ method: 'PUT', path: '/api/v1/starlink/demo', body: { condition } }, 'Demo dish condition changed.')}
+            onPick={(condition) => void action.run({ method: 'PUT', path: demo.path, body: { condition } }, 'Demo dish condition changed.')}
           />
           <RefusalText refusal={action.refusal} />
         </div>

@@ -13,24 +13,14 @@
       "copies": [
         {
           "label": "Copy watch link",
-          "text": "http://racer.ts.pavlokostiuk.cloud/watch/cam2",
+          "text": "http://harness.tail.ts.net/watch/cam2",
           "qr": false
-        },
-        {
-          "label": "Copy RTSP link",
-          "text": "rtsp://racer.ts.pavlokostiuk.cloud:8554/cam2",
-          "qr": true
-        },
-        {
-          "label": "Copy WHEP link",
-          "text": "http://racer.ts.pavlokostiuk.cloud:8889/cam2/whep",
-          "qr": true
         }
       ],
       "facts": [
         {
           "label": "Source",
-          "value": "rtsp://192.168.8.10:554/stream"
+          "value": "rtsp://192.168.8.10:554/cam2"
         },
         {
           "label": "Transport",
@@ -41,25 +31,36 @@
         {
           "proto": "WebRTC",
           "label": "Watch page",
-          "url": "https://app.dev.aircast.one/live/13abab25-7a58-4f15-8057-d046a780e8a7"
+          "url": "https://app.dev.aircast.one/live/00000000-0000-4000-8000-000000000000",
+          "reach": "https://app.dev.aircast.one/live/00000000-0000-4000-8000-000000000000",
+          "qr": true,
+          "alternatives": []
         },
         {
           "proto": "RTSP",
-          "label": "QGroundControl, Mission Planner or VLC",
-          "url": "rtsp://racer.ts.pavlokostiuk.cloud:8554/cam2",
-          "hint": "QGroundControl: Application Settings \u2192 Video \u2192 Source \"RTSP Video Stream\" \u2192 paste. Mission Planner: right-click the HUD \u2192 Video \u2192 Set RTSP Source."
+          "label": "QGroundControl, Mission Planner or VLC \u00b7 RTSP",
+          "url": "rtsp://harness.tail.ts.net:8554/cam2",
+          "hint": "QGroundControl: Application Settings \u2192 Video \u2192 Source \"RTSP Video Stream\" \u2192 paste.\nMission Planner: right-click the HUD \u2192 Video \u2192 Set RTSP Source.",
+          "qr": true,
+          "alternatives": []
         },
         {
           "proto": "WHEP",
-          "label": "Aircast QGroundControl, a browser or OBS",
-          "url": "http://racer.ts.pavlokostiuk.cloud:8889/cam2/whep",
-          "hint": "Browser: open the link. OBS: Media Source \u2192 paste."
+          "label": "Browser, OBS or Aircast QGC \u00b7 WHEP",
+          "url": "http://harness.tail.ts.net:8889/cam2/whep",
+          "hint": "Browser: open the link.\nOBS: Media Source \u2192 paste.",
+          "reach": "http://harness.tail.ts.net:8889/cam2/whep",
+          "qr": true,
+          "alternatives": []
         },
         {
           "proto": "HLS",
-          "label": "Web players and Safari",
-          "url": "http://racer.ts.pavlokostiuk.cloud:8888/cam2/index.m3u8",
-          "hint": "When nothing else will play. Reaches the device over your network or Tailscale."
+          "label": "Web players and Safari \u00b7 HLS",
+          "url": "http://harness.tail.ts.net:8888/cam2/index.m3u8",
+          "hint": "When nothing else will play. Works over your network or Tailscale.",
+          "reach": "http://harness.tail.ts.net:8888/cam2/index.m3u8",
+          "qr": true,
+          "alternatives": []
         }
       ],
       "chips": [
@@ -70,8 +71,14 @@
           "href": "/settings/camera?camera=cam2#cam-watch"
         },
         {
+          "key": "cam-ext-kite",
+          "label": "Kite on air",
+          "level": 0,
+          "href": "/settings/camera?camera=cam2#cam-ext-kite"
+        },
+        {
           "key": "gimbal",
-          "label": "gimbal",
+          "label": "gimbal control",
           "level": 0,
           "href": "/settings/camera?camera=cam2#cam-gimbal"
         }
@@ -79,11 +86,17 @@
       "recording": false,
       "wizard": {
         "name": "cam2",
+        "title": "Set up cam2",
         "new": false,
-        "source": "rtsp://192.168.8.10:554/stream",
+        "source": "rtsp://192.168.8.10:554/cam2",
         "live": true,
-        "rtsp": "rtsp://192.168.8.10:554/stream",
+        "rtsp": "rtsp://192.168.8.10:554/cam2",
         "addressOpen": true,
+        "checks": [
+          "The cable goes from the camera to this device's camera port",
+          "The camera has power \u2014 its light is on",
+          "Give it 30 seconds after power-on"
+        ],
         "interface": "eth0",
         "interfaces": [
           {
@@ -151,8 +164,8 @@
       "setup": {
         "watch": {
           "part": {
-            "title": "Where to watch",
-            "summary": "Ground station, browser, QR codes.",
+            "title": "Watch from anywhere",
+            "summary": "A cloud watch page that works outside this network.",
             "open": false
           },
           "cloud": true,
@@ -162,52 +175,10 @@
             {
               "proto": "WebRTC",
               "label": "Watch page",
-              "url": "https://app.dev.aircast.one/live/13abab25-7a58-4f15-8057-d046a780e8a7"
+              "url": "https://app.dev.aircast.one/live/00000000-0000-4000-8000-000000000000"
             }
           ],
-          "cloudCopy": "Idle \u2014 uploads only while someone watches from the cloud.",
-          "links": [
-            {
-              "proto": "RTSP",
-              "label": "QGroundControl, Mission Planner or VLC",
-              "url": "rtsp://racer.ts.pavlokostiuk.cloud:8554/cam2",
-              "hint": "QGroundControl: Application Settings \u2192 Video \u2192 Source \"RTSP Video Stream\" \u2192 paste. Mission Planner: right-click the HUD \u2192 Video \u2192 Set RTSP Source."
-            },
-            {
-              "proto": "WHEP",
-              "label": "Aircast QGroundControl, a browser or OBS",
-              "url": "http://racer.ts.pavlokostiuk.cloud:8889/cam2/whep",
-              "hint": "Browser: open the link. OBS: Media Source \u2192 paste."
-            },
-            {
-              "proto": "HLS",
-              "label": "Web players and Safari",
-              "url": "http://racer.ts.pavlokostiuk.cloud:8888/cam2/index.m3u8",
-              "hint": "When nothing else will play. Reaches the device over your network or Tailscale."
-            }
-          ]
-        },
-        "radio": {
-          "part": {
-            "title": "Video without cellular",
-            "summary": "Needs the engine media backend \u2014 nothing on this device would send to a radio.",
-            "badge": {
-              "level": 3,
-              "text": "unavailable"
-            },
-            "open": false
-          },
-          "notice": {
-            "level": 3,
-            "text": "The radio link needs the engine media backend. This device carries video through mediamtx, which has no radio output, so a setting saved here would never take effect \u2014 switch it under What carries video.",
-            "link": {
-              "label": "What carries video",
-              "href": "/settings/video"
-            }
-          },
-          "form": false,
-          "address": "127.0.0.1:5602",
-          "stop": false
+          "cloudCopy": "Idle \u2014 uploads only while someone watches from the cloud."
         },
         "servers": {
           "part": {
@@ -287,22 +258,43 @@
             }
           ]
         },
-        "detect": {
-          "part": {
-            "title": "Detection overlay",
-            "summary": "Boxes drawn over the picture by viewers.",
-            "open": false
-          },
-          "on": false,
-          "notice": {
-            "level": 1,
-            "text": "No model file found at the configured path. Set it under Video engine \u2192 Detection model and copy a .hef onto the device.",
-            "link": {
-              "label": "Detection model",
-              "href": "/settings/video"
-            }
+        "extensions": [
+          {
+            "id": "kite",
+            "name": "Kite",
+            "href": "/extensions/kite/settings",
+            "running": true,
+            "blocks": [
+              {
+                "type": "folded",
+                "title": "Send cam2 elsewhere",
+                "text": "A second copy.",
+                "badge": {
+                  "text": "on air",
+                  "tone": "ok"
+                },
+                "blocks": [
+                  {
+                    "type": "form",
+                    "form": {
+                      "label": "Save",
+                      "method": "PUT",
+                      "path": "/api/v1/extensions/kite/video/cam2",
+                      "success": "Saved",
+                      "fields": [
+                        {
+                          "name": "address",
+                          "label": "Address",
+                          "value": "127.0.0.1:5602"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
           }
-        },
+        ],
         "record": {
           "part": {
             "title": "Recording",
@@ -326,21 +318,27 @@
         }
       },
       "topic": {
-        "title": "Watching & recording",
+        "title": "Sharing & recording",
         "href": "/settings/camera?camera=cam2",
         "icon": "sliders-horizontal",
-        "summary": "1 destination"
+        "summary": "1 destination \u00b7 kite"
       }
     }
   ],
   "add": {
     "name": "",
+    "title": "Add a camera",
     "new": true,
     "suggestedName": "cam",
     "source": "",
     "live": false,
     "rtsp": "",
     "addressOpen": false,
+    "checks": [
+      "The cable goes from the camera to this device's camera port",
+      "The camera has power \u2014 its light is on",
+      "Give it 30 seconds after power-on"
+    ],
     "interface": "eth0",
     "interfaces": [
       {
@@ -370,14 +368,14 @@
     "others": [
       {
         "name": "cam2",
-        "source": "rtsp://192.168.8.10:554/stream"
+        "source": "rtsp://192.168.8.10:554/cam2"
       }
     ],
     "templates": [
       {
         "id": "siyi",
         "label": "SIYI camera",
-        "hint": "ZT30, ZT6, ZR30, ZR10, A8 mini, A2 mini \u2014 plugged into this device's Ethernet port",
+        "hint": "ZT30, ZT6, ZR30, ZR10, A8 mini, A2 mini \u2014 powered on and plugged into this device's Ethernet port",
         "cidr": "192.168.144.2/24",
         "host": "192.168.144.25",
         "name": "siyi",
@@ -387,7 +385,7 @@
       {
         "id": "topotek",
         "label": "Topotek camera",
-        "hint": "KHP290G609, KHY10S90, KIP30G613, TQ10N \u2014 plugged into this device's Ethernet port",
+        "hint": "KHP290G609, KHY10S90, KIP30G613, TQ10N \u2014 powered on and plugged into this device's Ethernet port",
         "cidr": "192.168.144.2/24",
         "host": "192.168.144.108",
         "name": "topotek",
@@ -397,7 +395,7 @@
       {
         "id": "viewpro",
         "label": "Viewpro camera",
-        "hint": "A40, Q30, Z40, U30 series \u2014 plugged into this device's Ethernet port",
+        "hint": "A40, Q30, Z40, U30 series \u2014 powered on and plugged into this device's Ethernet port",
         "cidr": "192.168.2.2/24",
         "host": "192.168.2.119",
         "name": "viewpro",
@@ -407,7 +405,7 @@
       {
         "id": "openipc",
         "label": "OpenIPC camera",
-        "hint": "Thinker, Runcam WiFiLink, any OpenIPC build \u2014 plugged into this device's Ethernet port",
+        "hint": "Thinker, Runcam WiFiLink, any OpenIPC build \u2014 powered on and plugged into this device's Ethernet port",
         "cidr": "192.168.1.2/24",
         "host": "192.168.1.10",
         "name": "openipc"
@@ -415,7 +413,7 @@
       {
         "id": "hikvision",
         "label": "Hikvision camera",
-        "hint": "DS-2CD bullets and turrets \u2014 plugged into this device's Ethernet port \u00b7 asks for its password",
+        "hint": "DS-2CD bullets and turrets \u2014 powered on and plugged into this device's Ethernet port \u00b7 asks for its password",
         "cidr": "192.168.1.2/24",
         "host": "192.168.1.64",
         "name": "hikvision"
@@ -423,7 +421,7 @@
       {
         "id": "dahua",
         "label": "Dahua camera",
-        "hint": "IPC bullets and turrets \u2014 plugged into this device's Ethernet port \u00b7 asks for its password",
+        "hint": "IPC bullets and turrets \u2014 powered on and plugged into this device's Ethernet port \u00b7 asks for its password",
         "cidr": "192.168.1.2/24",
         "host": "192.168.1.108",
         "name": "dahua"
@@ -465,11 +463,11 @@
     ],
     "coverage": "Only RTSP ports 554 and 8554 are checked, on subnets of 254 addresses or fewer. Ports that found nothing are then asked over ARP, which reaches the subnets drone cameras ship on even when this device has no address there. A camera outside all of that needs its address typed below."
   },
-  "cloudLink": "https://app.dev.aircast.one/devices/13abab25-7a58-4f15-8057-d046a780e8a7",
+  "cloudLink": "https://app.dev.aircast.one/devices/00000000-0000-4000-8000-000000000000",
   "video": {
     "title": "Video engine",
     "href": "/settings/video",
     "icon": "sliders-horizontal",
-    "summary": "mediamtx \u00b7 packet radio"
+    "summary": "public sharing"
   }
 }

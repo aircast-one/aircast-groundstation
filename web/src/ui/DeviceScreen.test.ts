@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chipText } from '@/ui/DeviceScreen';
-import { DEVICE_SCREENS, devicePath } from '@/ui/DeviceScreens';
-import { deviceNeedsAttention, devicePageIcon, parseDeviceStatus } from '@/ui/DeviceStatus';
+import { devicePath, deviceScreen } from '@/ui/DeviceScreens';
+import { deviceNeedsAttention, devicePageIcon, extensionPage, parseDeviceStatus } from '@/ui/DeviceStatus';
 import { DeviceLevel } from '@/ui/DeviceLevel';
 import { DEVICE_PAGE } from '@/ui/DevicePage';
 import { SettingsGroup, SettingsGroupEntries, pageLook } from '@/ui/SettingsScreen';
@@ -35,7 +35,7 @@ const aircraft = {
     { title: 'Connection', href: '/network', icon: 'network' },
     { title: 'Telemetry', href: '/telemetry', icon: 'activity' },
     { title: 'Recordings', href: '/settings/recordings', icon: 'gauge' },
-    { title: 'Flight log', href: '/flights', icon: 'clock' },
+    { title: 'Kite log', href: '/extensions/kite', icon: 'puzzle' },
     { title: 'Device', href: '/settings/device', icon: 'settings' },
     { title: 'Engineering', href: '/settings/engineering', icon: 'server' },
     { title: 'Sharing & recording', href: '/settings/camera?camera=cam', icon: 'sliders-horizontal' },
@@ -62,6 +62,21 @@ describe('DeviceScreenTest', () => {
     expect(parseDeviceStatus({ name: 'falcon' })).toBeNull();
   });
 
+  it('lists extensions with their state, and a page only while they run', () => {
+    expect(parseDeviceStatus(served)?.extensions).toBeNull();
+    expect(parseDeviceStatus({ ...served, extensions: [] })?.extensions).toEqual([]);
+    expect(
+      parseDeviceStatus({ ...served, extensions: [{ id: 'rtk', name: 'RTK', state: 'running', port: 8090 }, { id: 'lander', name: 'Lander', state: 'crashing', port: 8091 }, { id: 'logger', name: 'Logger', state: 'stopped' }] })?.extensions,
+    ).toEqual([
+      { id: 'rtk', name: 'RTK', state: 'Running', level: DeviceLevel.Ready, port: 8090 },
+      { id: 'lander', name: 'Lander', state: 'Keeps crashing', level: DeviceLevel.Blocked, port: null },
+      { id: 'logger', name: 'Logger', state: 'Stopped', level: DeviceLevel.Neutral, port: null },
+    ]);
+    expect(parseDeviceStatus({ ...served, extensions: [{ id: 'rtk', name: 'RTK', state: 'updating' }] })?.extensions).toEqual([{ id: 'rtk', name: 'RTK', state: 'updating', level: DeviceLevel.Neutral, port: null }]);
+    expect(extensionPage('https://falcon.tail1.ts.net', 32768)).toBe('http://falcon.tail1.ts.net:32768/');
+    expect(extensionPage('http://[fd00::5]:8080', 32768)).toBe('http://[fd00::5]:32768/');
+  });
+
   it('every device page has its own icon, and an unknown one falls back', () => {
     expect(devicePageIcon('video')).toBe('ic_videocam');
     expect(devicePageIcon('scan-search')).toBe('ic_build');
@@ -69,7 +84,7 @@ describe('DeviceScreenTest', () => {
   });
 
   it('every page the device links to, and every page a screen opens, is drawn natively', () => {
-    const native = (href: string) => DEVICE_SCREENS.has(devicePath(href).path);
+    const native = (href: string) => deviceScreen(devicePath(href).path) !== undefined;
     const status = parseDeviceStatus(aircraft);
     const linked = [status?.action?.href, status?.setup?.href, ...(status?.checks.map((check) => check.href) ?? []), ...(status?.pages.map((page) => page.href) ?? [])].filter((href): href is string => href !== undefined && href !== '');
     expect(linked.length).toBe(16);
@@ -93,16 +108,11 @@ describe('DeviceHomeTest', () => {
       ...served,
       link: { carrier: 'Wi-Fi (wlan0)', rate: '↓ 1 kB/s', standby: 'Magti · lte', charts: [{ label: 'Wi-Fi', values: [60, 64], max: 100, value: '64%', level: 3 }] },
       health: { memory: '400 MB of 1 GB', warning: { level: 1, text: 'Undervoltage seen since start' }, charts: [{ label: 'CPU', values: [10, 92], max: 100, value: '92%', level: 2 }] },
-      events: '2 events since 19:16',
-      eventsAlert: true,
     });
     expect(status?.link?.carrier).toBe('Wi-Fi (wlan0)');
     expect(status?.link?.charts[0]).toEqual({ label: 'Wi-Fi', values: [60, 64], max: 100, value: '64%', level: 3 });
     expect(status?.health?.warning).toEqual({ level: 1, text: 'Undervoltage seen since start' });
     expect(status?.health?.charts[0]?.level).toBe(DeviceLevel.Blocked);
-    expect(status?.events).toBe('2 events since 19:16');
-    expect(status?.eventsAlert).toBe(true);
-    expect(parseDeviceStatus({ ...served, events: '3 events since 19:16' })?.eventsAlert).toBe(false);
     expect(parseDeviceStatus(served)?.link).toBeNull();
   });
 });

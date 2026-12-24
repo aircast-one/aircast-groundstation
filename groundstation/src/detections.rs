@@ -18,6 +18,11 @@ const RETRY: Duration = Duration::from_secs(1);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const SILENCE_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_EVENT_BYTES: usize = 1 << 20;
+const PURSUIT_EVERY: Duration = Duration::from_millis(500);
+const PURSUIT_STALE_MS: u64 = 3000;
+const PURSUIT_ABSENT: Duration = Duration::from_secs(5);
+const DETECTIONS_ROLE: &str = "detections";
+const NO_DETECTOR: &str = "nothing on this device finds objects";
 const DETECTOR_LOST: &str = "the drone's detector stopped answering";
 
 fn follows() -> bool {
@@ -29,35 +34,69 @@ pub struct Source {
     pub host: String,
     pub camera: String,
     pub port: Option<u16>,
+    pub detector: String,
 }
 
 impl Source {
-    fn base(&self) -> String {
-        let authority = self
-            .port
+    fn place(&self) -> (&str, &str, Option<u16>) {
+        (&self.host, &self.camera, self.port)
+    }
+
+    fn roles_url(&self) -> String {
+        format!("http://{}/api/v1/roles", self.authority())
+    }
+
+    fn found(self, roles: &[u8]) -> Result<Self, String> {
+        detector_in(roles)
+            .map(|detector| Self { detector, ..self })
+            .ok_or_else(|| NO_DETECTOR.to_string())
+    }
+
+    fn authority(&self) -> String {
+        self.port
             .map(|p| format!("{}:{p}", self.host))
-            .unwrap_or_else(|| self.host.clone());
-        format!("http://{authority}/api/v1/cameras/{}", self.camera)
+            .unwrap_or_else(|| self.host.clone())
+    }
+
+    fn detector(&self) -> String {
+        format!(
+            "http://{}/api/v1/extensions/{}/cameras/{}",
+            self.authority(),
+            self.detector,
+            self.camera
+        )
     }
 
     pub fn stream_url(&self) -> String {
-        format!("{}/detections/events", self.base())
+        format!("{}/detections/events", self.detector())
     }
 
     pub fn track_url(&self) -> String {
-        format!("{}/track", self.base())
+        format!("{}/track", self.detector())
     }
 
     pub fn pursue_url(&self) -> String {
-        format!("{}/pursuit", self.base())
+        format!(
+            "http://{}/api/v1/cameras/{}/pursuit",
+            self.authority(),
+            self.camera
+        )
     }
+}
+
+fn detector_in(roles: &[u8]) -> Option<String> {
+    serde_json::from_slice::<Value>(roles)
+        .ok()?
+        .get(DETECTIONS_ROLE)?
+        .as_str()
+        .filter(|id| crate::deviceviews::plain_name(id))
+        .map(str::to_string)
 }
 
 #[derive(Debug, Clone)]
 pub struct Frame {
     pub boxes: Vec<Value>,
     pub track: Value,
-    pub pursuit: Value,
     pub received_ms: u64,
     pub captured_ms: u64,
     pub grounds: Vec<Seen>,
@@ -128,6 +167,7 @@ pub struct Feed {
     latency_ms: Option<u64>,
     generation: u64,
     frame: Option<Frame>,
+    pursuit: Option<(Value, u64)>,
     error: Option<String>,
     heard: bool,
     stale_announced: bool,
@@ -153,6 +193,7 @@ pub fn parse(url: &str, port: Option<u16>) -> Option<Source> {
         host,
         camera: camera.to_string(),
         port,
+        detector: String::new(),
     })
 }
 
@@ -205,7 +246,6 @@ pub fn frame_from(payload: &Value, received_ms: u64, assumed_latency_ms: u64) ->
     Frame {
         boxes,
         track: payload.get("track").cloned().unwrap_or(Value::Null),
-        pursuit: payload.get("pursuit").cloned().unwrap_or(Value::Null),
         received_ms,
         captured_ms: received_ms.saturating_sub(latency_ms),
         grounds: Vec::new(),
@@ -223,16 +263,23 @@ impl Feed {
     }
 
     pub fn retarget(&mut self, source: Option<Source>) -> bool {
-        if self.source == source {
+        if self.source.as_ref().map(Source::place) == source.as_ref().map(Source::place) {
             return false;
         }
         self.source = source;
         self.generation += 1;
         self.frame = None;
+        self.pursuit = None;
         self.error = None;
         self.heard = false;
         self.stale_announced = false;
         true
+    }
+
+    fn locate(&mut self, generation: u64, source: &Source) {
+        if generation == self.generation {
+            self.source = Some(source.clone());
+        }
     }
 
     pub fn receive(&mut self, generation: u64, frame: Frame) -> bool {
@@ -254,6 +301,34 @@ impl Feed {
         let first = stale && !self.stale_announced;
         self.stale_announced = self.stale_announced || first;
         first
+    }
+
+    pub fn hear_pursuit(&mut self, generation: u64, pursuit: Value, now_ms: u64) -> bool {
+        if generation != self.generation {
+            return false;
+        }
+        let changed = self.pursuit(now_ms) != pursuit;
+        self.pursuit = Some((pursuit, now_ms));
+        changed
+    }
+
+    pub fn lose_pursuit(&mut self, generation: u64) -> bool {
+        generation == self.generation && self.pursuit.take().is_some()
+    }
+
+    fn heard_pursuit(
+        &mut self,
+        generation: u64,
+        heard: Option<Value>,
+        now_ms: u64,
+    ) -> (bool, Duration) {
+        match heard {
+            Some(pursuit) => (
+                self.hear_pursuit(generation, pursuit, now_ms),
+                PURSUIT_EVERY,
+            ),
+            None => (self.lose_pursuit(generation), PURSUIT_ABSENT),
+        }
     }
 
     pub fn fail(&mut self, generation: u64, error: String) -> bool {
@@ -300,10 +375,10 @@ impl Feed {
     }
 
     pub fn pursuit(&self, now_ms: u64) -> Value {
-        self.frame
+        self.pursuit
             .as_ref()
-            .filter(|f| now_ms.saturating_sub(f.received_ms) <= STALE_MS)
-            .map(|f| f.pursuit.clone())
+            .filter(|(_, heard_ms)| now_ms.saturating_sub(*heard_ms) <= PURSUIT_STALE_MS)
+            .map(|(p, _)| p.clone())
             .unwrap_or(Value::Null)
     }
 
@@ -323,7 +398,7 @@ impl Feed {
             "ageMs": age_ms,
             "boxes": if stale { Vec::new() } else { self.frame.as_ref().map(|f| f.boxes.clone()).unwrap_or_default() },
             "track": if stale { Value::Null } else { self.frame.as_ref().map(|f| f.track.clone()).unwrap_or(Value::Null) },
-            "pursuit": if stale { Value::Null } else { self.frame.as_ref().map(|f| f.pursuit.clone()).unwrap_or(Value::Null) },
+            "pursuit": self.pursuit(now_ms),
             "error": self.error.as_ref().filter(|_| self.heard).map(|_| DETECTOR_LOST),
             "cause": self.error,
         })
@@ -344,6 +419,20 @@ fn changed() {
 fn follow(source: Source, generation: u64) {
     wasm_bindgen_futures::spawn_local(async move {
         while lock().generation == generation {
+            let located = crate::http::get_later(&source.roles_url(), &[], CONNECT_TIMEOUT)
+                .await
+                .and_then(|roles| source.clone().found(&roles));
+            let source = match located {
+                Ok(source) => source,
+                Err(error) => {
+                    if lock().fail(generation, error) {
+                        changed();
+                    }
+                    crate::background::pause(RETRY).await;
+                    continue;
+                }
+            };
+            lock().locate(generation, &source);
             let followed =
                 crate::http::stream_lines(&source.stream_url(), MAX_EVENT_BYTES, |line| {
                     if let Some(payload) = event_payload(line) {
@@ -372,6 +461,37 @@ fn follow(source: Source, generation: u64) {
     });
 }
 
+#[cfg(target_family = "wasm")]
+fn poll_pursuit(source: Source, generation: u64) {
+    wasm_bindgen_futures::spawn_local(async move {
+        while lock().generation == generation {
+            let heard = crate::http::get_later(&source.pursue_url(), &[], CONNECT_TIMEOUT)
+                .await
+                .ok()
+                .and_then(|body| serde_json::from_slice::<Value>(&body).ok());
+            let (moved, next) = lock().heard_pursuit(generation, heard, crate::hub::now_ms());
+            if moved {
+                changed();
+            }
+            crate::background::pause(next).await;
+        }
+    });
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn poll_pursuit(source: Source, generation: u64) {
+    while lock().generation == generation {
+        let heard = crate::http::get(&source.pursue_url(), &[], CONNECT_TIMEOUT)
+            .ok()
+            .and_then(|body| serde_json::from_slice::<Value>(&body).ok());
+        let (moved, next) = lock().heard_pursuit(generation, heard, crate::hub::now_ms());
+        if moved {
+            changed();
+        }
+        std::thread::sleep(next);
+    }
+}
+
 #[cfg(not(target_family = "wasm"))]
 fn follow(source: Source, generation: u64) {
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -380,31 +500,37 @@ fn follow(source: Source, generation: u64) {
         .build()
         .into();
     while lock().generation == generation {
-        let outcome: Result<usize, String> = agent
-            .get(source.stream_url())
-            .call()
-            .map_err(|e| e.to_string())
-            .map(|response| {
-                BufReader::new(response.into_body().into_reader())
-                    .lines()
-                    .map_while(Result::ok)
-                    .take_while(|_| lock().generation == generation)
-                    .filter_map(|line| event_payload(&line))
-                    .map(|payload| {
-                        let latency_ms = lock().latency();
-                        let frame = frame_from(&payload, crate::hub::now_ms(), latency_ms);
-                        crate::flightrecord::detection(
-                            &payload,
-                            frame.received_ms,
-                            frame.captured_ms,
-                        );
-                        let frame = grounded_now(frame);
-                        if lock().receive(generation, frame) {
-                            changed();
-                        }
-                    })
-                    .count()
-            });
+        let outcome: Result<usize, String> =
+            crate::http::get(&source.roles_url(), &[], CONNECT_TIMEOUT)
+                .and_then(|roles| source.clone().found(&roles))
+                .and_then(|located| {
+                    lock().locate(generation, &located);
+                    agent
+                        .get(located.stream_url())
+                        .call()
+                        .map_err(|e| e.to_string())
+                })
+                .map(|response| {
+                    BufReader::new(response.into_body().into_reader())
+                        .lines()
+                        .map_while(Result::ok)
+                        .take_while(|_| lock().generation == generation)
+                        .filter_map(|line| event_payload(&line))
+                        .map(|payload| {
+                            let latency_ms = lock().latency();
+                            let frame = frame_from(&payload, crate::hub::now_ms(), latency_ms);
+                            crate::flightrecord::detection(
+                                &payload,
+                                frame.received_ms,
+                                frame.captured_ms,
+                            );
+                            let frame = grounded_now(frame);
+                            if lock().receive(generation, frame) {
+                                changed();
+                            }
+                        })
+                        .count()
+                });
         match outcome {
             Ok(frames) if frames > 0 => {}
             Ok(_) => std::thread::sleep(RETRY),
@@ -447,10 +573,15 @@ pub fn maintain(backend: &dyn Backend) {
         && let Some(source) = source
     {
         let generation = feed.generation;
+        let polled = source.clone();
         crate::background::spawn("groundstation-detections", move || {
             follow(source, generation)
         })
         .expect("detections thread");
+        crate::background::spawn("groundstation-pursuit", move || {
+            poll_pursuit(polled, generation)
+        })
+        .expect("pursuit thread");
     }
 }
 
@@ -509,6 +640,7 @@ mod tests {
                 host: "192.168.1.5".to_string(),
                 camera: "cam1".to_string(),
                 port: Some(8099),
+                detector: String::new(),
             })
         );
         assert_eq!(
@@ -573,6 +705,7 @@ mod tests {
                 host: host.into(),
                 camera: camera.into(),
                 port: None,
+                detector: String::new(),
             })
         };
         assert_eq!(
@@ -599,43 +732,109 @@ mod tests {
         assert_eq!(parse("rtsp://drone.local:8554/", None), None);
         assert_eq!(parse("not a url", None), None);
         assert!(parse("", None).is_none());
+    }
+
+    #[test]
+    fn the_boxes_come_from_whichever_extension_the_device_says_finds_objects() {
+        let roles = br#"{"detections":"acme-detector","gimbal":"acme-gimbal"}"#;
+        let front = |port| parse("rtsp://10.0.0.5:8554/front", port).unwrap();
+        assert_eq!(front(None).roles_url(), "http://10.0.0.5/api/v1/roles");
         assert_eq!(
-            parse("rtsp://10.0.0.5:8554/front", None)
-                .unwrap()
-                .stream_url(),
-            "http://10.0.0.5/api/v1/cameras/front/detections/events"
+            front(None).found(roles).unwrap().stream_url(),
+            "http://10.0.0.5/api/v1/extensions/acme-detector/cameras/front/detections/events"
         );
         assert_eq!(
-            parse("rtsp://10.0.0.5:8554/front", Some(8080))
-                .unwrap()
-                .stream_url(),
-            "http://10.0.0.5:8080/api/v1/cameras/front/detections/events",
+            front(Some(8080)).found(roles).unwrap().stream_url(),
+            "http://10.0.0.5:8080/api/v1/extensions/acme-detector/cameras/front/detections/events",
             "a rig can serve the stream on an unprivileged port"
+        );
+        assert_eq!(
+            front(None).found(br#"{"gimbal":"acme-gimbal"}"#),
+            Err(NO_DETECTOR.to_string())
+        );
+        assert!(
+            front(None)
+                .found(br#"{"detections":"../../cameras"}"#)
+                .is_err(),
+            "an id that is not a plain name never reaches the address"
         );
     }
 
     #[test]
-    fn the_pursuit_state_rides_the_detections_payload_to_the_heads() {
+    fn learning_which_extension_finds_objects_does_not_restart_the_feed() {
+        let mut feed = Feed::default();
+        let source = parse("rtsp://10.0.0.5:8554/front", None).unwrap();
+        assert!(feed.retarget(Some(source.clone())));
+        let generation = feed.generation;
+        let located = source
+            .clone()
+            .found(br#"{"detections":"acme-detector"}"#)
+            .unwrap();
+        feed.locate(generation, &located);
+        assert!(!feed.retarget(Some(source)));
+        assert_eq!(feed.source, Some(located));
+    }
+
+    #[test]
+    fn the_pursuit_state_aircastd_reports_reaches_the_heads_until_it_goes_quiet() {
         let mut feed = Feed::default();
         let generation = feed.generation;
-        let payload = event_payload(
-            r#"data: {"boxes":[],"ageMs":0,"pursuit":{"engaged":true,"ready":true,"reason":""}}"#,
-        )
-        .unwrap();
-        assert!(feed.receive(generation, frame_from(&payload, 1_000, 0)));
-        assert_eq!(
-            feed.pursuit(1_100),
-            json!({ "engaged": true, "ready": true, "reason": "" }),
-            "the pursuit object from aircastd reaches the heads via the feed"
+        let ready = json!({ "engaged": true, "ready": true, "reason": "" });
+        assert!(feed.hear_pursuit(generation, ready.clone(), 1_000));
+        assert!(
+            !feed.hear_pursuit(generation, ready.clone(), 1_500),
+            "the same state again is no change"
         );
+        assert_eq!(feed.pursuit(1_600), ready);
+        assert_eq!(feed.snapshot(1_600)["pursuit"], ready);
         assert_eq!(
-            feed.snapshot(1_100)["pursuit"],
-            json!({ "engaged": true, "ready": true, "reason": "" })
-        );
-        assert_eq!(
-            feed.pursuit(1_000 + STALE_MS + 1),
+            feed.pursuit(1_500 + PURSUIT_STALE_MS + 1),
             Value::Null,
-            "a stale feed reports no pursuit"
+            "a pursuit aircastd stopped answering about is no pursuit"
+        );
+        assert!(
+            !feed.hear_pursuit(generation + 1, ready.clone(), 2_000),
+            "a reply for an old camera is dropped"
+        );
+        assert!(
+            feed.hear_pursuit(generation, ready.clone(), 1_500 + PURSUIT_STALE_MS + 1),
+            "a pursuit heard again after going quiet is news to the heads"
+        );
+    }
+
+    #[test]
+    fn a_device_that_does_not_answer_is_asked_less_and_its_pursuit_is_dropped() {
+        let mut feed = Feed::default();
+        let generation = feed.generation;
+        let ready = json!({ "engaged": true, "ready": true, "reason": "" });
+        assert_eq!(
+            feed.heard_pursuit(generation, Some(ready), 1_000),
+            (true, PURSUIT_EVERY)
+        );
+        assert_eq!(
+            feed.heard_pursuit(generation, None, 1_500),
+            (true, PURSUIT_ABSENT)
+        );
+        assert_eq!(feed.pursuit(1_500), Value::Null);
+        assert_eq!(
+            feed.heard_pursuit(generation, None, 2_000),
+            (false, PURSUIT_ABSENT)
+        );
+    }
+
+    #[test]
+    fn the_detector_is_the_extension_and_the_pursuit_is_aircastd() {
+        let source = parse("rtsp://10.0.0.5:8554/front", None)
+            .unwrap()
+            .found(br#"{"detections":"acme-detector"}"#)
+            .unwrap();
+        assert_eq!(
+            source.track_url(),
+            "http://10.0.0.5/api/v1/extensions/acme-detector/cameras/front/track"
+        );
+        assert_eq!(
+            source.pursue_url(),
+            "http://10.0.0.5/api/v1/cameras/front/pursuit"
         );
     }
 

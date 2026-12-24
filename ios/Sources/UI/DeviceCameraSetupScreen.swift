@@ -28,7 +28,6 @@ struct DeviceCameraSetupScreen: View {
                 }
             }
         }
-        // Opened on one part (…#detect): scroll to it once the camera is there.
         .task(id: camera?.name) { @MainActor in
             let section = openedSection(props.href)
             guard camera != nil, !section.isEmpty else { return }
@@ -57,18 +56,14 @@ private struct CameraSetupParts: View {
     let onOpen: (String) -> Void
     let onOpenFrom: (String, String) -> Void
     let onClose: () -> Void
-
-    // Each part of the camera's setup is a section holding one disclosure row; Remove closes the page.
     var body: some View {
         let name = camera.name
         let setup = camera.setup
-        let detectHere = cameraSectionHref(name, CameraSetupSection.Detect)
         Section {
             PartDisclosure(part: setup.watch.part, section: CameraSetupSection.Watch, opened: opened) {
                 WatchBody(camera: camera, onOpen: onOpen)
             }
         }
-        Section { radioPart(name, setup) }
         Section {
             PartDisclosure(part: setup.servers.part, section: CameraSetupSection.Servers, opened: opened) {
                 ForEach(setup.servers.dests, id: \.kind) { dest in
@@ -79,7 +74,7 @@ private struct CameraSetupParts: View {
             }
         }
         Section { sharesPart(name, setup) }
-        Section { detectPart(name, setup, detectHere) }
+        CameraExtensionSections(camera: name, extensions: setup.extensions, opened: opened) { onOpenFrom($0, cameraSectionHref(name, "")) }
         Section { recordPart(name, setup) }
         if let gimbal = setup.gimbal {
             Section {
@@ -103,42 +98,6 @@ private struct CameraSetupParts: View {
         }
     }
 
-    private func radioPart(_ name: String, _ setup: CameraSetup) -> some View {
-        PartDisclosure(part: setup.radio.part, section: CameraSetupSection.Radio, opened: opened) {
-            LinkedNoticeView(notice: setup.radio.notice, onOpen: onOpen)
-            if setup.radio.form {
-                DeviceForm(
-                    fields: [
-                        DeviceField(
-                            name: "address",
-                            label: "Address wfb_tx reads from",
-                            value: setup.radio.address,
-                            hint: "The default is where a stock wfb-ng install reads from.",
-                            keyboard: .uri
-                        ),
-                    ],
-                    method: .PUT,
-                    path: "/api/v1/cameras/\(name)/radio",
-                    submit: "Save",
-                    success: "\(name) is now going over the radio.",
-                    note: "Takes effect immediately — no restart."
-                )
-                .id(setup.radio.address)
-            }
-            if setup.radio.stop {
-                DeviceButtonRow {
-                    ActionButton(
-                        label: "Stop",
-                        request: DeviceRequest(method: .DELETE, path: "/api/v1/cameras/\(name)/radio"),
-                        success: "Stopped sending \(name) over the radio.",
-                        confirm: ActionConfirm(title: "Stop the radio", text: "Stop sending \(name) over the radio link?", confirm: "Stop"),
-                        tonal: false
-                    )
-                }
-            }
-        }
-    }
-
     private func sharesPart(_ name: String, _ setup: CameraSetup) -> some View {
         PartDisclosure(part: setup.shares.part, section: CameraSetupSection.Shares, opened: opened) {
             ForEach(setup.shares.links, id: \.id) { ShareRow(link: $0) }
@@ -155,29 +114,6 @@ private struct CameraSetupParts: View {
                 extra: ["camera": name]
             )
             DeviceText(text: "A link stops working when it expires or when you turn it off. It is not a lock: anyone who can already reach this device on your network can watch the camera anyway.")
-        }
-    }
-
-    private func detectPart(_ name: String, _ setup: CameraSetup, _ detectHere: String) -> some View {
-        PartDisclosure(part: setup.detect.part, section: CameraSetupSection.Detect, opened: opened) {
-            DeviceSwitchRow(
-                title: "Draw detection boxes for \(name)",
-                checked: setup.detect.on,
-                on: DeviceRequest(method: .PUT, path: "/api/v1/cameras/\(name)/detection"),
-                off: DeviceRequest(method: .DELETE, path: "/api/v1/cameras/\(name)/detection"),
-                success: "Detection turned on for \(name).",
-                offSuccess: "Detection turned off for \(name)."
-            )
-            DeviceText(
-                text: "Draw object-detection boxes over this camera. The video is untouched — boxes are sent as data and drawn by viewers, so there's no added latency. " +
-                    "The model, and whether it runs on the CPU or the Hailo-8, is set on the Detection page."
-            )
-            if !setup.detect.model.isEmpty {
-                NoteLink(text: setup.detect.model, label: "Change model →", scale: .bodyMedium) { onOpenFrom("/settings/detection", detectHere) }
-            }
-            if let notice = setup.detect.notice {
-                LinkedNoticeView(notice: notice) { onOpenFrom($0, detectHere) }
-            }
         }
     }
 
@@ -388,7 +324,6 @@ private struct CloudflareForm: View {
     var body: some View {
         let urlRefusal = action.refusal.flatMap { $0.field == "url" ? $0 : nil }
         let secretRefusal = action.refusal.flatMap { $0.field == "secret" ? $0 : nil }
-        // Rows of the Cloudflare destination: where the keys come from, the three fields, the refusal and Save.
         VStack(alignment: .leading, spacing: Space.s2) {
             Text("In the Cloudflare dashboard, open Realtime → SFU and create an app — it gives you the App ID and App secret.")
                 .font(.footnote)

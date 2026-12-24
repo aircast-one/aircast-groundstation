@@ -99,7 +99,15 @@ def frames(sim, period, latency_ms=0):
 def serving(sim, period, latency_ms):
     class Feed(BaseHTTPRequestHandler):
         def do_GET(self):
-            if "/detections/stream" not in self.path:
+            if self.path.split("?")[0].endswith("/pursuit"):
+                body = json.dumps({"engaged": False, "ready": False, "reason": "no target"}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if "/detections/events" not in self.path:
                 self.send_response(404)
                 self.end_headers()
                 return

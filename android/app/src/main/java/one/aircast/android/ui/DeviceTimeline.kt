@@ -1,7 +1,6 @@
 package one.aircast.android.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -32,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -49,12 +45,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -67,55 +61,21 @@ import kotlin.math.abs
 private val CHART_HEIGHT = 112.dp
 
 @Composable
-internal fun DeviceFlightsScreen(props: DeviceScreenProps) {
-    val context = LocalContext.current
-    var lanes by remember { mutableStateOf(storedLanes(context)) }
-    val view = deviceView("flights", ::parseFlights) ?: return FootNote("Waiting for the device to answer…")
-    val pickLanes = { keys: List<String> ->
-        storeLanes(context, keys)
-        lanes = keys
-    }
-    DeviceText("One entry per run of this device. None of it reaches you in the air — the ground station only gets the few lines worth interrupting a flight for.")
-    if (view.flights.isEmpty()) DeviceNotice(DeviceBadge(DeviceLevel.Neutral, "No flights recorded yet. This device starts one every time it powers up."))
-    view.flights.map { flight -> key(flight.id) { FlightRow(flight, props.query["flight"] == flight.id, lanes, pickLanes) } }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun FlightRow(flight: FlightEntry, linked: Boolean, lanes: List<String>?, onLanes: (List<String>) -> Unit) {
-    var active by remember { mutableStateOf<Int?>(null) }
-    val anchor = remember { BringIntoViewRequester() }
-    LaunchedEffect(linked) { if (linked) anchor.bringIntoView() }
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(anchor)) {
-        DeviceDisclosure(flight.title, flight.summary, flight.badge, initiallyOpen = flight.open || linked) {
-            FlightBody(flight, active, { active = it }, lanes, onLanes)
+internal fun Timeline(parts: List<TimelinePart>, active: Int?, onActive: (Int?) -> Unit) {
+    var alertsOnly by remember { mutableStateOf(opensOnAlerts(parts)) }
+    if (!hasMoments(parts)) return
+    Column(Modifier.fillMaxWidth()) {
+        ButtonRow {
+            FilterChip(selected = alertsOnly, onClick = { alertsOnly = true }, label = { Text("Alerts only") })
+            FilterChip(selected = !alertsOnly, onClick = { alertsOnly = false }, label = { Text("Everything") })
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
-private fun FlightBody(flight: FlightEntry, active: Int?, onActive: (Int?) -> Unit, lanes: List<String>?, onLanes: (List<String>) -> Unit) {
-    var alertsOnly by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        if (hasLines(flight)) {
-            ButtonRow {
-                FilterChip(selected = !alertsOnly, onClick = { alertsOnly = false }, label = { Text("Everything") })
-                FilterChip(selected = alertsOnly, onClick = { alertsOnly = true }, label = { Text("Alerts only") })
-            }
-            flight.sections.mapIndexed { index, part -> key(index, part.title) { FlightPartRows(part, alertsOnly, active, onActive) } }
-        } else {
-            DeviceText("Nothing worth recording — the device had no faults to report.")
-        }
-        flight.trace?.let { FlightLanes(it, active, lanes, onLanes) }
-        if (flight.dropped.isNotEmpty()) DeviceNotice(DeviceBadge(DeviceLevel.Warn, flight.dropped))
-        FlightFiles(flight)
+        parts.mapIndexed { index, part -> key(index, part.title) { PartRows(part, alertsOnly, active, onActive) } }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FlightPartRows(part: FlightPart, alertsOnly: Boolean, active: Int?, onActive: (Int?) -> Unit) {
+private fun PartRows(part: TimelinePart, alertsOnly: Boolean, active: Int?, onActive: (Int?) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         if (part.title.isNotEmpty()) {
@@ -124,36 +84,29 @@ private fun FlightPartRows(part: FlightPart, alertsOnly: Boolean, active: Int?, 
                 if (part.span.isNotEmpty()) Text(part.span, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = muted)
             }
         }
-        part.videos.map { video -> key(video.camera) { SortieVideoLinks(video) } }
-        part.lines.filter { !alertsOnly || it.alert }.map { line -> key(line.index) { LineRow(line, active == line.index, onActive) } }
+        part.videos.map { video -> key(video.camera) { VideoLinks(video) } }
+        part.moments.filter { !alertsOnly || !it.minor }.map { moment -> key(moment.index) { MomentRow(moment, active == moment.index, onActive) } }
     }
-}
-
-@Composable
-private fun lineColor(line: FlightLine): Color = when {
-    line.heldBack -> MaterialTheme.colorScheme.onSurfaceVariant
-    line.level == DeviceLevel.Neutral -> MaterialTheme.colorScheme.onSurface
-    else -> deviceLevelColor(line.level)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LineRow(line: FlightLine, active: Boolean, onActive: (Int?) -> Unit) {
+private fun MomentRow(moment: PageMoment, active: Boolean, onActive: (Int?) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRow(
         Modifier.fillMaxWidth()
             .background(if (active) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, RoundedCornerShape(4.dp))
-            .clickable { onActive(if (active) null else line.index) }
+            .clickable { onActive(if (active) null else moment.index) }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(line.clock, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = muted, modifier = Modifier.width(64.dp))
-        Text(line.text, style = MaterialTheme.typography.bodyMedium, color = lineColor(line), modifier = Modifier.weight(1f))
-        if (line.repeats.isNotEmpty()) Text(line.repeats, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = muted)
-        if (line.heldBack) {
+        Text(moment.at, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = muted, modifier = Modifier.width(64.dp))
+        Text(moment.text, style = MaterialTheme.typography.bodyMedium, color = levelTextColor(moment.level), modifier = Modifier.weight(1f))
+        if (moment.note.isNotEmpty()) Text(moment.note, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = muted)
+        if (moment.badge.isNotEmpty()) {
             Text(
-                "pilot not told",
+                moment.badge,
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
                 modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -163,25 +116,26 @@ private fun LineRow(line: FlightLine, active: Boolean, onActive: (Int?) -> Unit)
 }
 
 @Composable
-private fun SortieVideoLinks(video: SortieVideo) {
+private fun VideoLinks(video: PageVideo) {
     Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-        LinkButton(deviceUrl(video.url), video.label, look = LinkLook.Outlined, icon = R.drawable.ic_download)
-        video.share?.let { SortieShareRow(it) }
+        LinkButton(deviceUrl(video.url), "Video · ${video.camera}", look = LinkLook.Outlined, icon = R.drawable.ic_download)
+        if (video.share) VideoShare(video)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SortieShareRow(share: SortieShare) {
+private fun VideoShare(video: PageVideo) {
+    val label = "Share version · ${video.camera}"
     val scope = rememberCoroutineScope()
     val copy = rememberCopy()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val json by qgcPath(renderPath(share))
+    val json by qgcPath(renderPath(video))
     val render = remember(json) { parseRender(json) }
     var asking by remember { mutableStateOf(false) }
     var showingQr by remember { mutableStateOf(false) }
     Column {
-        if (render.canStart) OutlinedButton(onClick = { asking = true }) { Text(share.label) }
+        if (render.canStart) OutlinedButton(onClick = { asking = true }) { Text(label) }
         if (render.progress.isNotEmpty()) Text(render.progress, style = MaterialTheme.typography.bodySmall, color = muted)
         if (render.error.isNotEmpty()) Text(render.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         if (render.url.isNotEmpty()) {
@@ -194,7 +148,7 @@ private fun SortieShareRow(share: SortieShare) {
         }
     }
     if (showingQr) QrDialog("Share version", render.url) { showingQr = false }
-    if (asking) ConfirmDialog(ActionConfirm(share.label, share.confirm, "Send"), { scope.launch { requestRender(share) } }) { asking = false }
+    if (asking) ConfirmDialog(ActionConfirm(label, shareText(video), "Send"), { scope.launch { requestRender(video) } }) { asking = false }
 }
 
 private class LanePlot {
@@ -218,11 +172,17 @@ private class LanePlot {
 }
 
 @Composable
-private fun FlightLanes(trace: JSONObject, active: Int?, lanes: List<String>?, onLanes: (List<String>) -> Unit) {
+internal fun Lanes(ext: String, lanes: JSONObject, active: Int?) {
+    val context = LocalContext.current
+    var chosen by remember(ext) { mutableStateOf(storedLanes(context, ext)) }
+    val pick = { keys: List<String> ->
+        storeLanes(context, ext, keys)
+        chosen = keys
+    }
     val plot = remember { LanePlot() }
-    val chart by produceState<FlightChart?>(null, trace, plot.zoom) { value = flightChart(trace, plot.zoom) }
+    val chart by produceState<LanesChart?>(null, lanes, plot.zoom) { value = lanesChart(lanes, plot.zoom) }
     val drawn = chart ?: return
-    val keys = laneKeys(lanes, drawn.lanes.filter { it.default }.map { it.key })
+    val keys = laneKeys(chosen, drawn.lanes.filter { it.shown }.map { it.key })
     val shown = drawn.lanes.filter { it.key in keys }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -231,10 +191,10 @@ private fun FlightLanes(trace: JSONObject, active: Int?, lanes: List<String>?, o
                 key(lane.key) {
                     FilterChip(
                         selected = lane.key in keys,
-                        onClick = { onLanes(toggled(keys, lane.key)) },
+                        onClick = { pick(toggled(keys, lane.key)) },
                         label = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(lane.chip)
+                                Text(lane.short.ifEmpty { lane.label })
                                 if (lane.peak.isNotEmpty()) Text(lane.peak, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.aircast.warning)
                             }
                         },
@@ -247,13 +207,12 @@ private fun FlightLanes(trace: JSONObject, active: Int?, lanes: List<String>?, o
                 drawn.spans.map { span ->
                     key(span.label) { FilterChip(selected = plot.zoom == Zoom(span.from, span.to), onClick = { plot.zoom = Zoom(span.from, span.to) }, label = { Text(span.label) }) }
                 }
-                if (plot.zoom != null) TextButton(onClick = { plot.zoom = null }) { Text("Whole flight") }
+                if (plot.zoom != null) TextButton(onClick = { plot.zoom = null }) { Text("Show all") }
             }
         }
         shown.mapIndexed { index, lane -> key(lane.key) { LaneChart(lane, plot, active, index == shown.lastIndex) } }
         Text(
-            "Pick the lanes you want above. One cursor across them: point at any lane to read every sample at that moment. Drag across a lane to zoom them all, or jump to one sortie with the chips above. " +
-                "Dashed lines are the moments listed above, in their colour; point at a line to pick out its mark.",
+            "Tap a lane to read every lane at that moment. Drag across one to zoom them all. Dashed lines are the moments listed above.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -291,7 +250,7 @@ private fun LaneChart(lane: ChartLane, plot: LanePlot, active: Int?, last: Boole
                     ) { change, _ -> plot.move(fractionIn(change.position.x, size.width)) }
                 },
         ) {
-            Canvas(Modifier.matchParentSize().semantics { contentDescription = "${lane.label} over the flight" }) {
+            Canvas(Modifier.matchParentSize().semantics { contentDescription = "${lane.label} over time" }) {
                 val across = size.width / 100f
                 val down = size.height / 100f
                 lane.grid.map { line -> drawLine(rule.copy(alpha = 0.12f), Offset(0f, line.y * down), Offset(size.width, line.y * down), 1.dp.toPx()) }
@@ -333,35 +292,5 @@ private fun LaneChart(lane: ChartLane, plot: LanePlot, active: Int?, last: Boole
             }
             if (lane.span.isNotEmpty()) Text(lane.span, style = MaterialTheme.typography.labelSmall, color = muted)
         }
-    }
-}
-
-@Composable
-private fun FlightFiles(flight: FlightEntry) {
-    val clipboard = LocalClipboardManager.current
-    val notice = LocalChangeNotice.current
-    val link = flightLink(deviceUrl("/fly/"), flight.id)
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        ButtonRow {
-            LinkButton(deviceUrl(flight.csv), "Samples as CSV", look = LinkLook.Outlined)
-            LinkButton(deviceUrl(flight.json), "Everything as JSON", look = LinkLook.Text)
-            TextButton(onClick = {
-                clipboard.setText(AnnotatedString(link))
-                notice.show("Link copied — it opens straight on this flight.", null)
-            }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(R.drawable.ic_link), null, Modifier.size(18.dp))
-                    Text("Copy link to this flight")
-                }
-            }
-        }
-        Text(
-            "The CSV is one row per sample — every lane above and more besides: signal and radio, the aircraft's height, distance, battery and satellites, video per camera, viewers, what was dropped, and the box's own load and memory. " +
-                "The JSON adds every line above.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
     }
 }

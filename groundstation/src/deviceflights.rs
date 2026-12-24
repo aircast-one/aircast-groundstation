@@ -19,9 +19,8 @@ const PLOT_BOTTOM: f64 = PLOT_TOP + PLOT_HEIGHT;
 const GRID_FRACTIONS: [f64; 3] = [0.25, 0.5, 0.75];
 const MAX_TICKS: i64 = 5;
 const SECONDS_PER_DAY: i64 = 86_400;
-const DEVICE_LEVEL_NEUTRAL: i64 = 3;
 const UNREAD_SAMPLE: &str = "no reading";
-const CHART_TAKES: &str = "deviceFlight.chart takes a flight's trace as the device serves it, then the zoom's from and to as fractions of the flight, or nothing for the whole flight.";
+const CHART_TAKES: &str = "deviceFlight.chart takes lanes as the device serves them, then the zoom's from and to as fractions of them, or nothing for all of it.";
 const RENDER_TAKES: &str =
     "deviceFlight.render takes the camera, from and to of a sortie's share version.";
 const RENDER_POLL: Duration = Duration::from_secs(2);
@@ -52,6 +51,15 @@ fn list<'a>(json: &'a Value, key: &str) -> &'a [Value] {
 
 fn objects<'a>(json: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
     list(json, key).iter().filter(|it| it.is_object())
+}
+
+fn tone_level(tone: &str) -> i64 {
+    match tone {
+        "ok" => 0,
+        "attention" => 1,
+        "problem" => 2,
+        _ => 3,
+    }
 }
 
 fn tenth(value: f64) -> f64 {
@@ -194,12 +202,12 @@ fn markers(trace: &Value, step: i64, count: usize, shift: i64) -> Vec<Value> {
     objects(trace, "markers")
         .enumerate()
         .filter_map(|(index, marker)| {
-            let offset = integer(marker, "offset") - shift;
+            let offset = integer(marker, "offsetSeconds") - shift;
             (span > 0 && (0..=span).contains(&offset)).then(|| {
                 json!({
                     "x": percent(offset as f64, span as f64),
                     "label": text(marker, "label"),
-                    "level": marker.get("level").and_then(Value::as_i64).unwrap_or(DEVICE_LEVEL_NEUTRAL),
+                    "level": tone_level(text(marker, "tone")),
                     "index": index,
                 })
             })
@@ -219,7 +227,7 @@ fn lane(lane: &Value, trace: &Value, zoom: Option<(f64, f64)>, imperial: bool) -
         .skip(shown.start)
         .map(|note| note.as_str().unwrap_or_default())
         .collect();
-    let step = integer(trace, "step");
+    let step = integer(trace, "stepSeconds");
     let tz_offset = integer(trace, "tzOffset");
     let start = integer(trace, "startUnix") + shown.start as i64 * step;
     let top = ceiling(values, number(lane, "max", 0.0));
@@ -241,15 +249,15 @@ fn lane(lane: &Value, trace: &Value, zoom: Option<(f64, f64)>, imperial: bool) -
         })
         .collect();
     let span = match values.len() > 1 {
-        true => format!("{} of flight", span_label(step * (values.len() as i64 - 1))),
+        true => format!("{} in all", span_label(step * (values.len() as i64 - 1))),
         false => String::new(),
     };
     json!({
         "key": text(lane, "key"),
         "label": text(lane, "label"),
-        "chip": text(lane, "chip"),
+        "short": text(lane, "short"),
         "peak": text(lane, "peak"),
-        "default": lane.get("default").and_then(Value::as_bool).unwrap_or(false),
+        "shown": lane.get("shown").and_then(Value::as_bool).unwrap_or(false),
         "lines": lines(values, top),
         "grid": scaled(values, number(lane, "max", 0.0)).then(|| grid(top, unit, imperial)).unwrap_or_default(),
         "markers": markers(trace, step, values.len(), shown.start as i64 * step),
@@ -526,10 +534,10 @@ mod tests {
 
     fn trace(values: Value, unit: &str, max: f64) -> Value {
         json!({
-            "step": 30,
+            "stepSeconds": 30,
             "startUnix": 1_700_000_000,
             "tzOffset": 0,
-            "lanes": [{ "key": "signal", "label": "Modem signal", "chip": "Signal", "values": values, "notes": [], "unit": unit, "max": max, "default": true, "peak": "41%" }],
+            "lanes": [{ "key": "signal", "label": "Modem signal", "short": "Signal", "values": values, "notes": [], "unit": unit, "max": max, "shown": true, "peak": "41%" }],
         })
     }
 
@@ -602,16 +610,16 @@ mod tests {
     #[test]
     fn markers_land_where_their_moment_falls_on_the_series_or_not_at_all() {
         let traced = json!({ "markers": [
-            { "offset": 0, "label": "a" },
-            { "offset": 180, "label": "b" },
-            { "offset": 361, "label": "late" },
-            { "offset": -1, "label": "early" },
+            { "offsetSeconds": 0, "label": "a" },
+            { "offsetSeconds": 180, "label": "b" },
+            { "offsetSeconds": 361, "label": "late" },
+            { "offsetSeconds": -1, "label": "early" },
         ] });
         assert_eq!(
             markers(&traced, 30, 13, 0),
             vec![
-                json!({ "x": 0.0, "label": "a", "level": DEVICE_LEVEL_NEUTRAL, "index": 0 }),
-                json!({ "x": 50.0, "label": "b", "level": DEVICE_LEVEL_NEUTRAL, "index": 1 }),
+                json!({ "x": 0.0, "label": "a", "level": 3, "index": 0 }),
+                json!({ "x": 50.0, "label": "b", "level": 3, "index": 1 }),
             ]
         );
     }
@@ -620,10 +628,10 @@ mod tests {
     fn a_zoomed_lane_keeps_each_marker_on_its_moment_and_its_index_on_its_line() {
         let chart = chart_of(
             &json!({
-                "step": 30,
+                "stepSeconds": 30,
                 "startUnix": 0,
                 "lanes": [{ "key": "cpu", "values": [1, 2, 3, 4, 5] }],
-                "markers": [{ "offset": 30, "label": "before" }, { "offset": 90, "label": "inside", "level": 2 }],
+                "markers": [{ "offsetSeconds": 30, "label": "before" }, { "offsetSeconds": 90, "label": "inside", "tone": "problem" }],
             }),
             Some((0.5, 1.0)),
             false,
@@ -653,7 +661,7 @@ mod tests {
             None,
             false,
         );
-        assert_eq!(first_lane(&chart)["span"], "6m of flight");
+        assert_eq!(first_lane(&chart)["span"], "6m in all");
         let single = chart_of(&trace(json!([1]), "count", 0.0), None, false);
         assert_eq!(first_lane(&single)["span"], "");
     }
@@ -714,7 +722,7 @@ mod tests {
         assert_eq!(sample_text(-1.0, "", "percent", false), "no reading");
         let chart = chart_of(
             &json!({
-                "step": 30,
+                "stepSeconds": 30,
                 "startUnix": 1_700_000_000,
                 "tzOffset": 0,
                 "lanes": [{ "key": "signal", "unit": "percent", "values": [80, 41, 18, "x"], "notes": ["4G (LTE)", "3G", "3G"] }],
@@ -737,7 +745,7 @@ mod tests {
     fn a_zoomed_cursor_reads_the_moments_inside_the_zoom() {
         let chart = chart_of(
             &json!({
-                "step": 60,
+                "stepSeconds": 60,
                 "startUnix": 0,
                 "lanes": [{ "values": [1, 2, 3, 4, 5], "notes": ["a", "b", "c", "d", "e"], "unit": "count" }],
             }),
@@ -791,8 +799,8 @@ mod tests {
     fn a_chart_carries_each_lanes_chip_and_the_sorties_to_jump_to() {
         let chart = chart_of(
             &json!({
-                "step": 30,
-                "lanes": [{ "key": "signal", "label": "Modem signal", "chip": "Signal", "values": [80, 41], "unit": "percent", "max": 100, "default": true, "peak": "41%" }, "junk"],
+                "stepSeconds": 30,
+                "lanes": [{ "key": "signal", "label": "Modem signal", "short": "Signal", "values": [80, 41], "unit": "percent", "max": 100, "shown": true, "peak": "41%" }, "junk"],
                 "spans": [{ "label": "Sortie 1", "from": 0.1, "to": 0.9 }, { "label": "Sortie 2" }],
             }),
             None,
@@ -803,9 +811,9 @@ mod tests {
             (
                 lane["key"].as_str(),
                 lane["label"].as_str(),
-                lane["chip"].as_str(),
+                lane["short"].as_str(),
                 lane["peak"].as_str(),
-                lane["default"].as_bool()
+                lane["shown"].as_bool()
             ),
             (
                 Some("signal"),

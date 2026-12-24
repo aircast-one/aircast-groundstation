@@ -1,94 +1,37 @@
 import SwiftUI
 
-private let FLIGHT_CHART_HEIGHT: CGFloat = 112
+private let LANE_HEIGHT: CGFloat = 112
 
-struct DeviceFlightsScreen: View {
-    let props: DeviceScreenProps
-    @DeviceView("flights") private var reading
-    @Environment(\.LocalDeviceScroll) private var scroll
-    @State private var lanes: [String]? = storedLanes()
-
-    private func pickLanes(_ keys: [String]) {
-        storeLanes(keys)
-        lanes = keys
-    }
-
-    var body: some View {
-        NativeForm {
-            if let view = deviceView(reading, parseFlights) {
-                FootNote(text: "One entry per run of this device. None of it reaches you in the air — the ground station only gets the few lines worth interrupting a flight for.")
-                if view.flights.isEmpty {
-                    Section {
-                        DeviceNotice(notice: DeviceBadge(level: DeviceLevel.Neutral, text: "No flights recorded yet. This device starts one every time it powers up."))
-                    }
-                }
-                ForEach(view.flights, id: \.id) { flight in
-                    FlightRow(flight: flight, linked: props.query["flight"] == flight.id, lanes: lanes, onLanes: pickLanes)
-                }
-            } else {
-                FootNote(text: DEVICE_WAITING)
-            }
-        }
-        .task(id: linkedListed) {
-            guard let linked = linkedListed else { return }
-            try? await Task.sleep(for: .milliseconds(100))
-            withAnimation { scroll?.scrollTo(linked, anchor: .top) }
-        }
-    }
-
-    private var linkedListed: String? {
-        guard let linked = props.query["flight"], deviceView(reading, parseFlights)?.flights.contains(where: { $0.id == linked }) == true else { return nil }
-        return linked
-    }
-}
-
-private struct FlightRow: View {
-    let flight: FlightEntry
-    let linked: Bool
-    let lanes: [String]?
-    let onLanes: ([String]) -> Void
-    @State private var active: Int?
-
-    var body: some View {
-        Section {
-            DeviceGroup(flight.title, summary: flight.summary, badge: flight.badge, initiallyOpen: flight.open || linked) {
-                FlightBody(flight: flight, active: active, onActive: { active = $0 }, lanes: lanes, onLanes: onLanes)
-            }
-            .id(flight.id)
-        }
-    }
-}
-
-private struct FlightBody: View {
-    let flight: FlightEntry
+struct Timeline: View {
+    let parts: [TimelinePart]
     let active: Int?
     let onActive: (Int?) -> Void
-    let lanes: [String]?
-    let onLanes: ([String]) -> Void
-    @State private var alertsOnly = false
+    @State private var alertsOnly: Bool
+
+    init(parts: [TimelinePart], active: Int?, onActive: @escaping (Int?) -> Void) {
+        self.parts = parts
+        self.active = active
+        self.onActive = onActive
+        _alertsOnly = State(initialValue: opensOnAlerts(parts))
+    }
 
     var body: some View {
-        if hasLines(flight) {
+        if hasMoments(parts) {
             Picker("Show", selection: $alertsOnly) {
-                Text("Everything").tag(false)
                 Text("Alerts only").tag(true)
+                Text("Everything").tag(false)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            ForEach(Array(flight.sections.enumerated()), id: \.offset) { _, part in
-                FlightPartRows(part: part, alertsOnly: alertsOnly, active: active, onActive: onActive)
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                PartRows(part: part, alertsOnly: alertsOnly, active: active, onActive: onActive)
             }
-        } else {
-            DeviceText(text: "Nothing worth recording — the device had no faults to report.")
         }
-        if let trace = flight.trace { FlightLanes(trace: trace, active: active, lanes: lanes, onLanes: onLanes) }
-        if !flight.dropped.isEmpty { DeviceNotice(notice: DeviceBadge(level: DeviceLevel.Warn, text: flight.dropped)) }
-        FlightFiles(flight: flight)
     }
 }
 
-private struct FlightPartRows: View {
-    let part: FlightPart
+private struct PartRows: View {
+    let part: TimelinePart
     let alertsOnly: Bool
     let active: Int?
     let onActive: (Int?) -> Void
@@ -105,9 +48,9 @@ private struct FlightPartRows: View {
                 }
                 .padding(EdgeInsets(top: 8, leading: 8, bottom: 4, trailing: 8))
             }
-            ForEach(part.videos, id: \.camera) { SortieVideoLinks(video: $0) }
-            ForEach(part.lines.filter { !alertsOnly || $0.alert }, id: \.index) { line in
-                LineRow(line: line, active: active == line.index, onActive: onActive)
+            ForEach(part.videos, id: \.camera) { VideoLinks(video: $0) }
+            ForEach(part.moments.filter { !alertsOnly || !$0.minor }, id: \.index) { moment in
+                MomentRow(moment: moment, active: active == moment.index, onActive: onActive)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,30 +58,25 @@ private struct FlightPartRows: View {
     }
 }
 
-private func lineColor(_ line: FlightLine, _ theme: Theme) -> Color {
-    if line.heldBack { return theme.colors.onSurfaceVariant }
-    return line.level == DeviceLevel.Neutral ? theme.colors.onSurface : deviceLevelColor(line.level, theme)
-}
-
-private struct LineRow: View {
-    let line: FlightLine
+private struct MomentRow: View {
+    let moment: PageMoment
     let active: Bool
     let onActive: (Int?) -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Button { onActive(active ? nil : line.index) } label: {
+        Button { onActive(active ? nil : moment.index) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(line.clock).font(deviceMono(.bodySmall)).foregroundStyle(theme.colors.onSurfaceVariant).frame(width: 64, alignment: .leading)
+                Text(moment.at).font(deviceMono(.bodySmall)).foregroundStyle(theme.colors.onSurfaceVariant).frame(width: 64, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(line.text).font(.bodyMedium).foregroundStyle(lineColor(line, theme))
-                    if !line.repeats.isEmpty || line.heldBack {
+                    Text(moment.text).font(.bodyMedium).foregroundStyle(deviceLevelTextColor(moment.level, theme))
+                    if !moment.note.isEmpty || !moment.badge.isEmpty {
                         HStack(spacing: 12) {
-                            if !line.repeats.isEmpty {
-                                Text(line.repeats).font(deviceMono(.labelSmall)).foregroundStyle(theme.colors.onSurfaceVariant)
+                            if !moment.note.isEmpty {
+                                Text(moment.note).font(deviceMono(.labelSmall)).foregroundStyle(theme.colors.onSurfaceVariant)
                             }
-                            if line.heldBack {
-                                Text("pilot not told")
+                            if !moment.badge.isEmpty {
+                                Text(moment.badge)
                                     .font(.labelSmall)
                                     .foregroundStyle(theme.colors.onSurfaceVariant)
                                     .padding(.horizontal, 8)
@@ -159,38 +97,39 @@ private struct LineRow: View {
     }
 }
 
-private struct SortieVideoLinks: View {
-    let video: SortieVideo
+private struct VideoLinks: View {
+    let video: PageVideo
     @Environment(\.LocalDeviceOrigin) private var origin
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LinkButton(href: resolveDeviceUrl(origin, video.url), text: video.label, look: .Outlined, icon: .download)
-            if let share = video.share { SortieShareRow(share: share) }
+            LinkButton(href: resolveDeviceUrl(origin, video.url), text: "Video · \(video.camera)", look: .Outlined, icon: .download)
+            if video.share { VideoShare(video: video) }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
     }
 }
 
-private struct SortieShareRow: View {
-    let share: SortieShare
+private struct VideoShare: View {
+    let video: PageVideo
     @Environment(\.theme) private var theme
     @Environment(\.LocalChangeNotice) private var notice
     @QgcPath private var json: JSON?
     @State private var asking = false
     @State private var showingQr = false
 
-    init(share: SortieShare) {
-        self.share = share
-        _json = QgcPath(renderPath(share))
+    init(video: PageVideo) {
+        self.video = video
+        _json = QgcPath(renderPath(video))
     }
 
     var body: some View {
         let render = parseRender(json)
+        let label = "Share version · \(video.camera)"
         VStack(alignment: .leading, spacing: 4) {
             if render.canStart {
-                Button(share.label) { asking = true }.buttonStyle(.bordered)
+                Button(label) { asking = true }.buttonStyle(.bordered)
             }
             if !render.progress.isEmpty {
                 Text(render.progress).font(.bodySmall).foregroundStyle(theme.colors.onSurfaceVariant)
@@ -210,9 +149,9 @@ private struct SortieShareRow: View {
             }
         }
         .sheet(isPresented: $showingQr) { QrDialog(title: "Share version", text: render.url) { showingQr = false } }
-        .deviceConfirm(ActionConfirm(title: share.label, text: share.confirm, confirm: "Send"), isPresented: $asking) {
-            let share = share
-            Task { _ = await requestRender(share) }
+        .deviceConfirm(ActionConfirm(title: label, text: shareText(video), confirm: "Send"), isPresented: $asking) {
+            let video = video
+            Task { _ = await requestRender(video) }
         }
     }
 }
@@ -240,38 +179,50 @@ private struct SortieShareRow: View {
 }
 
 private struct ChartRequest: Equatable {
-    let trace: JSON
+    let lanes: JSON
     let zoom: Zoom?
 }
 
-private struct FlightLanes: View {
-    let trace: JSON
+struct Lanes: View {
+    let ext: String
+    let lanes: JSON
     let active: Int?
-    let lanes: [String]?
-    let onLanes: ([String]) -> Void
     @Environment(\.theme) private var theme
     @Environment(\.LocalNativeList) private var nativeList
     @State private var plot = LanePlot()
-    @State private var chart: FlightChart?
+    @State private var chart: LanesChart?
+    @State private var chosen: [String]?
+
+    init(ext: String, lanes: JSON, active: Int?) {
+        self.ext = ext
+        self.lanes = lanes
+        self.active = active
+        _chosen = State(initialValue: storedLanes(ext))
+    }
+
+    private func pick(_ keys: [String]) {
+        storeLanes(ext, keys)
+        chosen = keys
+    }
 
     var body: some View {
         Group {
             if let drawn = chart { lanesView(drawn) }
         }
-        .task(id: ChartRequest(trace: trace, zoom: plot.zoom)) {
-            let loaded = await flightChart(trace, plot.zoom)
+        .task(id: ChartRequest(lanes: lanes, zoom: plot.zoom)) {
+            let loaded = await lanesChart(lanes, plot.zoom)
             if !Task.isCancelled { chart = loaded }
         }
     }
 
-    private func lanesView(_ drawn: FlightChart) -> some View {
-        let keys = laneKeys(lanes, drawn.lanes.filter(\.isDefault).map(\.key))
+    private func lanesView(_ drawn: LanesChart) -> some View {
+        let keys = laneKeys(chosen, drawn.lanes.filter(\.shown).map(\.key))
         let shown = drawn.lanes.filter { keys.contains($0.key) }
         return VStack(alignment: .leading, spacing: 0) {
             if !nativeList { Divider().overlay(theme.colors.outlineVariant) }
             DeviceButtonRow {
                 ForEach(drawn.lanes, id: \.key) { lane in
-                    LaneChip(lane: lane, selected: keys.contains(lane.key)) { onLanes(toggled(keys, lane.key)) }
+                    LaneChip(lane: lane, selected: keys.contains(lane.key)) { pick(toggled(keys, lane.key)) }
                 }
             }
             if !drawn.spans.isEmpty || plot.zoom != nil {
@@ -280,17 +231,14 @@ private struct FlightLanes: View {
                         DeviceChip(label: span.label, selected: plot.zoom == Zoom(from: span.from, to: span.to)) { plot.zoom = Zoom(from: span.from, to: span.to) }
                     }
                     if plot.zoom != nil {
-                        Button("Whole flight") { plot.zoom = nil }.buttonStyle(.text)
+                        Button("Show all") { plot.zoom = nil }.buttonStyle(.text)
                     }
                 }
             }
             ForEach(Array(shown.enumerated()), id: \.element.key) { index, lane in
                 LaneChart(lane: lane, plot: plot, active: active, last: index == shown.count - 1)
             }
-            Text(
-                "Pick the lanes you want above. One cursor across them: point at any lane to read every sample at that moment. Drag across a lane to zoom them all, or jump to one sortie with the chips above. " +
-                    "Dashed lines are the moments listed above, in their colour; point at a line to pick out its mark."
-            )
+            Text("Tap a lane to read every lane at that moment. Drag across one to zoom them all. Dashed lines are the moments listed above.")
             .font(.bodySmall)
             .foregroundStyle(theme.colors.onSurfaceVariant)
             .padding(.top, 12)
@@ -310,7 +258,7 @@ private struct LaneChip: View {
         Button(action: onClick) {
             HStack(spacing: 6) {
                 if selected { Image(.check) }
-                Text(lane.chip).font(.labelLarge)
+                Text(lane.short.ifEmpty(lane.label)).font(.labelLarge)
                 if !lane.peak.isEmpty {
                     Text(lane.peak).font(deviceMono(.labelSmall)).foregroundStyle(theme.aircast.warning)
                 }
@@ -356,7 +304,7 @@ private struct LaneChart: View {
                             .foregroundStyle(theme.colors.onSurfaceVariant)
                             .padding(.horizontal, 4)
                             .background(theme.colors.surface.opacity(0.8), in: RoundedRectangle(cornerRadius: Corner.extraSmall))
-                            .offset(y: FLIGHT_CHART_HEIGHT * (line.y / 100) - 8)
+                            .offset(y: LANE_HEIGHT * (line.y / 100) - 8)
                     }
                 }
                 .contentShape(Rectangle())
@@ -373,7 +321,7 @@ private struct LaneChart: View {
                         .onEnded { _ in plot.up() }
                 )
             }
-            .frame(height: FLIGHT_CHART_HEIGHT)
+            .frame(height: LANE_HEIGHT)
             .padding(.top, 4)
             if last {
                 HStack {
@@ -392,7 +340,7 @@ private struct LaneChart: View {
         .rowPadding(horizontal: 16)
     }
 
-    private func canvas(_ sample: FlightChartSample?) -> some View {
+    private func canvas(_ sample: LaneSample?) -> some View {
         let ink = theme.colors.primary
         let rule = theme.colors.onSurface
         let inks = lane.markers.map { markerColor($0.level, theme) }
@@ -431,40 +379,6 @@ private struct LaneChart: View {
                 context.stroke(path, with: .color(rule.opacity(0.4)), lineWidth: 1)
             }
         }
-        .accessibilityLabel("\(lane.label) over the flight")
-    }
-}
-
-private struct FlightFiles: View {
-    let flight: FlightEntry
-    @Environment(\.theme) private var theme
-    @Environment(\.LocalChangeNotice) private var notice
-    @Environment(\.LocalDeviceOrigin) private var origin
-    @Environment(\.LocalNativeList) private var nativeList
-
-    var body: some View {
-        let link = flightLink(resolveDeviceUrl(origin, "/fly/"), flight.id)
-        VStack(alignment: .leading, spacing: 0) {
-            if !nativeList { Divider().overlay(theme.colors.outlineVariant) }
-            DeviceButtonRow {
-                LinkButton(href: resolveDeviceUrl(origin, flight.csv), text: "Samples as CSV", look: .Outlined)
-                LinkButton(href: resolveDeviceUrl(origin, flight.json), text: "Everything as JSON", look: .Text)
-                Button { copyToClipboard(link, notice, "Link copied — it opens straight on this flight.") } label: {
-                    HStack(spacing: 8) {
-                        Image(.link)
-                        Text("Copy link to this flight")
-                    }
-                }
-                .buttonStyle(.text)
-            }
-            Text(
-                "The CSV is one row per sample — every lane above and more besides: signal and radio, the aircraft's height, distance, battery and satellites, video per camera, viewers, what was dropped, and the box's own load and memory. " +
-                    "The JSON adds every line above."
-            )
-            .font(.bodySmall)
-            .foregroundStyle(theme.colors.onSurfaceVariant)
-            .rowPadding(horizontal: 16)
-        }
-        .padding(.top, nativeList ? 4 : 12)
+        .accessibilityLabel("\(lane.label) over time")
     }
 }

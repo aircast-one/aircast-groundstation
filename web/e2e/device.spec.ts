@@ -139,7 +139,7 @@ test('a device page tracks what the pilot boxes with the device tracker', async 
   await device.mouse.down();
   await device.mouse.move(at.x + 30, at.y + 46, { steps: 5 });
   await device.mouse.up();
-  await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
+  await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/extensions/kite/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
   await expect(device.getByText('car 90%')).toBeVisible();
 });
 
@@ -203,18 +203,18 @@ test('on a desktop the device home is a dashboard, with device health beside the
   expect(right!.y).toBeLessThan(left!.y + left!.height);
 });
 
-test('on a desktop the flight log lists the runs beside the chosen run, with its files at hand', async ({ device }) => {
+test('on a desktop an extension page lists its entries beside the chosen one, with its files at hand', async ({ device }) => {
   await device.getByRole('button', { name: 'e2e-device: No camera yet' }).click();
-  await device.getByRole('button', { name: /^Flight log/ }).click();
-  const runs = device.getByRole('list', { name: 'Runs' });
+  await device.getByRole('button', { name: /^Kite log.*2 events/ }).click();
+  const entries = device.getByRole('list', { name: 'Entries' });
   const chosen = device.getByRole('region', { name: 'Thu 29 Oct, 20:56' });
   await expect(chosen.getByText('siyi stopped sending video')).toBeVisible();
-  await expect(chosen.getByRole('link', { name: 'CSV' })).toBeVisible();
-  const [list, detail] = await Promise.all([runs.boundingBox(), chosen.boundingBox()]);
+  await expect(chosen.getByRole('link', { name: 'Samples as CSV' })).toBeVisible();
+  const [list, detail] = await Promise.all([entries.boundingBox(), chosen.boundingBox()]);
   expect(detail!.x).toBeGreaterThanOrEqual(list!.x + list!.width);
-  await runs.getByRole('button', { name: /^Thu 29 Oct, 20:50/ }).click();
-  await expect(device.getByRole('region', { name: 'Thu 29 Oct, 20:50' }).getByText('Nothing worth recording')).toBeVisible();
-  await expect(runs.getByRole('button', { name: /^Thu 29 Oct, 20:50/ })).toHaveAttribute('aria-current', 'true');
+  await entries.getByRole('button', { name: /^Thu 29 Oct, 20:50/ }).click();
+  await expect(device.getByRole('region', { name: 'Thu 29 Oct, 20:50' }).getByText('No faults.')).toBeVisible();
+  await expect(entries.getByRole('button', { name: /^Thu 29 Oct, 20:50/ })).toHaveAttribute('aria-current', 'true');
 });
 
 test('a device page offers its synthetic view on every visit, even after it was removed', async ({ device }) => {
@@ -477,3 +477,20 @@ test('settings live on the device, so another address or browser for it opens wi
   await expect(other.getByRole('switch', { name: 'Show nearby aircraft (ADS-B)' })).toBeChecked();
   await elsewhere.close();
 });
+
+const extensionsShowTheirStateAndOpenAtTheDevice = async (device: Page, width: number, height: number) => {
+  await device.setViewportSize({ width, height });
+  await openMenu(device, 'Settings');
+  await device.getByRole('tablist').getByRole('tab', { name: 'Device' }).click();
+  const extensions = device.getByRole('region', { name: 'Extensions' });
+  await expect(extensions.getByText('Keeps crashing')).toBeVisible();
+  await expect(extensions.getByRole('link', { name: 'Open Precision landing' })).toHaveCount(0);
+  await expect(extensions.getByRole('link', { name: 'Manage extensions' })).toHaveAttribute('href', /\/extensions$/);
+  const opened = device.waitForEvent('popup');
+  await extensions.getByRole('link', { name: 'Open RTK base' }).click();
+  expect(new URL((await opened).url()).host).toBe('localhost:18780');
+};
+
+test("on a desktop extensions show their state and open at the device's address", async ({ device }) => extensionsShowTheirStateAndOpenAtTheDevice(device, 1280, 800));
+
+test("on a phone extensions show their state and open at the device's address", async ({ device }) => extensionsShowTheirStateAndOpenAtTheDevice(device, 390, 844));

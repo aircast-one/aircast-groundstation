@@ -101,6 +101,11 @@ jobs:
       - name: Build
         run: npx vite build
 
+      - name: Device package
+        run: |
+          scripts/deb.sh 0.0.0-dev.1 "$RUNNER_TEMP"
+          dpkg-deb -f "$RUNNER_TEMP"/aircast-groundstation_*.deb Aircast-Manifest | jq -e '.name and .icon'
+
   e2e:
     needs: core
     runs-on: ubuntu-24.04-arm

@@ -24,10 +24,10 @@ class DeviceScreenTest {
             "pages",
             org.json.JSONArray(
                 """[{"title":"Ground station links","href":"/connect","icon":"qr-code"},{"title":"Cameras","href":"/streaming","icon":"video"},
-                    {"title":"Video engine","href":"/settings/video","icon":"sliders-horizontal"},{"title":"Detection","href":"/settings/detection","icon":"crosshair"},
+                    {"title":"Video engine","href":"/settings/video","icon":"sliders-horizontal"},{"title":"Extensions","href":"/extensions","icon":"puzzle"},
                     {"title":"Connection","href":"/network","icon":"network"},
                     {"title":"Telemetry","href":"/telemetry","icon":"activity"},{"title":"Recordings","href":"/settings/recordings","icon":"gauge"},
-                    {"title":"Flight log","href":"/flights","icon":"clock"},{"title":"Device","href":"/settings/device","icon":"settings"},
+                    {"title":"Kite log","href":"/extensions/kite","icon":"puzzle"},{"title":"Device","href":"/settings/device","icon":"settings"},
                     {"title":"Engineering","href":"/settings/engineering","icon":"server"},{"title":"Watching & recording","href":"/settings/camera?camera=cam","icon":"sliders-horizontal"},
                     {"title":"Set up this device step by step","href":"/setup","icon":"scan-search"}]""",
             ),
@@ -59,7 +59,7 @@ class DeviceScreenTest {
 
     @Test
     fun `every page the device links to, and every page a screen opens, is drawn natively`() {
-        val native = { href: String -> devicePath(href).path in DEVICE_SCREENS }
+        val native = { href: String -> deviceScreen(devicePath(href).path) != null }
         val status = parseDeviceStatus(aircraft)!!
         val linked = (listOfNotNull(status.action?.href, status.setup?.href) + status.checks.map { it.href } + status.pages.map { it.href }).filter { it.isNotEmpty() }
         assertEquals(17, linked.size)
@@ -68,6 +68,15 @@ class DeviceScreenTest {
         val opened = screens.flatMap { file -> Regex("""onOpen(?:From)?\("([^"]+)"[,)]""").findAll(file.readText()).map { it.groupValues[1] }.toList() }
         assertTrue(opened.size > 5)
         assertEquals(emptyList<String>(), opened.filterNot(native))
+    }
+
+    @Test
+    fun `an extension has a menu page and a settings page`() {
+        assertEquals(ExtensionPath("kite", settings = false), extensionPath("/extensions/kite"))
+        assertEquals(ExtensionPath("kite", settings = true), extensionPath("/extensions/kite/settings"))
+        assertNull(extensionPath("/extensions"))
+        assertNull(extensionPath("/extensions/add"))
+        assertNull(extensionPath("/settings/camera"))
     }
 
     @Test
@@ -89,13 +98,11 @@ class DeviceScreenTest {
             JSONObject(served.toString())
                 .put("link", JSONObject("""{"carrier":"Wi-Fi (wlan0)","rate":"↓ 1 kB/s","standby":"Magti · lte","charts":[{"label":"Wi-Fi","values":[60,64],"max":100,"value":"64%","level":3}]}"""))
                 .put("health", JSONObject("""{"memory":"400 MB of 1 GB","warning":{"level":1,"text":"Undervoltage seen since start"},"charts":[{"label":"CPU","values":[10,92],"max":100,"value":"92%","level":2}]}"""))
-                .put("events", "2 events this flight"),
         )!!
         assertEquals("Wi-Fi (wlan0)", status.link?.carrier)
         assertEquals(DeviceChartView("Wi-Fi", listOf(60.0, 64.0), 100, "64%", 3), status.link?.charts?.first())
         assertEquals(DeviceBadge(1, "Undervoltage seen since start"), status.health?.warning)
         assertEquals(DeviceLevel.Blocked, status.health?.charts?.first()?.level)
-        assertEquals("2 events this flight", status.events)
         assertNull(parseDeviceStatus(served)!!.link)
     }
 }

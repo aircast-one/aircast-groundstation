@@ -113,7 +113,7 @@ test('proximity sensors draw distance rings over the live video', async ({ app }
   const video = app.locator('video').first();
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth), { timeout: 30_000 }).toBeGreaterThan(0);
   await connectMock(app, ['Enable proximity sensors']);
-  await expect(video.locator('xpath=..').getByText(/^\d+\.\d\d$/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(video.locator('xpath=../..').getByText(/^\d+\.\d\d$/).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test('recording the live WHEP video saves a video file in the browser', async ({ app }, testInfo) => {

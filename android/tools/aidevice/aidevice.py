@@ -250,7 +250,10 @@ def serving(device):
             self.wfile.write(data)
 
         def do_GET(self):
-            if not self.path.split("?")[0].endswith("/detections/stream"):
+            path = self.path.split("?")[0]
+            if path.endswith("/pursuit"):
+                return self.reply(200, {"engaged": False, "ready": False, "reason": "no target"})
+            if not path.endswith("/detections/events"):
                 return self.reply(404, {"error": "not found"})
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")

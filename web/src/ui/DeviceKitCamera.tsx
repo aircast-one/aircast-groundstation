@@ -98,14 +98,14 @@ export const PreviewPlaceholder = ({ text }: { text: string }) => (
   </div>
 );
 
-export const PartDisclosure = ({ part, id, opened, children }: { part: SetupPart; id: string; opened: string; children: ReactNode }) => {
+export const PartDisclosure = ({ part, id, opened, children }: { part: SetupPart; id: string | undefined; opened: string; children: ReactNode }) => {
   const head = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (opened === id) head.current?.scrollIntoView({ block: 'start' });
+    if (id !== undefined && opened === id) head.current?.scrollIntoView({ block: 'start' });
   }, []);
   return (
     <section ref={head} id={id} aria-label={part.title}>
-      <DeviceDisclosure title={part.title} summary={part.summary} badge={part.badge} initiallyOpen={part.open || opened === id}>
+      <DeviceDisclosure title={part.title} summary={part.summary} badge={part.badge} initiallyOpen={part.open || (id !== undefined && opened === id)}>
         <div className="pb-2">{children}</div>
       </DeviceDisclosure>
     </section>

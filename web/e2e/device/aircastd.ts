@@ -146,11 +146,13 @@ const AIRCRAFT = {
   checks: [
     { label: 'Camera', value: 'not set up', level: 2, href: '/streaming' },
     { label: 'Telemetry', value: 'connected', level: 0 },
+    { label: 'Kite log', value: '2 events', level: 1, href: '/extensions/kite' },
   ],
   pages: [
     { title: 'Ground station links', href: '/connect', icon: 'qr-code', summary: 'RTSP video, MAVLink telemetry' },
     { title: 'Connection', href: '/network', icon: 'network', summary: 'Wi-Fi' },
   ],
+  extensions: [{ id: 'kite', name: 'Kite log', state: 'running' }, { id: 'rtk', name: 'RTK base', state: 'running', port: 18780 }, { id: 'landing', name: 'Precision landing', state: 'crashing', port: 32769 }],
   health: { memory: '120 MB of 415 MB', charts: [{ label: 'CPU', values: [3, 5, 4], max: 100, value: '4%', level: 3 }] },
 };
 
@@ -182,20 +184,35 @@ const CONNECT = {
   telemetry: { status: { level: 0, text: 'connected' }, targets: [{ proto: 'UDP', label: 'MAVLink · UDP', url: 'e2e-device:14550', hint: 'QGroundControl: Application Settings → Comm Links → Add → Type UDP.', qr: false, alternatives: [] }] },
 };
 
-const FLIGHTS = {
-  flights: [
-    {
-      id: '20261029-205600',
-      title: 'Thu 29 Oct, 20:56',
-      summary: "Lasted 23h58m56s · didn't fly · 18:42 Uplink lost",
-      badge: { level: 1, text: '2 events' },
-      open: true,
-      sections: [{ title: '', span: '', videos: [], lines: [{ index: 0, clock: '21:28:43', text: 'siyi stopped sending video', level: 1, alert: true, repeats: 'repeated ×31 until 21:33:43' }] }],
-      csv: '/api/v1/flights/20261029-205600.csv',
-      json: '/api/v1/flights/20261029-205600.json',
-    },
-    { id: '20261029-205000', title: 'Thu 29 Oct, 20:50', summary: "Lasted 6m6s · didn't fly", badge: { level: 3, text: 'nothing to report' }, sections: [], csv: '/api/v1/flights/20261029-205000.csv', json: '/api/v1/flights/20261029-205000.json' },
-  ],
+const KITE = {
+  id: 'kite',
+  name: 'Kite log',
+  installed: true,
+  running: true,
+  settings: '/extensions/kite/settings',
+  page: {
+    status: { text: 'recording', tone: 'ok' },
+    sections: [
+      {
+        title: '',
+        blocks: [
+          {
+            type: 'folded',
+            key: '20261029-205600',
+            title: 'Thu 29 Oct, 20:56',
+            text: "Lasted 23h58m56s · didn't fly · 18:42 Uplink lost",
+            badge: { text: '2 events', tone: 'attention' },
+            open: true,
+            blocks: [
+              { type: 'timeline', timeline: [{ title: '', moments: [{ at: '21:28:43', text: 'siyi stopped sending video', tone: 'attention', note: 'repeated ×31 until 21:33:43' }] }] },
+              { type: 'links', links: [{ label: 'Samples as CSV', path: '/api/v1/extensions/kite/20261029-205600.csv' }] },
+            ],
+          },
+          { type: 'folded', key: '20261029-205000', title: 'Thu 29 Oct, 20:50', text: "Lasted 6m6s · didn't fly", badge: { text: 'nothing to report' }, blocks: [{ type: 'text', text: 'No faults.' }] },
+        ],
+      },
+    ],
+  },
 };
 
 const NETWORK = {
@@ -222,7 +239,7 @@ const NETWORK = {
   relay: { status: { level: 3, text: 'off' }, summary: '', on: false, configured: false, reason: '', notice: { level: 3, text: '' }, servers: [] },
 };
 
-const VIEWS = { aircraft: AIRCRAFT, telemetry: TELEMETRY, flights: FLIGHTS, connect: CONNECT, network: NETWORK };
+const VIEWS = { aircraft: AIRCRAFT, telemetry: TELEMETRY, extensionpage: KITE, extension: KITE, connect: CONNECT, network: NETWORK };
 
 const app = (request: IncomingMessage, response: ServerResponse) => {
   const path = (request.url ?? '/').replace(/^\/fly(?=\/)/, '');
@@ -239,9 +256,10 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   if (secure) seen.secure = [...seen.secure, url.pathname];
   if (url.pathname === '/api/v1/tls') return json(response, 200, named);
   if (url.pathname === '/fly/device.json') return json(response, 200, { name: 'e2e-device', cameras: [{ name: 'e2e', url: 'http://localhost:18889/e2e/whep' }], app: hosted });
-  const streamed = /^\/api\/v1\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
+  const streamed = /^\/api\/v1\/extensions\/kite\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
   if (streamed !== null) return detections(response, streamed[1]);
-  if (url.pathname.startsWith('/api/v1/cameras/e2e/track')) return void track(request, response, url);
+  if (url.pathname.startsWith('/api/v1/extensions/kite/cameras/e2e/track')) return void track(request, response, url);
+  if (url.pathname === '/api/v1/roles') return json(response, 200, { detections: 'kite' });
   const placed = /^\/scene\/(lens)$/.exec(url.pathname);
   if (placed !== null && request.method === 'PUT') {
     return void body(request).then((sent) => {
@@ -249,7 +267,7 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
       json(response, 200, scenes.get(placed[1]));
     });
   }
-  const view = /^\/api\/v1\/views\/(aircraft|telemetry|flights|connect|network)(\/events)?$/.exec(url.pathname);
+  const view = /^\/api\/v1\/views\/(aircraft|telemetry|extensionpage|extension|connect|network)(\/events)?$/.exec(url.pathname);
   if (view !== null && view[2] === undefined) return json(response, 200, VIEWS[view[1] as keyof typeof VIEWS]);
   if (view !== null) {
     response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });

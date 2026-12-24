@@ -23,10 +23,10 @@ final class DeviceScreenTests: XCTestCase {
             """))
         return withKey(json, "pages", JSON.parse("""
             [{"title":"Ground station links","href":"/connect","icon":"qr-code"},{"title":"Cameras","href":"/streaming","icon":"video"},
-             {"title":"Video engine","href":"/settings/video","icon":"sliders-horizontal"},{"title":"Detection","href":"/settings/detection","icon":"crosshair"},
+             {"title":"Video engine","href":"/settings/video","icon":"sliders-horizontal"},{"title":"Extensions","href":"/extensions","icon":"puzzle"},
              {"title":"Connection","href":"/network","icon":"network"},
              {"title":"Telemetry","href":"/telemetry","icon":"activity"},{"title":"Recordings","href":"/settings/recordings","icon":"gauge"},
-             {"title":"Flight log","href":"/flights","icon":"clock"},{"title":"Device","href":"/settings/device","icon":"settings"},
+             {"title":"Kite log","href":"/extensions/kite","icon":"puzzle"},{"title":"Device","href":"/settings/device","icon":"settings"},
              {"title":"Engineering","href":"/settings/engineering","icon":"server"},{"title":"Watching & recording","href":"/settings/camera?camera=cam","icon":"sliders-horizontal"},
              {"title":"Set up this device step by step","href":"/setup","icon":"scan-search"}]
             """))
@@ -55,7 +55,7 @@ final class DeviceScreenTests: XCTestCase {
     }
 
     func testEveryPageTheDeviceLinksToAndEveryPageAScreenOpensIsDrawnNatively() throws {
-        let native = { (href: String) in DEVICE_SCREENS[devicePath(href).path] != nil }
+        let native = { (href: String) in deviceScreen(devicePath(href).path) != nil }
         let status = try XCTUnwrap(parseDeviceStatus(aircraft))
         let linked = ([status.action?.href, status.setup?.href].compactMap { $0 } + status.checks.map(\.href) + status.pages.map(\.href)).filter { !$0.isEmpty }
         XCTAssertEqual(linked.count, 17)
@@ -72,6 +72,14 @@ final class DeviceScreenTests: XCTestCase {
         }
         XCTAssertGreaterThan(opened.count, 5)
         XCTAssertEqual(opened.filter { !native($0) }, [])
+    }
+
+    func testAnExtensionHasAMenuPageAndASettingsPage() {
+        XCTAssertEqual(extensionPath("/extensions/kite"), ExtensionPath(id: "kite", settings: false))
+        XCTAssertEqual(extensionPath("/extensions/kite/settings"), ExtensionPath(id: "kite", settings: true))
+        XCTAssertNil(extensionPath("/extensions"))
+        XCTAssertNil(extensionPath("/extensions/add"))
+        XCTAssertNil(extensionPath("/settings/camera"))
     }
 
     func testADeviceHrefSplitsIntoTheScreenItOpensAndWhatItAsksThatScreenFor() {
@@ -96,13 +104,11 @@ final class DeviceScreenTests: XCTestCase {
         json = withKey(json, "health", JSON.parse("""
             {"memory":"400 MB of 1 GB","warning":{"level":1,"text":"Undervoltage seen since start"},"charts":[{"label":"CPU","values":[10,92],"max":100,"value":"92%","level":2}]}
             """))
-        json = withKey(json, "events", .string("2 events this flight"))
         let status = try XCTUnwrap(parseDeviceStatus(json))
         XCTAssertEqual(status.link?.carrier, "Wi-Fi (wlan0)")
         XCTAssertEqual(status.link?.charts.first, DeviceChartView(label: "Wi-Fi", values: [60, 64], max: 100, value: "64%", level: 3))
         XCTAssertEqual(status.health?.warning, DeviceBadge(level: 1, text: "Undervoltage seen since start"))
         XCTAssertEqual(status.health?.charts.first?.level, DeviceLevel.Blocked)
-        XCTAssertEqual(status.events, "2 events this flight")
         XCTAssertNil(try XCTUnwrap(parseDeviceStatus(served)).link)
     }
 }

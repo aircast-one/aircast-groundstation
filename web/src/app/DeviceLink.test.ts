@@ -48,21 +48,21 @@ describe('handing a tailnet browser to the hosted app', () => {
   });
 
   it('opens the hosted app at its root, asked to connect to the device and keeping the device page asked for', () => {
-    const url = handoffUrl(app, origin, '#device=%2Fflights%3Fflight%3D7');
+    const url = handoffUrl(app, origin, '#device=%2Fextensions%2Fkite%23entry-7');
     expect(url.startsWith('https://fly.aircast.one/#')).toBe(true);
     expect(connectAsked(new URL(url).hash)).toBe(origin);
-    expect(new URLSearchParams(new URL(url).hash.slice(1)).get('device')).toBe('/flights?flight=7');
+    expect(new URLSearchParams(new URL(url).hash.slice(1)).get('device')).toBe('/extensions/kite#entry-7');
   });
 
   it('takes a connect request only for a bare https origin', () => {
     expect(connectAsked(`#connect=${encodeURIComponent('http://192.168.1.100')}`)).toBeNull();
     expect(connectAsked(`#connect=${encodeURIComponent('https://falcon.local/fly/')}`)).toBeNull();
     expect(connectAsked('#connect=javascript%3Aalert(1)')).toBeNull();
-    expect(connectAsked('#device=%2Fflights')).toBeNull();
+    expect(connectAsked('#device=%2Fextensions%2Fkite')).toBeNull();
   });
 
   it('forgets the connect request once answered, leaving the rest of the hash', () => {
-    expect(withoutConnect(new URL(handoffUrl(app, origin, '#device=%2Fflights')).hash)).toBe('#device=%2Fflights');
+    expect(withoutConnect(new URL(handoffUrl(app, origin, '#device=%2Fextensions%2Fkite')).hash)).toBe('#device=%2Fextensions%2Fkite');
     expect(withoutConnect(new URL(handoffUrl(app, origin, '')).hash)).toBe('');
   });
 });

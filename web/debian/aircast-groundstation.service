@@ -1,0 +1,12 @@
+[Unit]
+Description=Aircast extension: Ground station
+Before=aircastd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=aircast-groundstation
+ExecStart=/usr/bin/ln -sfn /usr/share/aircast-groundstation /run/aircast-groundstation/web
+
+[Install]
+WantedBy=multi-user.target

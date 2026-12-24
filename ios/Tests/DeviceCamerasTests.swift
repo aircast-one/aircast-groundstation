@@ -29,11 +29,6 @@ final class DeviceCamerasTests: XCTestCase {
                   "cloudLinks": [],
                   "links": []
                 },
-                "radio": {
-                  "part": {"title": "Video without cellular", "summary": "s"},
-                  "notice": {"level": 3, "text": "needs the engine", "link": {"label": "What carries video", "href": "/settings/video"}},
-                  "form": false
-                },
                 "servers": {
                   "part": {"title": "Your own server", "summary": "s"},
                   "dests": [{"kind": "cloudflare", "part": {"title": "Cloudflare Realtime", "summary": "s"}, "on": true, "app": "a", "track": "t", "watch": "/watch/\(name)?via=cloudflare"}]
@@ -43,7 +38,7 @@ final class DeviceCamerasTests: XCTestCase {
                   "links": [{"id": "x", "label": "—", "url": "http://dev/s/x", "dead": "Turned off 1 Jan 09:00"}],
                   "hours": [{"value": "24", "label": "1 day"}]
                 },
-                "detect": {"part": {"title": "Detection overlay", "summary": "s"}, "on": false},
+                "extensions": [{"id": "kite", "name": "Kite", "href": "/extensions/kite/settings", "running": true, "blocks": [{"type": "folded", "key": "send", "title": "Send"}, {"type": "text", "text": "loose"}]}],
                 "record": {"part": {"title": "Recording", "summary": "s"}, "on": true, "full": true}
               },
               "topic": {"title": "Watching & recording", "href": "/settings/camera?camera=\(name)", "icon": "sliders-horizontal", "summary": "where it goes"}
@@ -78,12 +73,12 @@ final class DeviceCamerasTests: XCTestCase {
         XCTAssertEqual(dark.fix, CameraFix(label: "Scan for it", scan: true))
         XCTAssertEqual(dark.diagnosis?.level, DeviceLevel.Blocked)
         XCTAssertEqual(live.setup.watch.part.badge, DeviceBadge(level: DeviceLevel.Warn, text: "cloud sign-in"))
-        XCTAssertEqual(live.setup.radio.notice.link, NoticeLink(label: "What carries video", href: "/settings/video"))
         let dest = try XCTUnwrap(live.setup.servers.dests.first)
         XCTAssertEqual([dest.kind, dest.app, dest.track, dest.watch], ["cloudflare", "a", "t", "/watch/cam2?via=cloudflare"])
         XCTAssertTrue(dest.on)
         XCTAssertEqual(live.setup.shares.links.first?.dead, "Turned off 1 Jan 09:00")
-        XCTAssertNil(live.setup.detect.notice)
+        XCTAssertEqual(live.setup.extensions.map(\.name), ["Kite"])
+        XCTAssertEqual(live.setup.extensions.first?.blocks.map(\.title), ["Send"])
         XCTAssertEqual([live.setup.record.on, live.setup.record.full], [true, true])
         XCTAssertEqual(live.setup.record.usage, "")
         XCTAssertNil(live.setup.gimbal)
@@ -126,11 +121,11 @@ final class DeviceCamerasTests: XCTestCase {
         XCTAssertEqual(openedSection("/settings/camera?camera=cam2"), "")
     }
 
-    func testALinkFollowedFromACamerasDetectionSectionComesBackToThatSection() {
-        let back = cameraSectionHref("front cam", CameraSetupSection.Detect)
-        XCTAssertEqual(openedFrom(["/streaming", "/settings/camera?camera=front%20cam"], "/settings/detection", back), ["/streaming", back, "/settings/detection"])
+    func testALinkFollowedFromACamerasSectionComesBackToThatSection() {
+        let back = cameraSectionHref("front cam", CameraSetupSection.Watch)
+        XCTAssertEqual(openedFrom(["/streaming", "/settings/camera?camera=front%20cam"], "/extensions/kite/settings", back), ["/streaming", back, "/extensions/kite/settings"])
         XCTAssertEqual(devicePath(back), DevicePath(path: "/settings/camera", query: ["camera": "front cam"]))
-        XCTAssertEqual(openedSection(back), CameraSetupSection.Detect)
+        XCTAssertEqual(openedSection(back), CameraSetupSection.Watch)
     }
 
     func testAPickedVideoKeepsItsNameAndFallsBackToVideoMp4() {

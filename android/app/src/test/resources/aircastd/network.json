@@ -4,14 +4,15 @@
     "title": "Wi-Fi (wlan0)",
     "status": {
       "level": 0,
-      "text": "carrying traffic"
+      "text": "online"
     },
     "verdict": {
       "level": 3,
       "text": "No video going to the cloud"
     },
-    "addr": "192.168.1.20/24",
+    "addr": "192.168.1.20",
     "failover": [],
+    "switches": [],
     "backup": "No backup link \u2014 video stops if this one drops."
   },
   "modem": {
@@ -49,6 +50,7 @@
       ]
     },
     "sim": {
+      "path": "/api/v1/extensions/aircast-modem/settings",
       "summary": "APN internet",
       "apn": "internet",
       "placeholder": "auto \u2014 currently internet",
@@ -75,9 +77,11 @@
       "text": "no dish"
     },
     "summary": "",
+    "absent": true,
     "notices": [],
     "facts": [],
     "address": {
+      "path": "/api/v1/extensions/aircast-starlink/settings",
       "value": "192.168.100.1:9200",
       "defaultFirst": false,
       "open": false
@@ -89,6 +93,10 @@
       "text": "not joined"
     },
     "summary": "join a network",
+    "hotspot": {
+      "label": "Use hotspot",
+      "confirm": "Keep this device on its own hotspot until it reboots? It stops joining Wi-Fi by itself, and anything reaching it over Wi-Fi now loses it."
+    },
     "reopen": {
       "host": "harness.local",
       "hostname": "harness"
@@ -120,10 +128,10 @@
             "gateway": "",
             "dns": ""
           },
-          "confirm": "Reconfiguring wlan0 changes the only internet path \u2014 there is no backup to take over. If it doesn't come back you lose access to this device until someone reaches it on site. Continue?",
+          "confirm": "Reconfiguring wlan0 changes the only internet path \u2014 there is no backup to take over, so you may lose access until it reconnects. The old settings come back after 60 seconds unless you keep the new ones. Continue?",
           "uuid": "uuid-wlan0",
           "deactivateConfirm": "Deactivate hotspot-uplink? It is the only internet path \u2014 there is no backup to take over, and you lose access to this device until someone reaches it on site. Continue?",
-          "deleteConfirm": "Delete connection hotspot-uplink? This removes the saved profile and can't be undone."
+          "deleteConfirm": "Delete hotspot-uplink? It is the only internet path \u2014 there is no backup to take over, and you lose access to this device until someone reaches it on site. The saved profile is removed and can't be undone. Continue?"
         }
       },
       {
@@ -283,7 +291,8 @@
       "monthlyCapGB": "",
       "flightCapMB": "",
       "warnPercent": "0"
-    }
+    },
+    "absent": false
   },
   "tailscale": {
     "status": {

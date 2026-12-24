@@ -347,12 +347,18 @@ jobs:
           npm ci && npm run build
 
       - name: Pack the web build for devices
-        run: tar -czf qgc-web.tar.gz -C web/dist .
+        env:
+          RELEASE_TAG: ${{ needs.setup.outputs.version }}
+        run: |
+          tar -czf qgc-web.tar.gz -C web/dist .
+          web/scripts/deb.sh "${RELEASE_TAG#aircast-v}" "$PWD"
 
       - uses: actions/upload-artifact@v7
         with:
           name: qgc-web
-          path: qgc-web.tar.gz
+          path: |
+            qgc-web.tar.gz
+            aircast-groundstation_*.deb
 
       - uses: docker/login-action@v4
         with:
@@ -423,7 +429,7 @@ jobs:
       - name: Checksums
         run: |
           cd assets
-          for f in *.apk *.dmg *.exe *.zip *.tar.gz; do
+          for f in *.apk *.dmg *.exe *.zip *.tar.gz *.deb; do
             [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done || true
           ls -la

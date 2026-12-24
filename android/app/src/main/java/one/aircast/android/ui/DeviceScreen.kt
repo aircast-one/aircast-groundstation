@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import one.aircast.android.R
 import one.aircast.map.aircast
+import one.aircast.map.optText
 
 private fun checkState(level: Int): SetupState = if (level == DeviceLevel.Ready) SetupState.Done else SetupState.NeedsAttention
 
@@ -57,11 +58,12 @@ internal fun DeviceTab(open: String?, onOpen: (String) -> Unit, onClose: () -> U
     val current = stack.lastOrNull()
     val back = { if (stack.size > 1) stack = stack.dropLast(1) else onClose() }
     val opened = current?.let(::devicePath)
-    val entry = opened?.let { DEVICE_SCREENS[it.path] }
+    val entry = opened?.let { deviceScreen(it.path) }
+    val extension = opened?.let { extensionPath(it.path) }?.let { ext -> reading.view.deviceObjects("extensions").firstOrNull { it.optText("id") == ext.id }?.optText("name") }
     CompositionLocalProvider(LocalDeviceOrigin provides reading.origin) {
         when {
             current != null && opened != null && entry != null -> key(current) {
-                NativeDevicePage(entry, DeviceScreenProps(current, opened.query, { stack = stack + it }, { href, returnTo -> stack = openedFrom(stack, href, returnTo) }, back), back)
+                NativeDevicePage(entry, extension ?: entry.title, DeviceScreenProps(current, opened.query, { stack = stack + it }, { href, returnTo -> stack = openedFrom(stack, href, returnTo) }, back), back)
             }
             reading.origin.isEmpty() -> ConnectDevice()
             else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -86,11 +88,6 @@ private fun DeviceHome(status: DeviceStatus, onOpen: (String) -> Unit) {
             SetupRow(title = check.label, status = check.value, state = checkState(check.level), onClick = check.href.takeIf { it.isNotEmpty() }?.let { { onOpen(it) } })
         }
     }
-    SetupRow(
-        title = status.events.ifEmpty { "Flight log" },
-        state = if (status.events.isNotEmpty()) SetupState.NeedsAttention else SetupState.Neutral,
-        onClick = { onOpen("/flights") },
-    )
     status.link?.let { UplinkSection(it) }
     status.health?.let { HealthSection(it) }
     SectionHeader(status.name.ifEmpty { "Device" })
@@ -170,9 +167,9 @@ private fun HealthSection(health: DeviceHealth) {
 }
 
 @Composable
-private fun NativeDevicePage(entry: DeviceScreenEntry, props: DeviceScreenProps, onBack: () -> Unit) {
+private fun NativeDevicePage(entry: DeviceScreenEntry, title: String, props: DeviceScreenProps, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    OverridePageHeading(entry.title, onBack)
+    OverridePageHeading(title, onBack)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { entry.screen(props) }
 }
 

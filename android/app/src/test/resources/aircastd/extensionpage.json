@@ -1,0 +1,83 @@
+{
+  "id": "kite",
+  "name": "Kite",
+  "installed": true,
+  "running": true,
+  "settings": "/extensions/kite/settings",
+  "page": {
+    "status": {
+      "text": "",
+      "tone": "ok"
+    },
+    "sections": [
+      {
+        "title": "",
+        "blocks": [
+          {
+            "type": "folded",
+            "key": "f1",
+            "title": "Tue 22 Sep, 14:00",
+            "text": "Lasted 22m10s",
+            "badge": {
+              "text": "1 alert",
+              "tone": "problem"
+            },
+            "blocks": [
+              {
+                "type": "timeline",
+                "timeline": [
+                  {
+                    "title": "Sortie 1",
+                    "moments": [
+                      {
+                        "at": "14:02:14",
+                        "text": "cam stopped sending video",
+                        "tone": "problem"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "lanes",
+                "lanes": {
+                  "startUnix": 1790085600,
+                  "tzOffset": 10800,
+                  "stepSeconds": 30,
+                  "lanes": [
+                    {
+                      "key": "signal",
+                      "label": "Modem signal",
+                      "short": "Signal",
+                      "values": [
+                        80,
+                        41,
+                        55
+                      ],
+                      "unit": "percent",
+                      "max": 100,
+                      "shown": true
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "links",
+                "links": [
+                  {
+                    "label": "Samples as CSV",
+                    "path": "/api/v1/extensions/kite/runs/f1.csv"
+                  },
+                  {
+                    "label": "Copy link",
+                    "copy": "f1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

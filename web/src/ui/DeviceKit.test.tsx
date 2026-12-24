@@ -110,7 +110,7 @@ describe('DeviceSwitchRow', () => {
 const apnForm = (apn: string, metered = 'no') => (
   <DeviceForm
     method="PUT"
-    path="/api/v1/network/cellular"
+    path="/api/v1/extensions/kite/settings"
     submit="Save"
     fields={[
       { name: 'apn', label: 'APN', value: apn },
@@ -133,7 +133,7 @@ describe('DeviceForm', () => {
 
     type('telenor');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(call).toHaveBeenCalledWith('PUT', '/api/v1/network/cellular', { apn: 'telenor', metered: 'no' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('PUT', '/api/v1/extensions/kite/settings', { apn: 'telenor', metered: 'no' }));
     rerender(apnForm('internet'));
     expect(apnField().value).toBe('telenor');
 

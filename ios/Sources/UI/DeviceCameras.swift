@@ -71,14 +71,6 @@ struct CameraWatch: Equatable {
     let links: [DeviceEndpoint]
 }
 
-struct CameraRadio: Equatable {
-    let part: SetupPart
-    let notice: LinkedNotice
-    let form: Bool
-    let address: String
-    let stop: Bool
-}
-
 struct CameraServers: Equatable {
     let part: SetupPart
     let dests: [ServerDest]
@@ -88,13 +80,6 @@ struct CameraShares: Equatable {
     let part: SetupPart
     let links: [CameraShareLink]
     let hours: [DeviceOption]
-}
-
-struct CameraDetect: Equatable {
-    let part: SetupPart
-    let on: Bool
-    let model: String
-    let notice: LinkedNotice?
 }
 
 struct CameraRecord: Equatable {
@@ -111,10 +96,9 @@ struct CameraGimbal: Equatable {
 
 struct CameraSetup: Equatable {
     let watch: CameraWatch
-    let radio: CameraRadio
     let servers: CameraServers
     let shares: CameraShares
-    let detect: CameraDetect
+    let extensions: [CameraExtension]
     let record: CameraRecord
     let gimbal: CameraGimbal?
 }
@@ -156,23 +140,12 @@ func parseSetupPart(_ json: JSON?) -> SetupPart {
     )
 }
 
-func parseLinkedNotice(_ json: JSON?) -> LinkedNotice? {
-    guard let json else { return nil }
-    let badge = parseBadge(json)
-    let link = json["link"].objectOrNil.map { NoticeLink(label: $0["label"].string, href: $0["href"].string) }
-    return LinkedNotice(level: badge.level, text: badge.text, link: link)
-}
-
-private let EMPTY_NOTICE = LinkedNotice(level: DeviceLevel.Neutral, text: "", link: nil)
-
 private func partOf(_ json: JSON?) -> SetupPart { parseSetupPart(json?["part"].objectOrNil) }
 
 private func parseCameraSetup(_ json: JSON?) -> CameraSetup {
     let watch = json?["watch"].objectOrNil
-    let radio = json?["radio"].objectOrNil
     let servers = json?["servers"].objectOrNil
     let shares = json?["shares"].objectOrNil
-    let detect = json?["detect"].objectOrNil
     let record = json?["record"].objectOrNil
     return CameraSetup(
         watch: CameraWatch(
@@ -183,13 +156,6 @@ private func parseCameraSetup(_ json: JSON?) -> CameraSetup {
             cloudLinks: parseEndpointList(watch, "cloudLinks"),
             cloudCopy: watch?["cloudCopy"].string ?? "",
             links: parseEndpointList(watch, "links")
-        ),
-        radio: CameraRadio(
-            part: partOf(radio),
-            notice: parseLinkedNotice(radio?["notice"].objectOrNil) ?? EMPTY_NOTICE,
-            form: radio?["form"].bool ?? false,
-            address: radio?["address"].string ?? "",
-            stop: radio?["stop"].bool ?? false
         ),
         servers: CameraServers(
             part: partOf(servers),
@@ -214,12 +180,7 @@ private func parseCameraSetup(_ json: JSON?) -> CameraSetup {
             },
             hours: parseOptions(shares, "hours")
         ),
-        detect: CameraDetect(
-            part: partOf(detect),
-            on: detect?["on"].bool ?? false,
-            model: detect?["model"].string ?? "",
-            notice: parseLinkedNotice(detect?["notice"].objectOrNil)
-        ),
+        extensions: parseCameraExtensions(json),
         record: CameraRecord(part: partOf(record), on: record?["on"].bool ?? false, full: record?["full"].bool ?? false, usage: record?["usage"].string ?? ""),
         gimbal: json?["gimbal"].objectOrNil.map { CameraGimbal(part: partOf($0), owner: $0["owner"].bool) }
     )
@@ -288,10 +249,8 @@ func cloudflareTarget(_ app: String, _ track: String) -> String {
 
 enum CameraSetupSection {
     static let Watch = "cam-watch"
-    static let Radio = "cam-radio"
     static let Servers = "cam-servers"
     static let Shares = "cam-share"
-    static let Detect = "cam-detect"
     static let Record = "cam-record"
     static let Gimbal = "cam-gimbal"
 }
@@ -301,4 +260,4 @@ func openedSection(_ href: String) -> String {
     return String(href[href.index(after: hash)...])
 }
 
-func cameraSectionHref(_ camera: String, _ section: String) -> String { "/settings/camera?camera=\(uriComponent(camera))#\(section)" }
+func cameraSectionHref(_ camera: String, _ section: String) -> String { "/settings/camera?camera=\(uriComponent(camera))\(section.isEmpty ? "" : "#\(section)")" }

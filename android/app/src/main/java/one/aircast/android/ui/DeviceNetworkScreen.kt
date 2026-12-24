@@ -178,7 +178,7 @@ private fun ModemSection(modem: ModemCard) {
                             DeviceField("metered", "Data usage", sim.metered, options = sim.options),
                         ),
                         method = DeviceMethod.PUT,
-                        path = "/api/v1/network/cellular",
+                        path = sim.path,
                         submit = "Save",
                         success = "Cellular settings applied.",
                         note = "Re-dials the modem on save.",
@@ -203,29 +203,31 @@ private fun StarlinkSection(starlink: StarlinkCard) {
         if (starlink.pollError.isNotEmpty()) Mono(starlink.pollError)
         starlink.facts.map { fact -> key(fact.label) { DeviceFact(fact.label, fact.value) } }
         if (starlink.firmware.isNotEmpty()) DeviceFact("Firmware", starlink.firmware)
-        DeviceDisclosure("Dish address", initiallyOpen = starlink.address.open) {
-            DeviceText("The network address of the Starlink dish. Leave the default unless the dish is reached at a different address on this device's network. Port 9200 is assumed if you leave it off.")
-            if (starlink.address.defaultFirst) UseDefaultAddress(starlink.address.fallback)
-            key(starlink.address.value) {
-                DeviceForm(
-                    fields = listOf(DeviceField("addr", "Dish address", starlink.address.value, placeholder = "192.168.100.1:9200", keyboard = KeyboardType.Uri)),
-                    method = DeviceMethod.PUT,
-                    path = "/api/v1/settings/starlink",
-                    submit = "Save",
-                    success = "Dish address saved.",
-                )
+        if (starlink.address.path.isNotEmpty()) {
+            DeviceDisclosure("Dish address", initiallyOpen = starlink.address.open) {
+                DeviceText("The network address of the Starlink dish. Leave the default unless the dish is reached at a different address on this device's network. Port 9200 is assumed if you leave it off.")
+                if (starlink.address.defaultFirst) UseDefaultAddress(starlink.address)
+                key(starlink.address.value) {
+                    DeviceForm(
+                        fields = listOf(DeviceField("addr", "Dish address", starlink.address.value, placeholder = "192.168.100.1:9200", keyboard = KeyboardType.Uri)),
+                        method = DeviceMethod.PUT,
+                        path = starlink.address.path,
+                        submit = "Save",
+                        success = "Dish address saved.",
+                    )
+                }
+                if (!starlink.address.defaultFirst) UseDefaultAddress(starlink.address)
             }
-            if (!starlink.address.defaultFirst) UseDefaultAddress(starlink.address.fallback)
         }
         starlink.demo?.takeUnless { it.first }?.let { DemoDish(it) }
     }
 }
 
 @Composable
-private fun UseDefaultAddress(fallback: String) {
-    if (fallback.isEmpty()) return
+private fun UseDefaultAddress(address: StarlinkAddress) {
+    if (address.fallback.isEmpty()) return
     ButtonRow {
-        ActionButton("Use default ($fallback)", DeviceRequest(DeviceMethod.PUT, "/api/v1/settings/starlink", JSONObject().put("addr", fallback)), success = "Dish address back to the default.")
+        ActionButton("Use default (${address.fallback})", DeviceRequest(DeviceMethod.PUT, address.path, JSONObject().put("addr", address.fallback)), success = "Dish address back to the default.")
     }
 }
 
@@ -253,7 +255,7 @@ private fun WifiControls(wifi: WifiCard) {
     }
 }
 
-private fun demoCondition(condition: String): DeviceRequest = DeviceRequest(DeviceMethod.PUT, "/api/v1/starlink/demo", JSONObject().put("condition", condition))
+private fun demoCondition(demo: StarlinkDemo, condition: String): DeviceRequest = DeviceRequest(DeviceMethod.PUT, demo.path, JSONObject().put("condition", condition))
 
 @Composable
 private fun DemoDish(demo: StarlinkDemo) {
@@ -263,14 +265,14 @@ private fun DemoDish(demo: StarlinkDemo) {
         title = "Demo dish",
         detail = demo.note,
         checked = demo.on,
-        on = demoCondition("healthy"),
-        off = demoCondition("off"),
+        on = demoCondition(demo, "healthy"),
+        off = demoCondition(demo, "off"),
         success = "Demo dish on — simulated, not a real dish.",
         offSuccess = "Demo dish off.",
     )
     if (demo.on) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            DeviceSelect("Condition", demo.condition, demo.conditions, { condition -> scope.launch { action.run(demoCondition(condition), "Demo dish condition changed.") } }, enabled = !action.busy)
+            DeviceSelect("Condition", demo.condition, demo.conditions, { condition -> scope.launch { action.run(demoCondition(demo, condition), "Demo dish condition changed.") } }, enabled = !action.busy)
         }
         RefusalText(action.refusal)
     }

@@ -33,11 +33,6 @@ class DeviceCamerasTest {
               "cloudLinks": [],
               "links": []
             },
-            "radio": {
-              "part": {"title": "Video without cellular", "summary": "s"},
-              "notice": {"level": 3, "text": "needs the engine", "link": {"label": "What carries video", "href": "/settings/video"}},
-              "form": false
-            },
             "servers": {
               "part": {"title": "Your own server", "summary": "s"},
               "dests": [{"kind": "cloudflare", "part": {"title": "Cloudflare Realtime", "summary": "s"}, "on": true, "app": "a", "track": "t", "watch": "/watch/$name?via=cloudflare"}]
@@ -47,7 +42,7 @@ class DeviceCamerasTest {
               "links": [{"id": "x", "label": "—", "url": "http://dev/s/x", "dead": "Turned off 1 Jan 09:00"}],
               "hours": [{"value": "24", "label": "1 day"}]
             },
-            "detect": {"part": {"title": "Detection overlay", "summary": "s"}, "on": false},
+            "extensions": [{"id": "kite", "name": "Kite", "href": "/extensions/kite/settings", "running": true, "blocks": [{"type": "folded", "key": "send", "title": "Send"}, {"type": "text", "text": "loose"}]}],
             "record": {"part": {"title": "Recording", "summary": "s"}, "on": true, "full": true}
           },
           "topic": {"title": "Watching & recording", "href": "/settings/camera?camera=$name", "icon": "sliders-horizontal", "summary": "where it goes"}
@@ -79,12 +74,12 @@ class DeviceCamerasTest {
         assertEquals(CameraFix("Scan for it", true), dark.fix)
         assertEquals(DeviceLevel.Blocked, dark.diagnosis?.level)
         assertEquals(DeviceBadge(DeviceLevel.Warn, "cloud sign-in"), live.setup.watch.part.badge)
-        assertEquals(NoticeLink("What carries video", "/settings/video"), live.setup.radio.notice.link)
         val dest = live.setup.servers.dests.first()
         assertEquals(listOf("cloudflare", "a", "t", "/watch/cam2?via=cloudflare"), listOf(dest.kind, dest.app, dest.track, dest.watch))
         assertTrue(dest.on)
         assertEquals("Turned off 1 Jan 09:00", live.setup.shares.links.first().dead)
-        assertNull(live.setup.detect.notice)
+        assertEquals(listOf("Kite"), live.setup.extensions.map { it.name })
+        assertEquals(listOf("Send"), live.setup.extensions.first().blocks.map { it.title })
         assertEquals(listOf(true, true), listOf(live.setup.record.on, live.setup.record.full))
         assertEquals("", live.setup.record.usage)
         assertNull(live.setup.gimbal)
@@ -127,10 +122,10 @@ class DeviceCamerasTest {
     }
 
     @Test
-    fun `a link followed from a camera's detection section comes back to that section`() {
-        val back = cameraSectionHref("front cam", CameraSetupSection.Detect)
-        assertEquals(listOf("/streaming", back, "/settings/detection"), openedFrom(listOf("/streaming", "/settings/camera?camera=front%20cam"), "/settings/detection", back))
+    fun `a link followed from a camera's section comes back to that section`() {
+        val back = cameraSectionHref("front cam", CameraSetupSection.Watch)
+        assertEquals(listOf("/streaming", back, "/extensions/kite/settings"), openedFrom(listOf("/streaming", "/settings/camera?camera=front%20cam"), "/extensions/kite/settings", back))
         assertEquals(DevicePath("/settings/camera", mapOf("camera" to "front cam")), devicePath(back))
-        assertEquals(CameraSetupSection.Detect, openedSection(back))
+        assertEquals(CameraSetupSection.Watch, openedSection(back))
     }
 }

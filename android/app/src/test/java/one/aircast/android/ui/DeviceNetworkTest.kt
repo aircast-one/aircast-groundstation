@@ -29,9 +29,9 @@ private const val VIEW = """{
     "signal": { "label": "Signal", "values": [80, -1, 72], "max": 100, "value": "72%", "level": 3 },
     "facts": [{ "label": "APN (in use)", "value": "internet" }],
     "messages": { "summary": "1 on the SIM · latest from MAGTICOM", "items": [{ "from": "MAGTICOM", "text": "code 2157", "when": "Sep 25 17:41" }] },
-    "sim": { "summary": "APN internet", "apn": "internet", "placeholder": "auto", "metered": "auto", "options": [{ "value": "auto", "label": "Automatic" }] }
+    "sim": { "path": "/api/v1/extensions/kite/settings", "summary": "APN internet", "apn": "internet", "placeholder": "auto", "metered": "auto", "options": [{ "value": "auto", "label": "Automatic" }] }
   },
-  "starlink": { "status": { "level": 3, "text": "no dish" }, "summary": "", "notices": [], "facts": [], "address": { "value": "10.0.0.9:9200", "default": "192.168.100.1:9200", "defaultFirst": true, "open": true } },
+  "starlink": { "status": { "level": 3, "text": "no dish" }, "summary": "", "notices": [], "facts": [], "address": { "path": "/api/v1/extensions/dish/settings", "value": "10.0.0.9:9200", "default": "192.168.100.1:9200", "defaultFirst": true, "open": true } },
   "wifi": { "status": { "level": 3, "text": "not joined" }, "summary": "join a network", "reopen": { "host": "harness.local", "hostname": "harness" } },
   "interfaces": {
     "status": { "level": 3, "text": "" },
@@ -86,7 +86,8 @@ class DeviceNetworkTest {
         assertEquals(listOf(80.0, -1.0, 72.0), view.modem?.signal?.values)
         assertEquals("MAGTICOM", view.modem?.messages?.items?.first()?.from)
         assertEquals("internet", view.modem?.sim?.apn)
-        assertEquals(StarlinkAddress("10.0.0.9:9200", "192.168.100.1:9200", defaultFirst = true, open = true), view.starlink.address)
+        assertEquals("/api/v1/extensions/kite/settings", view.modem?.sim?.path)
+        assertEquals(StarlinkAddress("/api/v1/extensions/dish/settings", "10.0.0.9:9200", "192.168.100.1:9200", defaultFirst = true, open = true), view.starlink.address)
         assertNull(view.starlink.demo)
         assertNull(view.wifi.joined)
         assertNull(view.wifi.held)

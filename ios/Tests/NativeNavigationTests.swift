@@ -17,7 +17,7 @@ final class NativeNavigationTests: XCTestCase {
     }
 
     func testTheDeviceTabOpensDevicePagesAndTheOtherTabsSettingsPages() {
-        XCTAssertEqual(tabRoute(.Device, "/flights"), .Device("/flights"))
+        XCTAssertEqual(tabRoute(.Device, "/extensions/kite"), .Device("/extensions/kite"))
         XCTAssertEqual(tabRoute(.Transmission, "Connections"), .Page("Connections"))
     }
 

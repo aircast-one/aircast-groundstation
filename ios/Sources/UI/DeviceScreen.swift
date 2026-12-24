@@ -35,16 +35,20 @@ struct DevicePageScreen: View {
     let onClose: () -> Void
     @DeviceView("aircraft") private var reading
 
+    private func title(_ entry: DeviceScreenEntry, _ path: String) -> String {
+        extensionPath(path).flatMap { ext in reading.view?["extensions"].objects.first { $0["id"].string == ext.id }?["name"].string } ?? entry.title
+    }
+
     var body: some View {
         let opened = devicePath(href)
         Group {
-            if let entry = DEVICE_SCREENS[opened.path] {
+            if let entry = deviceScreen(opened.path) {
                 NativeDevicePage(
                     entry: entry,
                     props: DeviceScreenProps(href: href, query: opened.query, onOpen: onOpen, onOpenFrom: onOpenFrom, onClose: onClose)
                 )
                 .id(href)
-                .nativePage(entry.title)
+                .nativePage(title(entry, opened.path))
             } else {
                 DeviceHomeScreen(onOpen: onOpen).nativePage(DEVICE_PAGE)
             }
@@ -78,11 +82,6 @@ private struct DeviceHome: View {
             ForEach(status.checks, id: \.label) { check in
                 SetupRow(title: check.label, status: check.value, state: checkState(check.level), onClick: check.href.isEmpty ? nil : { onOpen(check.href) })
             }
-            SetupRow(
-                title: status.events.ifEmpty("Flight log"),
-                state: status.events.isEmpty ? .Neutral : .NeedsAttention,
-                onClick: { onOpen("/flights") }
-            )
         } header: {
             SectionHeader(text: "Before you fly")
         }

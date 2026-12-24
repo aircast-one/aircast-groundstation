@@ -41,13 +41,9 @@ internal data class CameraWatch(
     val links: List<DeviceEndpoint>,
 )
 
-internal data class CameraRadio(val part: SetupPart, val notice: LinkedNotice, val form: Boolean, val address: String, val stop: Boolean)
-
 internal data class CameraServers(val part: SetupPart, val dests: List<ServerDest>)
 
 internal data class CameraShares(val part: SetupPart, val links: List<ShareLink>, val hours: List<DeviceOption>)
-
-internal data class CameraDetect(val part: SetupPart, val on: Boolean, val model: String, val notice: LinkedNotice?)
 
 internal data class CameraRecord(val part: SetupPart, val on: Boolean, val full: Boolean, val usage: String)
 
@@ -55,10 +51,9 @@ internal data class CameraGimbal(val part: SetupPart, val owner: Boolean)
 
 internal data class CameraSetup(
     val watch: CameraWatch,
-    val radio: CameraRadio,
     val servers: CameraServers,
     val shares: CameraShares,
-    val detect: CameraDetect,
+    val extensions: List<CameraExtension>,
     val record: CameraRecord,
     val gimbal: CameraGimbal?,
 )
@@ -89,21 +84,12 @@ internal data class CamerasView(val cameras: List<CameraView>, val add: CameraWi
 internal fun parseSetupPart(json: JSONObject?): SetupPart =
     SetupPart(json?.optText("title").orEmpty(), json?.optText("summary").orEmpty(), json?.optJSONObject("badge")?.let(::parseBadge), json?.optBoolean("open") == true)
 
-internal fun parseLinkedNotice(json: JSONObject?): LinkedNotice? = json?.let {
-    val badge = parseBadge(it)
-    LinkedNotice(badge.level, badge.text, it.optJSONObject("link")?.let { link -> NoticeLink(link.optText("label"), link.optText("href")) })
-}
-
-private val EMPTY_NOTICE = LinkedNotice(DeviceLevel.Neutral, "", null)
-
 private fun partOf(json: JSONObject?): SetupPart = parseSetupPart(json?.optJSONObject("part"))
 
 private fun parseSetup(json: JSONObject?): CameraSetup {
     val watch = json?.optJSONObject("watch")
-    val radio = json?.optJSONObject("radio")
     val servers = json?.optJSONObject("servers")
     val shares = json?.optJSONObject("shares")
-    val detect = json?.optJSONObject("detect")
     val record = json?.optJSONObject("record")
     return CameraSetup(
         watch = CameraWatch(
@@ -114,13 +100,6 @@ private fun parseSetup(json: JSONObject?): CameraSetup {
             cloudLinks = parseEndpointList(watch, "cloudLinks"),
             cloudCopy = watch?.optText("cloudCopy").orEmpty(),
             links = parseEndpointList(watch, "links"),
-        ),
-        radio = CameraRadio(
-            part = partOf(radio),
-            notice = parseLinkedNotice(radio?.optJSONObject("notice")) ?: EMPTY_NOTICE,
-            form = radio?.optBoolean("form") == true,
-            address = radio?.optText("address").orEmpty(),
-            stop = radio?.optBoolean("stop") == true,
         ),
         servers = CameraServers(
             partOf(servers),
@@ -133,7 +112,7 @@ private fun parseSetup(json: JSONObject?): CameraSetup {
             shares.deviceObjects("links").map { ShareLink(it.optText("id"), it.optText("label"), it.optText("url"), it.optText("expires"), it.optText("dead")) },
             parseOptions(shares, "hours"),
         ),
-        detect = CameraDetect(partOf(detect), detect?.optBoolean("on") == true, detect?.optText("model").orEmpty(), parseLinkedNotice(detect?.optJSONObject("notice"))),
+        extensions = parseCameraExtensions(json),
         record = CameraRecord(partOf(record), record?.optBoolean("on") == true, record?.optBoolean("full") == true, record?.optText("usage").orEmpty()),
         gimbal = json?.optJSONObject("gimbal")?.let { CameraGimbal(partOf(it), it.optBoolean("owner")) },
     )
@@ -193,14 +172,12 @@ internal fun cloudflareTarget(app: String, track: String): String =
 
 internal object CameraSetupSection {
     const val Watch = "cam-watch"
-    const val Radio = "cam-radio"
     const val Servers = "cam-servers"
     const val Shares = "cam-share"
-    const val Detect = "cam-detect"
     const val Record = "cam-record"
     const val Gimbal = "cam-gimbal"
 }
 
 internal fun openedSection(href: String): String = href.substringAfter('#', "")
 
-internal fun cameraSectionHref(camera: String, section: String): String = "/settings/camera?camera=${uriComponent(camera)}#$section"
+internal fun cameraSectionHref(camera: String, section: String): String = "/settings/camera?camera=${uriComponent(camera)}${if (section.isEmpty()) "" else "#$section"}"
