@@ -477,3 +477,20 @@ test('settings live on the device, so another address or browser for it opens wi
   await expect(other.getByRole('switch', { name: 'Show nearby aircraft (ADS-B)' })).toBeChecked();
   await elsewhere.close();
 });
+
+[
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+].forEach(({ name, width, height }) =>
+  test(`on a ${name} each running extension opens at the device's address`, async ({ device }) => {
+    await device.setViewportSize({ width, height });
+    await openMenu(device, 'Settings');
+    await device.getByRole('tablist').getByRole('tab', { name: 'Device' }).click();
+    const extensions = device.getByRole('region', { name: 'Extensions' });
+    await expect(extensions.getByRole('link')).toHaveCount(2);
+    await expect(extensions.getByRole('link', { name: 'Open precision-landing' })).toHaveAttribute('href', 'http://localhost:32769/');
+    const opened = device.waitForEvent('popup');
+    await extensions.getByRole('link', { name: 'Open rtk-base' }).click();
+    expect(new URL((await opened).url()).host).toBe('localhost:18780');
+  }),
+);

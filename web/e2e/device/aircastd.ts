@@ -151,6 +151,7 @@ const AIRCRAFT = {
     { title: 'Ground station links', href: '/connect', icon: 'qr-code', summary: 'RTSP video, MAVLink telemetry' },
     { title: 'Connection', href: '/network', icon: 'network', summary: 'Wi-Fi' },
   ],
+  extensions: [{ name: 'rtk-base', port: 18780 }, { name: 'precision-landing', port: 32769 }],
   health: { memory: '120 MB of 415 MB', charts: [{ label: 'CPU', values: [3, 5, 4], max: 100, value: '4%', level: 3 }] },
 };
 

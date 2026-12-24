@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chipText } from '@/ui/DeviceScreen';
 import { DEVICE_SCREENS, devicePath } from '@/ui/DeviceScreens';
-import { deviceNeedsAttention, devicePageIcon, parseDeviceStatus } from '@/ui/DeviceStatus';
+import { deviceNeedsAttention, devicePageIcon, extensionPage, parseDeviceStatus } from '@/ui/DeviceStatus';
 import { DeviceLevel } from '@/ui/DeviceLevel';
 import { DEVICE_PAGE } from '@/ui/DevicePage';
 import { SettingsGroup, SettingsGroupEntries, pageLook } from '@/ui/SettingsScreen';
@@ -60,6 +60,13 @@ describe('DeviceScreenTest', () => {
     expect(parseDeviceStatus({ ...served, setup: { label: 'Finish setting up', href: '/setup' } })?.setup).toEqual({ label: 'Finish setting up', href: '/setup' });
     expect(parseDeviceStatus(null)).toBeNull();
     expect(parseDeviceStatus({ name: 'falcon' })).toBeNull();
+  });
+
+  it('lists the extensions with a page, on the address the device answers at', () => {
+    expect(parseDeviceStatus(served)?.extensions).toEqual([]);
+    expect(parseDeviceStatus({ ...served, extensions: [{ name: 'rtk', port: 32768 }, { name: 'logger' }] })?.extensions).toEqual([{ name: 'rtk', port: 32768 }]);
+    expect(extensionPage('https://falcon.tail1.ts.net', 32768)).toBe('http://falcon.tail1.ts.net:32768/');
+    expect(extensionPage('http://[fd00::5]:8080', 32768)).toBe('http://[fd00::5]:32768/');
   });
 
   it('every device page has its own icon, and an unknown one falls back', () => {

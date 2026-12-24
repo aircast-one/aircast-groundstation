@@ -10,12 +10,12 @@ import { useFlyIsPortrait } from '@/ui/FlyShell';
 import { MaterialIcon } from '@/res/Icon';
 import { OverridePageHeading, SectionHeader, SetupRow, SetupState } from '@/ui/SetupRow';
 import { Drawable } from '@/res/Icon';
-import { type DeviceCheck, type DeviceHealth, type DevicePage, type DeviceStatus, type DeviceUplink, deviceNeedsAttention, devicePageIcon, deviceRequested, useDeviceStatus } from '@/ui/DeviceStatus';
+import { type DeviceCheck, type DeviceExtension, type DeviceHealth, type DevicePage, type DeviceStatus, type DeviceUplink, deviceNeedsAttention, devicePageIcon, deviceRequested, extensionPage, useDeviceStatus } from '@/ui/DeviceStatus';
 import { useDeviceReading } from '@/ui/DeviceView';
 import { DeviceLevel } from '@/ui/DeviceLevel';
 import { DEVICE_PAGE } from '@/ui/DevicePage';
 import { DEVICE_SCREENS, type DeviceScreenEntry, devicePath } from '@/ui/DeviceScreens';
-import { DeviceChart, DeviceFact, DeviceNotice, DeviceSection, DeviceText, DeviceWaiting, levelColor } from '@/ui/DeviceKit';
+import { DeviceChart, DeviceFact, DeviceNotice, DeviceSection, DeviceText, DeviceWaiting, LinkButton, levelColor } from '@/ui/DeviceKit';
 import { DASHBOARD_MAX_WIDTH, DETAIL_PANE_MAX_WIDTH, useDesktopLayout } from '@/ui/DesktopLayout';
 
 const checkState = (level: number): SetupState => (level === DeviceLevel.Ready ? SetupState.Done : SetupState.NeedsAttention);
@@ -31,6 +31,7 @@ export const DeviceTab = ({ shown = true, open, onOpen, onClose }: { shown?: boo
   const status = useDeviceStatus();
   const served = useValue(deviceServed);
   const hosted = served ? null : <HostedDevice host={reading.host} />;
+  const extensions = status === null || status.extensions.length === 0 ? null : <Extensions extensions={status.extensions} origin={reading.origin === '' ? location.origin : reading.origin} />;
   const requested = useValue(deviceRequested);
   const desktop = useDesktopLayout();
   const [stack, setStack] = useKeyedState<readonly string[]>([open], () => (open === null ? [] : [open]));
@@ -72,7 +73,7 @@ export const DeviceTab = ({ shown = true, open, onOpen, onClose }: { shown?: boo
         </div>
       </PageColumn>
     );
-  if (desktop) return <DesktopHome status={status} hosted={hosted} onOpen={onOpen} />;
+  if (desktop) return <DesktopHome status={status} extensions={extensions} hosted={hosted} onOpen={onOpen} />;
   return (
     <div className="@container h-full w-full overflow-y-auto">
       <div style={{ maxWidth: DASHBOARD_MAX_WIDTH }}>
@@ -122,6 +123,7 @@ export const DeviceTab = ({ shown = true, open, onOpen, onClose }: { shown?: boo
                 onClick={() => onOpen(page.href)}
               />
             ))}
+            {extensions}
             {hosted}
           </div>
         </div>
@@ -188,7 +190,7 @@ const PageCard = ({ page, onOpen }: { page: DevicePage; onOpen: (href: string) =
   </button>
 );
 
-const DesktopHome = ({ status, hosted, onOpen }: { status: DeviceStatus; hosted: ReactNode; onOpen: (href: string) => void }) => (
+const DesktopHome = ({ status, extensions, hosted, onOpen }: { status: DeviceStatus; extensions: ReactNode; hosted: ReactNode; onOpen: (href: string) => void }) => (
   <div className="h-full w-full overflow-y-auto">
     <div className="flex flex-col gap-6 px-list py-4" style={{ maxWidth: DASHBOARD_MAX_WIDTH }}>
       <div className={`${TILE} flex items-center gap-4 px-5 py-4`}>
@@ -222,6 +224,7 @@ const DesktopHome = ({ status, hosted, onOpen }: { status: DeviceStatus; hosted:
               ))}
             </div>
           </DesktopPanel>
+          {extensions}
           {hosted}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
@@ -277,6 +280,22 @@ const ConnectDevice = () => {
     </div>
   );
 };
+
+const Extensions = ({ extensions, origin }: { extensions: readonly DeviceExtension[]; origin: string }) => (
+  <DeviceSection title="Extensions">
+    {extensions.map((extension) => (
+      <div key={extension.name} className="flex min-h-14 items-center gap-3 px-list">
+        <MaterialIcon name="extension" size={24} />
+        <Text typography="bodyLarge" maxLines={1} ellipsis className="min-w-0 flex-1">
+          {extension.name}
+        </Text>
+        <LinkButton href={extensionPage(origin, extension.port)} external>
+          Open<span className="sr-only"> {extension.name}</span>
+        </LinkButton>
+      </div>
+    ))}
+  </DeviceSection>
+);
 
 const HostedDevice = ({ host }: { host: string }) => (
   <DeviceSection title="This app">

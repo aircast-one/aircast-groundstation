@@ -8,6 +8,7 @@ import { useDeviceView } from '@/ui/DeviceView';
 export type DeviceAction = { readonly label: string; readonly href: string };
 export type DeviceCheck = { readonly label: string; readonly value: string; readonly level: number; readonly href: string; readonly action: string };
 export type DevicePage = { readonly title: string; readonly href: string; readonly icon: string; readonly summary: string; readonly needs: boolean };
+export type DeviceExtension = { readonly name: string; readonly port: number };
 export type DeviceUplink = {
   readonly carrier: string;
   readonly backup: string;
@@ -30,6 +31,7 @@ export type DeviceStatus = {
   readonly setup: DeviceAction | null;
   readonly checks: readonly DeviceCheck[];
   readonly pages: readonly DevicePage[];
+  readonly extensions: readonly DeviceExtension[];
   readonly link: DeviceUplink | null;
   readonly health: DeviceHealth | null;
   readonly events: string;
@@ -86,12 +88,17 @@ export const parseDeviceStatus = (json: unknown): DeviceStatus | null =>
           summary: optText(page, 'summary'),
           needs: optBoolean(page, 'needs'),
         })),
+        extensions: jsonObjects(optJSONArray(json, 'extensions'))
+          .map((extension) => ({ name: optText(extension, 'name'), port: optInt(extension, 'port') }))
+          .filter((extension) => extension.name !== '' && extension.port > 0),
         link: parseUplink(optJSONObject(json, 'link')),
         health: parseHealth(optJSONObject(json, 'health')),
         events: optText(json, 'events'),
         eventsAlert: optBoolean(json, 'eventsAlert'),
       }
     : null;
+
+export const extensionPage = (origin: string, port: number): string => `http://${new URL(origin).hostname}:${port}/`;
 
 const PAGE_ICONS: ReadonlyMap<string, DrawableName> = new Map<string, DrawableName>([
   ['qr-code', 'ic_link'],
