@@ -4,8 +4,6 @@ private let CHIP_ICON_SIZE: CGFloat = 12
 private let CHIP_HEIGHT: CGFloat = 32
 private let MIN_TOUCH_TARGET: CGFloat = 48
 private let OBSTACLE_OVERLAY = "settings.flyViewSettings.showObstacleDistanceOverlay"
-private let MAP_3D_TITLE = "3D view"
-private let MAP_3D_DETAIL = "Terrain and buildings around the aircraft, and its height above the ground"
 
 struct MapLayersSheet: View {
     let onDismiss: () -> Void
@@ -31,9 +29,9 @@ struct MapLayersSheet: View {
                         MapTypeChip(type: type, selected: type == types?.current) { choose(type) }
                     }
                 }
-                if nativeChosen(syntheticJson) {
-                    let shown3d = Map3d.shared.shown
-                    LayerSwitch(title: MAP_3D_TITLE, detail: MAP_3D_DETAIL, checked: shown3d) { Map3d.shared.show(!shown3d) }
+                ForEach(offeredMapViews(syntheticJson), id: \.action) { mapView in
+                    let shown = mapView.shown()
+                    LayerSwitch(title: mapView.title, detail: mapView.detail, checked: shown) { showMapView(mapView, !shown) }
                 }
                 LayerSwitch(title: "Obstacle distance", detail: "Proximity sensor readings around the vehicle", checked: obstacles) {
                     let shown = !obstacles

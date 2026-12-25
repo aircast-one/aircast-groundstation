@@ -4,6 +4,7 @@ import type { Json } from '@/bridge/Json';
 import { Qgc } from '@/bridge/Qgc';
 import { useQgcBool, useQgcDerived, useQgcPath } from '@/bridge/QgcState';
 import { call } from '@/core/client';
+import { useShownMapView } from '@/modules/mapView';
 import { useBackHandler, useEscapeHandler, useLaunchedEffect, useUpdatedRef } from '@/kotlin/Compose';
 import { useValue } from '@/kotlin/State';
 import { same } from '@/kotlin/Std';
@@ -48,7 +49,7 @@ import { FirstRunDialog } from '@/ui/FirstRunDialog';
 import { trackFocus } from '@/ui/FocusReturn';
 import { type FlyDeckLayout, type FlyDestinations, LocalFlyDestinations, MenuTile } from '@/ui/FlyDeck';
 import { FlyPortrait } from '@/ui/FlyPortrait';
-import { FlyScreenState, LocalFlyScreenState, REQUESTABLE_SHEETS, TRAFFIC_SHEET } from '@/ui/FlyScreenState';
+import { FlyScreenState, LocalFlyScreenState, requestableSheets } from '@/ui/FlyScreenState';
 import { FleetCard, FlyMenuButton, FlyScreen, FlyView, MAP_LAYERS_CLEARANCE, type ModifierProps, flyViewShown, flyViewSwapped, loadFlyView, saveFlyView, useFlyIsPortrait } from '@/ui/FlyShell';
 import { killedRecently, motorsKilledAt } from '@/ui/EmergencyStop';
 import { FLY_STATE, NO_ARMED_SESSION, VEHICLE_FLIGHT_DISTANCE, armedSessionStep, flownDistanceText, flyState, landedSummary, useHasVehicle } from '@/ui/FlyState';
@@ -57,7 +58,6 @@ import { GimbalTakeControlDialog, gimbalRefused } from '@/ui/GimbalIndicator';
 import { type AppMessage, AppMessageDialog, type NoticeBatch, RESET_ERROR_LEVEL_MESSAGES, criticalBanner, hostNoticesPath, noticeBatch, quietBanners, showLatest } from '@/ui/HostNotices';
 import { LinkLostCard, LinkLostWatch } from '@/ui/LinkLost';
 import { LogReplayBar } from '@/ui/LogReplayBar';
-import { Map3dView, useMap3dDrawn } from '@/ui/Map3dView';
 import { MapClickMenu, MapHoldHint, type MapPoint, RoiSheet, SetWaypointSheet, mapHoldHintText } from '@/ui/MapClickMenu';
 import { useDesktopLayout } from '@/ui/DesktopLayout';
 import { MissionCompleteDialog } from '@/ui/MissionCompleteDialog';
@@ -245,7 +245,7 @@ export const AircastShell = () => {
   const openRequested = (target: string) => {
     if (target === 'readings') flyScreen.choosingReadings.value = true;
     else if (target === 'settings') navigation.settingsOpen.value = true;
-    else if (REQUESTABLE_SHEETS.has(target)) flyScreen.requestedSheet.value = target;
+    else if (requestableSheets().includes(target)) flyScreen.requestedSheet.value = target;
     else flyScreen.deckRequest.value = target;
   };
 
@@ -307,7 +307,7 @@ export const AircastShell = () => {
   const [roiTapped, setRoiTapped] = useState<TrackPoint | null>(null);
   const mapInsets = useValue(flyScreen.mapInsets);
   const mapOrnamentEnd = useValue(flyScreen.mapOrnamentEnd);
-  const map3dShown = useMap3dDrawn();
+  const mapView = useShownMapView();
 
   const flightActions = (layout: FlyDeckLayout) => <FlightActions layout={layout} center={<CameraShutters />} />;
   const pressPicture = (press: PicturePress) => {
@@ -343,8 +343,8 @@ export const AircastShell = () => {
   };
   const flyMap = (modifier: ModifierProps) => (
     <div {...modifier} inert={layoutEditing}>
-      {map3dShown && !mapPip ? (
-        <Map3dView
+      {mapView !== null && !mapPip ? (
+        <mapView.Pane
           className="size-full"
           bottomInsetPx={mapBottomInset}
           logoEndInsetPx={mapLogoEndInset}
@@ -364,8 +364,8 @@ export const AircastShell = () => {
           onPlainTap={() => setMapHoldHint((hint: MapHoldHint) => (hint === MapHoldHint.Unseen && vehicleNow ? MapHoldHint.Due : hint))}
           onMissionItemClick={(sequence: number) => setWaypointTapped(sequence)}
           onRoiClick={(at: TrackPoint) => setRoiTapped(at)}
-          onTrafficClick={() => {
-            flyScreen.requestedSheet.value = TRAFFIC_SHEET;
+          onOverlayClick={(sheet) => {
+            flyScreen.requestedSheet.value = sheet;
           }}
           clickMarker={mapClickAt === null ? null : { latitude: mapClickAt.latitude, longitude: mapClickAt.longitude }}
         />

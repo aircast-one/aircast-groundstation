@@ -28,6 +28,14 @@ val cesiumVersion = "1.139.1"
 val cesiumIntegrity = "sha512-Wj7OGuozqHgkj+Ij0B9j+YUQxiviEKf4AKfOC8bp84UcyyY9r92EfRWXiePP4Or6MI7OaM3YkGtGSaLRXhNvLg=="
 val cesiumArchive = layout.buildDirectory.file("downloads/cesium-$cesiumVersion.tgz")
 val syntheticViewAssets = layout.buildDirectory.dir("syntheticView")
+val repository: File = rootProject.projectDir.parentFile
+fun moduleSources(line: String): File =
+    if ('/' in line) repository.resolve(line).resolve("android")
+    else rootProject.file("modules/$line").also { check(it.isDirectory) { "modules.txt names $line, which is not in android/modules" } }
+val appModules = providers.fileContents(layout.projectDirectory.file("../../modules.txt")).asText.get().lines().map(String::trim).filter(String::isNotEmpty)
+    .associate { it.substringAfterLast('/') to moduleSources(it) }
+    .filterValues(File::isDirectory)
+val moduleRegistry = layout.buildDirectory.dir("modules")
 fun coreVideoBuild(buildType: String) = layout.buildDirectory.dir("core/video/$buildType/${qgc("abi")}")
 val coreBuildTypes = listOf("debug", "release")
 val coreTriples = mapOf(
@@ -87,7 +95,10 @@ android {
         getByName("main") {
             assets.srcDir(instrumentIconAssets)
             assets.srcDir(syntheticViewAssets)
+            java.srcDir(moduleRegistry)
+            appModules.values.forEach { java.srcDir(it.resolve("main")) }
         }
+        getByName("test") { appModules.values.forEach { java.srcDir(it.resolve("test")) } }
         coreBuildTypes.forEach { buildType ->
             maybeCreate("core${buildType.replaceFirstChar(Char::uppercase)}").apply {
                 java.srcDir(coreVideoBuild(buildType).map { it.dir("android-build/src") })
@@ -104,6 +115,17 @@ android {
         targetCompatibility = JavaVersion.toVersion(qgc("javaVersion"))
     }
     kotlinOptions { jvmTarget = qgc("javaVersion") }
+}
+
+val writeModuleRegistry by tasks.registering {
+    val names = appModules.keys.toList()
+    val registry = moduleRegistry.map { it.file("Installed.kt") }
+    inputs.property("names", names)
+    outputs.file(registry)
+    doLast {
+        val installed = names.joinToString { "one.aircast.android.modules.$it.module" }
+        registry.get().asFile.writeText("package one.aircast.android.modules\n\ninternal val MODULES: List<AppModule> = listOf($installed)\n")
+    }
 }
 
 val copyInstrumentIcons by tasks.registering(Copy::class) {
@@ -184,16 +206,18 @@ val buildCoreVideo = coreBuildTypes.associateWith { buildType ->
         val source = rootProject.file("video")
         val build = coreVideoBuild(buildType).get().asFile
         val toolchain = android.ndkDirectory.resolve("build/cmake/android.toolchain.cmake")
+        val packetRadio = "packetradio" in appModules
         val mockServer = if (buildType == "debug") "ON" else "OFF"
         commandLine(
             "sh", "-c",
             "cmake -S \"$source\" -B \"$build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=\"$toolchain\" " +
-                "-DANDROID_ABI=$abi -DANDROID_PLATFORM=${qgc("minSdk")} -DQGC_MOCK_VIDEO_SERVER=$mockServer && cmake --build \"$build\"",
+                "-DANDROID_ABI=$abi -DANDROID_PLATFORM=${qgc("minSdk")} -DQGC_MOCK_VIDEO_SERVER=$mockServer -DQGC_PACKET_RADIO=${if (packetRadio) "ON" else "OFF"} && cmake --build \"$build\"",
         )
         outputs.upToDateWhen { false }
         doLast {
             copy {
-                from(build.resolve("libqgc_video.so"), build.resolve("libqgc_wfb.so"))
+                from(build.resolve("libqgc_video.so"))
+                if (packetRadio) from(build.resolve("libqgc_wfb.so"))
                 if (buildType == "debug") from(ndkLibCxx(abi))
                 into(outputDir.get().dir(abi))
             }
@@ -201,7 +225,7 @@ val buildCoreVideo = coreBuildTypes.associateWith { buildType ->
     }
 }
 
-tasks.named("preBuild") { dependsOn(copyInstrumentIcons, copyAirframeImages, copySectionImages, copyCesium) }
+tasks.named("preBuild") { dependsOn(writeModuleRegistry, copyInstrumentIcons, copyAirframeImages, copySectionImages, copyCesium) }
 
 val testSyntheticPage by tasks.registering(Exec::class) {
     inputs.dir("src/main/assets/synthetic")

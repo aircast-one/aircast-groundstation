@@ -1,5 +1,7 @@
+import { MODULES } from 'virtual:modules';
 import { type CSSProperties, type ReactNode, Fragment, useContext, useMemo } from 'react';
 import { useQgcPath } from '@/bridge/QgcState';
+import type { AnalyzeTool } from '@/modules/Module';
 import { useBackHandler } from '@/kotlin/Compose';
 import { SnackbarHost, Surface, Text, useSnackbarHostState } from '@/m3';
 import { VEHICLES_VIEW } from '@/map/VehiclePicker';
@@ -11,8 +13,6 @@ import { ConsoleScreen } from '@/ui/ConsoleScreen';
 import { FirmwareScreen } from '@/ui/FirmwareScreen';
 import { useElementSize } from '@/ui/FlyShell';
 import { useHasVehicle } from '@/ui/FlyState';
-import { GeoTagScreen } from '@/ui/GeoTagScreen';
-import { INSPECTOR_VIEW, InspectorScreen, inspectorRateText } from '@/ui/InspectorScreen';
 import { LogDownloadScreen } from '@/ui/LogDownloadScreen';
 import { DETAIL_PANE_MAX_WIDTH, LIST_DETAIL_MIN_WIDTH, LIST_PANE_WIDTH } from '@/ui/DesktopLayout';
 import { EmptyState, LocalTwoPane, PageTopBar, SectionHeader, SetupRow, SetupState } from '@/ui/SetupRow';
@@ -30,30 +30,25 @@ export const AnalyzeSection = {
 export const AnalyzeSectionEntries: readonly AnalyzeSection[] = [AnalyzeSection.FlightData, AnalyzeSection.Live, AnalyzeSection.Vehicle];
 
 export type AnalyzePage = {
-  readonly name: 'LogDownload' | 'GeoTag' | 'Vibration' | 'Inspector' | 'Console' | 'Messages' | 'Firmware';
-  readonly ordinal: number;
+  readonly name: string;
   readonly label: string;
   readonly description: string;
-  readonly section: AnalyzeSection;
+  readonly section: AnalyzeSection['name'];
   readonly icon: DrawableName;
   readonly requiresVehicle: boolean;
 };
 
 export const AnalyzePage = {
-  LogDownload: { name: 'LogDownload', ordinal: 0, label: 'Flight logs', description: 'Review a flight, or download the logs on the vehicle', section: AnalyzeSection.FlightData, icon: 'ic_download', requiresVehicle: false },
-  GeoTag: { name: 'GeoTag', ordinal: 1, label: 'Geotag images', description: 'Match photos to the flight log', section: AnalyzeSection.FlightData, icon: 'ic_photo_camera', requiresVehicle: false },
-  Vibration: { name: 'Vibration', ordinal: 2, label: 'Vibration', description: 'Accelerometer vibration levels and clipping', section: AnalyzeSection.Live, icon: 'ic_vibration', requiresVehicle: true },
-  Inspector: { name: 'Inspector', ordinal: 3, label: 'MAVLink inspector', description: 'Live message rates and field values', section: AnalyzeSection.Live, icon: 'ic_analytics', requiresVehicle: true },
-  Console: { name: 'Console', ordinal: 4, label: 'Console', description: 'Vehicle shell over MAVLink', section: AnalyzeSection.Live, icon: 'ic_terminal', requiresVehicle: true },
-  Messages: { name: 'Messages', ordinal: 5, label: 'Messages', description: 'What the vehicle has said since it connected', section: AnalyzeSection.Live, icon: 'ic_description', requiresVehicle: false },
-  Firmware: { name: 'Firmware', ordinal: 6, label: 'Firmware', description: 'Flash a board through its bootloader over USB', section: AnalyzeSection.Vehicle, icon: 'ic_developer_board', requiresVehicle: false },
+  LogDownload: { name: 'LogDownload', label: 'Flight logs', description: 'Review a flight, or download the logs on the vehicle', section: 'FlightData', icon: 'ic_download', requiresVehicle: false },
+  Vibration: { name: 'Vibration', label: 'Vibration', description: 'Accelerometer vibration levels and clipping', section: 'Live', icon: 'ic_vibration', requiresVehicle: true },
+  Console: { name: 'Console', label: 'Console', description: 'Vehicle shell over MAVLink', section: 'Live', icon: 'ic_terminal', requiresVehicle: true },
+  Messages: { name: 'Messages', label: 'Messages', description: 'What the vehicle has said since it connected', section: 'Live', icon: 'ic_description', requiresVehicle: false },
+  Firmware: { name: 'Firmware', label: 'Firmware', description: 'Flash a board through its bootloader over USB', section: 'Vehicle', icon: 'ic_developer_board', requiresVehicle: false },
 } as const satisfies Record<string, AnalyzePage>;
 
 export const AnalyzePageEntries: readonly AnalyzePage[] = [
   AnalyzePage.LogDownload,
-  AnalyzePage.GeoTag,
   AnalyzePage.Vibration,
-  AnalyzePage.Inspector,
   AnalyzePage.Console,
   AnalyzePage.Messages,
   AnalyzePage.Firmware,
@@ -66,8 +61,7 @@ export const analyzeStatus = (page: AnalyzePage, unread: number, vibration: stri
   return ['', SetupState.Neutral];
 };
 
-export const analyzeSubtitle = (page: AnalyzePage, messages: readonly VehicleMessage[], vibration: VibrationReading | null = null, rate: string | null = null): string => {
-  if (page === AnalyzePage.Inspector) return rate ?? page.description;
+export const analyzeSubtitle = (page: AnalyzePage, messages: readonly VehicleMessage[], vibration: VibrationReading | null = null): string => {
   if (page === AnalyzePage.Messages && messages.length > 0) return severitySummary(messages);
   if (page === AnalyzePage.Vibration) return (vibration !== null ? vibrationGlance(vibration) : null) ?? page.description;
   return page.description;
@@ -83,7 +77,13 @@ export const analyzeNote = (page: AnalyzePage, connected: boolean, vibration: st
   return null;
 };
 
-const ANALYZE_SECTIONS: readonly AnalyzeSection[] = [...new Set(AnalyzePageEntries.map((it) => it.section))];
+const analyzeTools = (): readonly AnalyzeTool[] => MODULES.flatMap((module) => module.tools);
+
+export const analyzePages = (): readonly AnalyzePage[] => AnalyzePageEntries.flatMap((page) => [page, ...analyzeTools().filter((tool) => tool.after === page.name)]);
+
+const ToolRow = ({ tool, selected, onClick }: { tool: AnalyzeTool; selected: boolean; onClick: () => void }) => (
+  <SetupRow title={tool.label} status="" state={SetupState.Neutral} subtitle={tool.useLiveText() ?? tool.description} onClick={onClick} icon={tool.icon} selected={selected} />
+);
 
 const AnalyzePageList = ({ onSelect, className, style, selected = null }: { onSelect: (page: AnalyzePage) => void; className?: string; style?: CSSProperties; selected?: AnalyzePage | null }) => {
   const vibrationJson = useQgcPath(VIBRATION_VIEW);
@@ -91,8 +91,6 @@ const AnalyzePageList = ({ onSelect, className, style, selected = null }: { onSe
   const caveat = useMemo(() => vibrationCaveat(vibrationJson), [vibrationJson]);
   const messagesJson = useQgcPath(MESSAGES);
   const vibration = useMemo(() => vibrationReading(vibrationJson), [vibrationJson]);
-  const inspectorJson = useQgcPath(INSPECTOR_VIEW);
-  const rate = useMemo(() => inspectorRateText(inspectorJson), [inspectorJson]);
   const vibrationLevel = vibration !== null ? worstSeverity(vibration) : null;
   const unread = useMemo(() => unreadCount(messagesJson), [messagesJson]);
   const messages = useMemo(() => vehicleMessages(messagesJson), [messagesJson]);
@@ -105,10 +103,12 @@ const AnalyzePageList = ({ onSelect, className, style, selected = null }: { onSe
           Logs and tools for the connected vehicle
         </Text>
       </div>
-      {ANALYZE_SECTIONS.map((section) => (
+      {AnalyzeSectionEntries.map((section) => (
         <Fragment key={section.name}>
           <SectionHeader text={section.title} />
-          {AnalyzePageEntries.filter((page) => page.section === section).map((page) => {
+          {analyzePages().filter((page) => page.section === section.name).map((page) => {
+            const tool = analyzeTools().find((it) => it === page);
+            if (tool !== undefined) return <ToolRow key={page.name} tool={tool} selected={page === selected} onClick={() => onSelect(page)} />;
             const [status, state] = analyzeStatus(page, unread, vibrationLevel);
             return (
               <SetupRow
@@ -116,7 +116,7 @@ const AnalyzePageList = ({ onSelect, className, style, selected = null }: { onSe
                 title={page.label}
                 status={status}
                 state={state}
-                subtitle={[analyzeSubtitle(page, messages, vibration, rate), analyzeNote(page, connected, caveat)].filter((it) => it !== null).join('\n')}
+                subtitle={[analyzeSubtitle(page, messages, vibration), analyzeNote(page, connected, caveat)].filter((it) => it !== null).join('\n')}
                 onClick={() => onSelect(page)}
                 icon={page.icon}
                 selected={page === selected}
@@ -172,14 +172,17 @@ export const AnalyzeScreen = ({ page, onSelect, className }: { page: AnalyzePage
   );
 };
 
-const PAGE_BODIES: Readonly<Record<AnalyzePage['name'], () => ReactNode>> = {
+const PAGE_BODIES: Readonly<Record<keyof typeof AnalyzePage, () => ReactNode>> = {
   LogDownload: () => <LogDownloadScreen />,
   Console: () => <ConsoleScreen />,
-  Inspector: () => <InspectorScreen />,
   Vibration: () => <VibrationScreen />,
-  GeoTag: () => <GeoTagScreen />,
   Firmware: () => <FirmwareScreen />,
   Messages: () => <VehicleMessagesPage />,
+};
+
+const pageBody = (page: AnalyzePage): ReactNode => {
+  const tool = analyzeTools().find((it) => it === page);
+  return tool !== undefined ? <tool.Screen /> : PAGE_BODIES[page.name as keyof typeof AnalyzePage]();
 };
 
 const AnalyzePageBody = ({ page, leave, style }: { page: AnalyzePage; leave: () => void; style?: CSSProperties }) => {
@@ -190,7 +193,7 @@ const AnalyzePageBody = ({ page, leave, style }: { page: AnalyzePage; leave: () 
     <div className="flex size-full flex-col" style={gate === null ? style : undefined}>
       <PageTopBar title={page.label} backLabel="Back to Analyze" onBack={leave} />
       <Surface className="flex min-h-0 w-full flex-1 flex-col">
-        {gate !== null ? <EmptyState icon={page.icon} title={gate} text="" className="flex-1 justify-center" /> : <Fragment key={String(reloadKey)}>{PAGE_BODIES[page.name]()}</Fragment>}
+        {gate !== null ? <EmptyState icon={page.icon} title={gate} text="" className="flex-1 justify-center" /> : <Fragment key={String(reloadKey)}>{pageBody(page)}</Fragment>}
       </Surface>
     </div>
   );

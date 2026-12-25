@@ -372,6 +372,19 @@ fn follow_needed(current: Option<(f64, f64)>, (heading, pitch): (f64, f64)) -> b
     })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FlownSample {
+    pub position: (f64, f64, f64),
+    pub gimbal: Option<(f64, f64)>,
+    pub look_at: Option<(f64, f64, f64)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RouteObservation {
+    pub flying: bool,
+    pub sample: Option<FlownSample>,
+}
+
 #[derive(Debug)]
 pub struct Vehicle {
     payload_lock: PayloadLock,
@@ -6927,20 +6940,20 @@ impl Vehicle {
             })
     }
 
-    pub fn route_observation(&self) -> crate::routerec::Observed {
+    pub fn route_observation(&self) -> RouteObservation {
         let gimbal = self
             .gimbals
             .active()
             .and_then(|pair| self.gimbals.get(pair))
             .and_then(|gimbal| gimbal.attitude)
             .map(|attitude| (f64::from(attitude.pitch), f64::from(attitude.body_yaw)));
-        crate::routerec::Observed {
+        RouteObservation {
             flying: self.flying,
             sample: self
                 .facts
                 .coordinate
                 .filter(|(_, _, altitude)| altitude.is_finite())
-                .map(|position| crate::routerec::Sample {
+                .map(|position| FlownSample {
                     position,
                     gimbal,
                     look_at: self.look_at_amsl(),
@@ -8479,7 +8492,9 @@ impl Hub {
             self.link_counts.insert(origin.link, counted);
         }
         let mut bytes = Vec::new();
-        crate::adsb::on_message(message, now_ms);
+        crate::modules::INSTALLED
+            .iter()
+            .for_each(|module| (module.events.on_message)(message, now_ms));
         if let Some((kind, autopilot)) = heartbeat_info(message) {
             let excluded_type = matches!(
                 kind,
@@ -20420,50 +20435,6 @@ mod tests {
                 .any(|line| line == "Failed to start compass calibration")
         );
     }
-    #[test]
-    fn a_relayed_adsb_contact_reaches_the_traffic_module() {
-        use mavlink::dialects::ardupilotmega::{
-            ADSB_VEHICLE_DATA, AdsbAltitudeType, AdsbEmitterType, AdsbFlags,
-        };
-        let _feed = crate::adsb::TEST_FEED
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        *crate::adsb::lock() = crate::adsb::Traffic::default();
-        let mut hub = Hub::default();
-        let relayed = MavMessage::ADSB_VEHICLE(ADSB_VEHICLE_DATA {
-            ICAO_address: 0xC0FFEE,
-            lat: 474_000_000,
-            lon: 85_000_000,
-            altitude: 300_000,
-            heading: 9_000,
-            hor_velocity: 5_000,
-            ver_velocity: 0,
-            flags: AdsbFlags::ADSB_FLAGS_VALID_COORDS | AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE,
-            squawk: 0,
-            altitude_type: AdsbAltitudeType::ADSB_ALTITUDE_TYPE_GEOMETRIC,
-            callsign: mavlink::types::CharArray::from("RELAY  "),
-            emitter_type: AdsbEmitterType::ADSB_EMITTER_TYPE_LIGHT,
-            tslc: 1,
-        });
-        hub.on_frame(
-            origin(0),
-            &MavHeader {
-                system_id: 1,
-                component_id: 1,
-                sequence: 0,
-            },
-            &relayed,
-            1,
-            1,
-        );
-        assert_eq!(
-            crate::adsb::lock().count(),
-            1,
-            "adsb::on_message had no caller anywhere, so a vehicle relaying traffic over MAVLink reached the module by no path at all - its SBS-1 feed opens its own socket, which is why the view still answered and the gap stayed invisible"
-        );
-        *crate::adsb::lock() = crate::adsb::Traffic::default();
-    }
-
     #[test]
     fn a_chunked_message_whose_tail_never_arrives_is_flushed_rather_than_held() {
         use mavlink::dialects::ardupilotmega::{

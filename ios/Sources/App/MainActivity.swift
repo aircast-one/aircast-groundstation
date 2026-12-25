@@ -352,7 +352,7 @@ struct AircastShell: View {
         .overlay(alignment: onFly ? .top : .bottom) {
             VStack(spacing: Space.s2) {
                 if onFly {
-                    RouteSavedNotice(onOpenedInPlan: { selectTab(.Plan) })
+                    ForEach(MODULES, id: \.name) { $0.notice({ selectTab(.Plan) }) }
                 }
                 SnackbarHost(hostState: snackbars) { AppSnackbar(data: $0) }
             }
@@ -386,7 +386,7 @@ struct AircastShell: View {
                 LayoutWidget(key: "missionProgress") { MissionProgressCard() }
                 LayoutWidget(key: "obstacleReadout") { ObstacleReadout() }
                 LayoutWidget(key: "terrainData") { TerrainDataWarning() }
-                LayoutWidget(key: "routeRecording", hideable: false) { RouteRecordingPill() }
+                ForEach(MODULE_WIDGETS, id: \.key) { widget in LayoutWidget(key: widget.key, hideable: false) { widget.body() } }
                 LayoutWidget(key: "orbit") { OrbitReadout() }
                 LayoutWidget(key: "followMe") { FollowMeReadout() }
                 LayoutWidget(key: "rcControls") { RcControlsLayer() }
@@ -448,8 +448,8 @@ struct AircastShell: View {
         let pip = shownFlyView == .Video && !portrait
         let bottomInset = inset ? flyScreen.mapInsets.bottom : 0
         let logoEndInset = inset ? MAP_LAYERS_CLEARANCE : nil
-        if Map3d.shared.shown && nativeChosen(syntheticJson) && !pip {
-            Map3dView(bottomInsetPx: bottomInset, logoEndInsetPx: logoEndInset, onMapClick: mapClicked) { reason in
+        if !pip, let mapView = offeredMapViews(syntheticJson).first(where: { $0.shown() }) {
+            mapView.pane(bottomInset, logoEndInset, mapClicked) { reason in
                 Task { await snackbars.showSnackbar(reason) }
             }
         } else {
@@ -462,7 +462,7 @@ struct AircastShell: View {
                 onMapClick: mapClicked,
                 onMissionItemClick: { waypointTapped = $0 },
                 onRoiClick: { roiTapped = $0 },
-                onTrafficClick: { flyScreen.requestedSheet = TRAFFIC_SHEET },
+                onOverlayClick: { flyScreen.requestedSheet = $0 },
                 clickMarker: mapClickAt.map { TrackPoint(latitude: $0.latitude, longitude: $0.longitude) }
             )
         }

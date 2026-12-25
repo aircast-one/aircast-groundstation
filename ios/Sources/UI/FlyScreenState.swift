@@ -27,9 +27,7 @@ final class FlyScreenState {
     }
 }
 
-let TRAFFIC_SHEET = "traffic"
-
-let REQUESTABLE_SHEETS = ["more", "readings", "camera", "gimbal", "status", "status-all", "modes", TRAFFIC_SHEET]
+let REQUESTABLE_SHEETS = ["more", "readings", "camera", "gimbal", "status", "status-all", "modes"] + MODULES.flatMap(\.sheets)
 
 struct OpenOnRequest: View {
     let name: String

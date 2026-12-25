@@ -64,7 +64,6 @@ export const ConnectingCard = ({ className }: { className?: string }) => {
   );
 };
 
-export const LOOKING_TITLE = 'Looking for your aircraft';
 export const LOOKING_HINT = 'Turn on the aircraft. A USB cable or telemetry radio connects by itself; for Wi-Fi or a network, add a link.';
 export const BROWSER_LOOKING_HINT = 'Turn on the aircraft, then add a link: a network (WebSocket) bridge or a USB telemetry radio.';
 export const BUILT_IN_LOOKING_HINT = 'Turn on the aircraft. The built-in radio connects by itself.';

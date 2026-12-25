@@ -200,6 +200,7 @@ def head_keys(root):
 
 
 ACCEPTED_ON = {
+    ("view.settings", "showsPacketRadio"): "the recording predates the packetradio module, which adds its section itself; settings.rs no longer serves the field",
     ("view.battery", "secondsLeft"): "the battery sheet prints timeLeft, the core's own wording of it",
     ("view.autoPursuit", "pickPath"): "the core's command path for picking a target; this head starts tracking through CameraControl",
     ("view.flightModes", "everyday"): "this head draws quick, the pinned and recently used modes, with every mode one tap further",
@@ -555,10 +556,10 @@ ACCEPTED = {
     "typeText": "view.joystick indicator is served only while a joystick is attached, and the desktop recording rig has none; joystickhost.rs indicator() serves it",
     "presetKind": "view.itemFacts is recorded under the QGC plan, and presetKind is served only by the core plan's pattern editor (coreplan.rs item facts for survey/corridor), which is what offers presets",
     "data": "view.opticalFlow image is served once a PX4Flow-style sensor has sent DATA_TRANSMISSION_HANDSHAKE/ENCAPSULATED_DATA, which the SITL rig never does; flowimage.rs serves it",
-    "signedIn": "the account object is the core flavor's AircastAccount port (account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
-    "signingIn": "the account object is the core flavor's AircastAccount port (account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
-    "userCode": "the account object is the core flavor's AircastAccount port (account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
-    "verificationUrl": "the account object is the core flavor's AircastAccount port (account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
+    "signedIn": "the account object is the core flavor's AircastAccount port (modules/aircastcloud/account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
+    "signingIn": "the account object is the core flavor's AircastAccount port (modules/aircastcloud/account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
+    "userCode": "the account object is the core flavor's AircastAccount port (modules/aircastcloud/account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
+    "verificationUrl": "the account object is the core flavor's AircastAccount port (modules/aircastcloud/account.rs object()), served only without a host, so the QGC-hosted recording rig never sees it",
     "depth": "view.logCategories lists the log targets the core logger has seen, and the QGC-hosted rig records it before any core target has logged, so the list records empty; applog.rs categories_view serves it",
     "shortName": "view.logCategories lists the log targets the core logger has seen, and the QGC-hosted rig records it before any core target has logged, so the list records empty; applog.rs categories_view serves it",
     "volume": "view.speech lists lines spoken since the given sequence, and the recording rig has said nothing when it records, so the list records empty; speech.rs speech_view serves volume per line",

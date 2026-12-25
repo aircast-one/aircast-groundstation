@@ -7,9 +7,7 @@ use crate::factmeta::{MetaData, ValueType};
 use crate::router::Backend;
 use crate::settingsini::Setting;
 
-const OBJECTS: [(&str, &str); 25] = [
-    ("adsbVehicleManagerSettings", "ADSBVehicleManager"),
-    ("packetRadioSettings", "PacketRadio"),
+const OBJECTS: [(&str, &str); 22] = [
     ("apmMavlinkStreamRateSettings", "APMMavlinkStreamRate"),
     ("appSettings", "App"),
     ("autoConnectSettings", "AutoConnect"),
@@ -32,7 +30,6 @@ const OBJECTS: [(&str, &str); 25] = [
     ("joystickManagerSettings", "JoystickManager"),
     ("logManagerSettings", "LogManager"),
     ("logViewerSettings", "LogViewer"),
-    ("viewer3DSettings", "Viewer3D"),
 ];
 
 const EXTRA_GROUPS: [(&str, &str); 4] = [
@@ -183,24 +180,36 @@ fn platform_meta(group: &str, fact: &str, meta: MetaData) -> MetaData {
     }
 }
 
+fn objects() -> impl Iterator<Item = (&'static str, &'static str)> {
+    OBJECTS
+        .into_iter()
+        .chain(crate::modules::settings().map(|settings| (settings.object, settings.group.name)))
+}
+
+fn group_of(object: &str) -> Option<&'static str> {
+    objects()
+        .find(|(name, _)| *name == object)
+        .map(|(_, group)| group)
+}
+
 pub fn locate(path: &str) -> Option<(&'static str, &str)> {
     let rest = path.strip_prefix("settings.")?;
     let (object, fact) = rest.split_once('.')?;
-    let group = OBJECTS.iter().find(|(name, _)| *name == object)?.1;
+    let group = group_of(object)?;
     Some((group, fact))
 }
 
 pub fn objects_json() -> impl Iterator<Item = (&'static str, &'static str)> {
-    OBJECTS.iter().filter_map(|(object, group)| {
+    objects().filter_map(|(object, group)| {
         crate::settingsgroups::group(group)
             .map(|g| g.json)
             .or_else(|| {
                 EXTRA_GROUPS
                     .iter()
-                    .find(|(name, _)| name == group)
+                    .find(|(name, _)| *name == group)
                     .map(|(_, json)| *json)
             })
-            .map(|json| (*object, json))
+            .map(|json| (object, json))
     })
 }
 
@@ -238,9 +247,11 @@ fn whole_group(path: &str) -> Option<Value> {
     let object = path
         .strip_prefix("settings.")
         .filter(|rest| !rest.contains('.'))?;
-    let group = OBJECTS.iter().find(|(name, _)| *name == object)?.1;
+    let group = group_of(object)?;
     let names = crate::settingsorder::ORDER
         .iter()
+        .copied()
+        .chain(crate::modules::settings().map(|settings| (settings.group.name, settings.facts)))
         .find(|(name, _)| *name == group)?
         .1;
     let facts: Vec<Value> = names
@@ -1019,7 +1030,7 @@ fn object_fields(path: &str, fields: &str) -> Option<Value> {
     let object = path
         .strip_prefix("settings.")
         .filter(|rest| !rest.contains('.'))?;
-    let group = OBJECTS.iter().find(|(name, _)| *name == object)?.1;
+    let group = group_of(object)?;
     let all: Vec<&str> = fields
         .split(',')
         .map(str::trim)
@@ -2322,8 +2333,12 @@ mod tests {
     #[test]
     fn every_setting_fact_is_described_as_the_bridge_describes_it() {
         let qgc: serde_json::Map<String, Value> =
-            serde_json::from_str(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
-                .unwrap();
+            std::iter::once(include_str!("../tests/fixtures/settings-facts-by-qgc.json"))
+                .chain(crate::modules::RECORDED_FACTS.iter().copied())
+                .flat_map(|recorded| {
+                    serde_json::from_str::<serde_json::Map<String, Value>>(recorded).unwrap()
+                })
+                .collect();
         let differing: Vec<String> = qgc
             .iter()
             .filter_map(|(path, expected)| {

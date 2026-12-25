@@ -90,6 +90,7 @@ pub enum Kind {
         file: String,
     },
     AircastCloud {
+        service: String,
         api_base: String,
         device_id: String,
     },
@@ -189,6 +190,7 @@ fn kind(
             file: text(settings, &key("logFilename")).unwrap_or_default(),
         },
         LinkKind::AircastCloud => Kind::AircastCloud {
+            service: text(settings, &key("service")).unwrap_or_else(unnamed_service),
             api_base: text(settings, &key("apiBase")).unwrap_or_default(),
             device_id: text(settings, &key("deviceId")).unwrap_or_default(),
         },
@@ -196,6 +198,10 @@ fn kind(
             url: text(settings, &key("url")).unwrap_or_default(),
         },
     }
+}
+
+fn unnamed_service() -> String {
+    "aircastcloud".to_string()
 }
 
 pub fn load(
@@ -297,9 +303,11 @@ fn entries(root: &str, kind: &Kind) -> Vec<(String, String)> {
         ],
         Kind::LogReplay { file } => vec![key("logFilename", file.clone())],
         Kind::AircastCloud {
+            service,
             api_base,
             device_id,
         } => vec![
+            key("service", service.clone()),
             key("apiBase", api_base.clone()),
             key("deviceId", device_id.clone()),
         ],
@@ -373,9 +381,12 @@ pub fn to_json(config: &LinkConfig) -> serde_json::Value {
         }
         Kind::LogReplay { file } => json!({ "kind": "logReplay", "logFilename": file }),
         Kind::AircastCloud {
+            service,
             api_base,
             device_id,
-        } => json!({ "kind": "aircastCloud", "apiBase": api_base, "deviceId": device_id }),
+        } => {
+            json!({ "kind": "aircastCloud", "service": service, "apiBase": api_base, "deviceId": device_id })
+        }
         Kind::WebSocket { url } => json!({ "kind": "webSocket", "url": url }),
     };
     let mut object = kind;
@@ -455,6 +466,7 @@ pub fn from_json(value: &serde_json::Value) -> Result<LinkConfig, String> {
             file: text("logFilename").unwrap_or_default(),
         },
         Some("aircastCloud") => Kind::AircastCloud {
+            service: text("service").unwrap_or_else(unnamed_service),
             api_base: text("apiBase").unwrap_or_default(),
             device_id: text("deviceId").unwrap_or_default(),
         },
@@ -491,9 +503,11 @@ const LINK_TYPES: [(&str, &str); 7] = [
 ];
 
 pub fn link_type_field(field: &str) -> Option<serde_json::Value> {
-    let listed = LINK_TYPES
-        .iter()
-        .filter(|(id, _)| crate::mocklink::available() || *id != "mock");
+    let listed = LINK_TYPES.iter().filter(|(id, _)| match *id {
+        "mock" => crate::mocklink::available(),
+        "aircastCloud" => crate::modules::clouds().next().is_some(),
+        _ => true,
+    });
     match field {
         "linkTypeStrings" => Some(serde_json::json!(
             listed.map(|(_, label)| *label).collect::<Vec<_>>()
@@ -719,6 +733,7 @@ mod tests {
                 auto_connect: true,
                 high_latency: false,
                 kind: Kind::AircastCloud {
+                    service: "aircastcloud".into(),
                     api_base: "https://api.aircast.one".into(),
                     device_id: "d-1".into(),
                 },

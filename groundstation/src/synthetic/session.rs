@@ -17,7 +17,7 @@ use super::open::{Built, Detail, OpenScene, Want};
 use super::overlay::{self, Bottle, Overlays, Spot, Tracked};
 use super::predict::{self, Gain, Lag, Predicted, Step};
 use super::tileset::{self, GOOGLE_ROOT, ION_GOOGLE_ASSET, Parsed, Request, Selection, Tileset};
-use crate::map3d::Orbit;
+use crate::orbitcamera::Orbit;
 use crate::virtualjoystick::StickSample;
 use chrono::{DateTime, Utc};
 
@@ -228,7 +228,7 @@ impl Target {
             heading: 0.0,
             pitch: 0.0,
             roll: 0.0,
-            fov: crate::map3d::FOV_DEG,
+            fov: crate::orbitcamera::FOV_DEG,
             aim: (0.0, 0.0),
             imagery: imagery.to_string(),
             north_speed: 0.0,
@@ -623,7 +623,7 @@ pub fn orbit_eye(
             heading,
             pitch,
             roll: 0.0,
-            fov: crate::map3d::FOV_DEG,
+            fov: crate::orbitcamera::FOV_DEG,
         },
         ground: under,
         focus_ground: measured,
@@ -1952,7 +1952,7 @@ impl Session {
             .orbit
             .map(|(orbit, size)| (orbit.around(target.aircraft).at_height(above_ground), size));
         if let Some((orbit, _)) = framed {
-            crate::map3d::shown(orbit.range);
+            crate::orbitcamera::shown(orbit.range);
         }
         let eye = framed.map(|(orbit, _)| {
             let hint = match orbit.focus {
@@ -2349,14 +2349,14 @@ mod tests {
             "looking east, it stands west"
         );
         assert!((eye.heading - 90.0).abs() < 0.1 && (eye.pitch + 30.0).abs() < 0.1);
-        assert_eq!((eye.roll, eye.fov), (0.0, crate::map3d::FOV_DEG));
+        assert_eq!((eye.roll, eye.fov), (0.0, crate::orbitcamera::FOV_DEG));
     }
 
     #[test]
     fn the_3d_map_drapes_the_chosen_map_only_when_no_first_person_view_shares_the_tiles() {
         let orbit = Orbit {
             focus: Some((46.5, 7.9)),
-            ..crate::map3d::START
+            ..crate::orbitcamera::START
         };
         let alone = Views {
             first_person: None,
@@ -2380,7 +2380,7 @@ mod tests {
     fn with_no_aircraft_the_3d_map_rests_on_the_held_spot_and_draws_no_aircraft() {
         let held = Orbit {
             focus: Some((46.5, 7.9)),
-            ..crate::map3d::START
+            ..crate::orbitcamera::START
         };
         let views = |orbit: Orbit| Views {
             first_person: Some((800, 600)),
@@ -2394,7 +2394,7 @@ mod tests {
         );
         assert_eq!(resting.imagery, "Bing Hybrid");
         assert_eq!(
-            Target::seen(&no_aircraft, &views(crate::map3d::START)),
+            Target::seen(&no_aircraft, &views(crate::orbitcamera::START)),
             None,
             "following an aircraft that isn't there shows nothing"
         );
@@ -2433,7 +2433,7 @@ mod tests {
             reading_age: Duration::ZERO,
             stick_to_frame: None,
             orbit: Some(OrbitPicture {
-                eye: orbit_eye(&crate::map3d::START, &pose, Some(500.0), None, &[]),
+                eye: orbit_eye(&crate::orbitcamera::START, &pose, Some(500.0), None, &[]),
                 ground: Vec::new(),
                 backfill: Vec::new(),
             }),
@@ -2472,11 +2472,11 @@ mod tests {
                 (false, (640, 360)),
                 (true, (0, 0)),
             ],
-            || crate::map3d::START,
+            || crate::orbitcamera::START,
         );
         assert_eq!(views.first_person, Some((640, 360)));
-        assert_eq!(views.orbit, Some((crate::map3d::START, (1280, 720))));
-        assert!(!Views::of(&[(true, (0, 0))], || crate::map3d::START).any());
+        assert_eq!(views.orbit, Some((crate::orbitcamera::START, (1280, 720))));
+        assert!(!Views::of(&[(true, (0, 0))], || crate::orbitcamera::START).any());
     }
 
     #[test]

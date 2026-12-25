@@ -387,6 +387,10 @@ mod tests {
             std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")),
             &mut out,
         );
+        walk(
+            std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/modules")),
+            &mut out,
+        );
         out
     }
 

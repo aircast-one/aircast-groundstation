@@ -12,7 +12,7 @@ import org.maplibre.android.MapLibre
 private var tileSourceInstalled = false
 
 @Synchronized
-internal fun planMapStyle(context: Context): String {
+fun planMapStyle(context: Context): String {
     if (!tileSourceInstalled) {
         MapBridge.start()
         MapLibre.getInstance(context)

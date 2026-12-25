@@ -57,7 +57,7 @@ import org.maplibre.geojson.Point
 private const val VEHICLE_SOURCE = "aircast-vehicle"
 private const val TAP_SLOP_DP = 24f
 
-internal val NO_FADES = TransitionOptions(0, 0, false)
+val NO_FADES = TransitionOptions(0, 0, false)
 private const val VEHICLE_LAYER = "aircast-vehicle-layer"
 private const val VEHICLE_HEADING_LAYER = "aircast-vehicle-heading-layer"
 private const val OTHER_VEHICLE_COLOUR = "#90A4AE"
@@ -67,7 +67,7 @@ const val HEADING_PROPERTY = "heading"
 const val ACTIVE_PROPERTY = "active"
 const val STALE_PROPERTY = "stale"
 const val VEHICLE_LABEL_PROPERTY = "vehicleLabel"
-internal const val VEHICLE_LABEL_LAYER = "aircast-vehicle-label"
+const val VEHICLE_LABEL_LAYER = "aircast-vehicle-label"
 private const val TRAIL_SOURCE = "aircast-trail"
 private const val HOME_SOURCE = "aircast-home"
 private const val HOME_LAYER = "aircast-home-layer"
@@ -222,8 +222,9 @@ fun VehicleMap(
     gestures: Boolean = true,
     onMapClick: ((Double, Double) -> Unit)? = null,
     onMissionItemClick: ((Int) -> Unit)? = null,
-    traffic: List<TrafficMark> = emptyList(),
-    onTrafficClick: (() -> Unit)? = null,
+    overlays: List<MapOverlay> = emptyList(),
+    overlayFeatures: List<FeatureCollection> = emptyList(),
+    onOverlayClick: ((String) -> Unit)? = null,
     gimbals: List<GimbalAzimuth> = emptyList(),
     showsCameraBeam: Boolean = false,
     breachReturn: TrackPoint? = null,
@@ -246,7 +247,7 @@ fun VehicleMap(
     val latestItemClick by rememberUpdatedState(onMissionItemClick)
     val latestRoi by rememberUpdatedState(roi)
     val latestRoiClick by rememberUpdatedState(onRoiClick)
-    val latestTrafficClick by rememberUpdatedState(onTrafficClick)
+    val latestOverlayClick by rememberUpdatedState(onOverlayClick)
     val shownGoto = editedGoto(previewGoto(goto, mapEdits.gotoPreview), mapEdits.gotoLoiter)
     val gotoEditing = mapEdits.gotoLoiter != null && shownGoto?.loiterRadiusMetres != null
     val latestGoto by rememberUpdatedState(shownGoto)
@@ -353,9 +354,10 @@ fun VehicleMap(
                     val screen = loaded.projection.toScreenLocation(at)
                     val slop = TAP_SLOP_DP * mapView.resources.displayMetrics.density
                     val near = android.graphics.RectF(screen.x - slop, screen.y - slop, screen.x + slop, screen.y + slop)
-                    val trafficClick = latestTrafficClick
-                    if (trafficClick != null && loaded.queryRenderedFeatures(near, TRAFFIC_LAYER).isNotEmpty()) {
-                        trafficClick()
+                    val overlayClick = latestOverlayClick
+                    val overlay = overlays.firstOrNull { loaded.queryRenderedFeatures(near, it.layer).isNotEmpty() }
+                    if (overlayClick != null && overlay != null) {
+                        overlayClick(overlay.sheet)
                         return@addOnMapClickListener true
                     }
                     val roiTapped = latestRoi?.takeIf {
@@ -412,7 +414,7 @@ fun VehicleMap(
                 installMissionLayers(loadedStyle)
                 installTraceLayer(loadedStyle)
                 installFenceHandleLayer(loadedStyle)
-                installTrafficLayer(loadedStyle)
+                overlays.forEach { it.install(loadedStyle) }
                 installRoiLayer(loadedStyle)
                 installAutodropTargetLayer(loadedStyle)
                 installGotoLayer(loadedStyle)
@@ -437,9 +439,9 @@ fun VehicleMap(
         )
     }
 
-    LaunchedEffect(style, traffic) {
-        val trafficStyle = style ?: return@LaunchedEffect
-        (trafficStyle.getSource(TRAFFIC_SOURCE) as? GeoJsonSource)?.setGeoJson(trafficFeatures(traffic))
+    LaunchedEffect(style, overlayFeatures) {
+        val overlayStyle = style ?: return@LaunchedEffect
+        overlays.zip(overlayFeatures).forEach { (overlay, features) -> (overlayStyle.getSource(overlay.source) as? GeoJsonSource)?.setGeoJson(features) }
     }
 
     val radars = if (proximityRadar) placedRadars(fleet, TrackPoint(latitude, longitude), heading) else emptyList()
@@ -582,7 +584,7 @@ fun VehicleMap(
     }
 
     LaunchedEffect(style, pip) {
-        style?.let { applyPip(it, pip) }
+        style?.let { applyPip(it, pip, overlays) }
     }
 
     LaunchedEffect(map, pip) {
@@ -754,9 +756,8 @@ private fun installLayers(style: Style) {
 }
 
 internal const val PIP_ICON_SCALE = 1f / 3f
-internal const val PIP_TRAFFIC_SCALE = 1f / 2.5f
 
-private fun applyPip(style: Style, pip: Boolean) {
+private fun applyPip(style: Style, pip: Boolean, overlays: List<MapOverlay>) {
     style.getLayer(TRAIL_LAYER)?.setProperties(PropertyFactory.visibility(if (pip) Property.NONE else Property.VISIBLE))
     style.getLayer(ROUTE_LAYER)?.setProperties(PropertyFactory.visibility(if (pip) Property.NONE else Property.VISIBLE))
     val scale = if (pip) PIP_ICON_SCALE else 1f
@@ -765,10 +766,7 @@ private fun applyPip(style: Style, pip: Boolean) {
         PropertyFactory.circleStrokeWidth(2f * scale),
     )
     style.getLayer(VEHICLE_HEADING_LAYER)?.setProperties(PropertyFactory.iconSize(scale))
-    style.getLayer(TRAFFIC_LAYER)?.setProperties(
-        PropertyFactory.iconSize(if (pip) PIP_TRAFFIC_SCALE else 1f),
-        PropertyFactory.textSize(if (pip) 11f * PIP_TRAFFIC_SCALE else 11f),
-    )
+    overlays.forEach { it.scale(style, pip) }
 }
 
 private fun installVehicleLayer(style: Style) {

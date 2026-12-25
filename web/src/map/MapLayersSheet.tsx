@@ -1,22 +1,18 @@
 import { useState } from 'react';
 import { optBoolean } from '@/bridge/Json';
 import { useLaunchedEffect } from '@/kotlin/Compose';
+import { useMapViews } from '@/modules/mapView';
 import { FilterChip, Switch, Text } from '@/m3';
 import { AircastSheet } from './AircastSheet';
 import { setOk, settingJson } from './BridgeCalls';
-import { Map3d, useMap3dShown } from './Map3d';
 import { MapBridge, useMapPath } from './MapBridge';
 import { MAP_TYPES_VIEW, type MapTypes, mapTypes } from './PlanMapContent';
 
 const OBSTACLE_OVERLAY = 'settings.flyViewSettings.showObstacleDistanceOverlay';
-const SYNTHETIC_VIEW = 'view.syntheticView';
-const MAP_3D_TITLE = '3D view';
-const MAP_3D_DETAIL = 'Terrain and buildings around the aircraft, and its height above the ground';
 
 export const MapLayersSheet = ({ onDismiss }: { onDismiss: () => void }) => {
   const [listed, setListed] = useState<MapTypes | null>(null);
-  const shown3d = useMap3dShown();
-  const offers3d = optBoolean(useMapPath(SYNTHETIC_VIEW), 'native');
+  const mapViews = useMapViews();
   const obstacleJson = useMapPath(OBSTACLE_OVERLAY);
   const obstacles = optBoolean(obstacleJson, 'value');
   useLaunchedEffect([], async (scope) => {
@@ -43,7 +39,7 @@ export const MapLayersSheet = ({ onDismiss }: { onDismiss: () => void }) => {
             <FilterChip key={type} selected={type === listed.current} onClick={() => void choose(type)} label={type} />
           ))}
         </div>
-        {offers3d ? <LayerSwitch title={MAP_3D_TITLE} detail={MAP_3D_DETAIL} checked={shown3d} onToggle={() => Map3d.show(!shown3d)} /> : null}
+        {mapViews.map((mapView) => <LayerSwitch key={mapView.action} title={mapView.title} detail={mapView.detail} checked={mapView.shown} onToggle={() => mapView.show(!mapView.shown)} />)}
         <LayerSwitch
           title="Obstacle distance"
           detail="Proximity sensor readings around the vehicle"

@@ -489,9 +489,6 @@ private let PILOT_LABELS = [
     "forwardFlightGoToLocationLoiterRad": "Circle radius after fly-to (planes)",
     "goToLocationRequiresConfirmInGuided": "Confirm fly-to first",
     "updateHomePosition": "Home follows this phone",
-    "adsbServerConnectEnabled": "Show nearby aircraft (ADS-B)",
-    "adsbServerHostAddress": "ADS-B server address",
-    "adsbServerPort": "ADS-B server port",
     "displayPresetsTabFirst": "Open Plan on templates",
     "useConditionGate": "Use gate commands in survey patterns",
     "takeoffItemNotRequired": "Missions can start without a takeoff",
@@ -532,5 +529,5 @@ private let PILOT_LABELS = [
 ]
 
 func pilotWorded(_ fact: Fact) -> Fact {
-    PILOT_LABELS[fact.name].map { labeled(fact, $0) } ?? fact
+    ([PILOT_LABELS] + MODULES.map(\.labels)).compactMap { $0[fact.name] }.first.map { labeled(fact, $0) } ?? fact
 }

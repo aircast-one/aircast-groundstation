@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
+import one.aircast.android.modules.ModuleBanners
 import one.aircast.map.MAP_SCALE_CLEARANCE
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,8 +84,9 @@ import one.aircast.android.bridge.qgcPath
 import one.aircast.android.bridge.qgcValue
 import one.aircast.android.bridge.settingControl
 import one.aircast.map.AircastSpace
+import one.aircast.android.modules.offeredMapViews
+import one.aircast.android.modules.showMapView
 import one.aircast.map.MapLayersSheet
-import one.aircast.map.Viewer3DPane
 import one.aircast.map.aircast
 
 private const val VIDEO_ASPECT = 16f / 9f
@@ -225,7 +227,7 @@ internal fun FlyPortrait(
     Column(Modifier.fillMaxSize().background(MaterialTheme.aircast.outdoorBackground)) {
         Box(Modifier.fillMaxWidth().weight(1f).clipToBounds().onSizeChanged { boxHeightPx = it.height }) {
             val underVideo = if (fullScreen) Modifier.clearAndSetSemantics {} else Modifier
-            if (view == FlyView.ThreeD) Viewer3DPane(Modifier.fillMaxSize().padding(top = mapTop).then(underVideo)) else map(Modifier.fillMaxSize().padding(top = mapTop).then(underVideo))
+            if (view == FlyView.ThreeD) VIEW_3D?.pane?.invoke(Modifier.fillMaxSize().padding(top = mapTop).then(underVideo)) else map(Modifier.fillMaxSize().padding(top = mapTop).then(underVideo))
             if (hasVideo) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = split || !flyScreen.videoTucked,
@@ -354,7 +356,7 @@ internal fun FlyPortrait(
                         LayoutWidget(BATTERY_BAR_KEY, movable = false, badged = false) { BatteryReturnBar() }
                     }
                 }
-                TrafficBanner(Modifier.padding(start = AircastSpace.s3, end = AircastSpace.s3, bottom = AircastSpace.s2))
+                ModuleBanners(Modifier.padding(start = AircastSpace.s3, end = AircastSpace.s3, bottom = AircastSpace.s2))
                 UpdateBanner(Modifier.padding(start = AircastSpace.s3, end = AircastSpace.s3, bottom = AircastSpace.s2))
             }
             }
@@ -508,20 +510,19 @@ private fun ControlsAboveDeck(controls: @Composable () -> Unit, deck: @Composabl
 
 @Composable
 private fun MapButtons(view: FlyView, split: Boolean, hasVideo: Boolean, onView: (FlyView) -> Unit, modifier: Modifier) {
-    val viewer3dJson by qgcPath(VIEWER3D_VIEW)
-    val enabled3d = viewer3dEnabled(viewer3dJson)
+    val enabled3d = if (VIEW_3D == null) false else VIEW_3D.enabled()
     LaunchedEffect(enabled3d, view) { flyViewAllowed(enabled3d, view).takeIf { it != view }?.let(onView) }
-    val synthetic by qgcPath(SYNTHETIC_VIEW)
+    val mapViews = offeredMapViews()
     val context = LocalContext.current
     var layers by remember { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(AircastSpace.s2)) {
         if (split) MapButton(R.drawable.ic_fullscreen, "Enlarge the map") { onView(FlyView.Map) }
         if (!split && hasVideo && view == FlyView.ThreeD) MapButton(R.drawable.ic_videocam, "Show the camera above the map") { onView(FlyView.Video) }
         MapButton(R.drawable.ic_layers, "Map layers") { layers = true }
-        if (view != FlyView.ThreeD && nativeChosen(synthetic)) {
-            val shown = one.aircast.map.Map3d.isShown
-            MapButton(map3dToggleLabel(shown), { one.aircast.map.Map3d.show(context, !shown) }) {
-                Text(map3dToggleText(shown), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+        if (view != FlyView.ThreeD) mapViews.forEach { mapView ->
+            val shown = mapView.shown()
+            MapButton(mapView.toggleLabel(shown), { showMapView(context, mapView, !shown) }) {
+                Text(mapView.toggleText(shown), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
             }
         }
         if (FlyView.ThreeD in flyViewsOffered(enabled3d, view)) {
@@ -530,7 +531,7 @@ private fun MapButtons(view: FlyView, split: Boolean, hasVideo: Boolean, onView:
             }
         }
     }
-    if (layers) MapLayersSheet { layers = false }
+    if (layers) MapLayersSheet(mapViews.map { it.layer(context) }) { layers = false }
 }
 
 @Composable

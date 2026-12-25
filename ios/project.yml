@@ -1,5 +1,9 @@
 name: Aircast
 
+include:
+  - path: Vendor/Modules/project.yml
+    relativePaths: false
+
 options:
   createIntermediateGroups: true
   minimumXcodeGenVersion: "2.42.0"

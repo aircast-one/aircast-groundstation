@@ -2,7 +2,8 @@ package one.aircast.android.ui
 
 import androidx.compose.foundation.background
 import one.aircast.android.bridge.LinkCommands
-import one.aircast.android.bridge.AccountCommands
+import one.aircast.android.modules.CLOUD_LINKS
+import one.aircast.android.modules.cloudLink
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -806,16 +807,19 @@ private fun EditLinkPage(row: LinkRow, onDismiss: () -> Unit, onSaved: () -> Uni
     }
 }
 
-internal data class LinkKind(val type: LinkType, val title: String, val detail: String, val about: String)
+internal data class LinkKind(val type: LinkType, val title: String, val detail: String, val about: String, val service: String = "")
 
 internal val PILOT_LINK_ORDER = listOf(LinkType.Udp, LinkType.Serial, LinkType.Bluetooth, LinkType.AircastCloud, LinkType.Tcp)
 internal val TOOL_LINK_ORDER = listOf(LinkType.LogReplay, LinkType.Mock)
+
+internal fun linkKind(type: LinkType, service: String): LinkKind =
+    cloudLink(service)?.let { LinkKind(type, it.title, it.detail, it.about, service) } ?: linkKind(type)
 
 internal fun linkKind(type: LinkType): LinkKind = when (type) {
     LinkType.Udp -> LinkKind(type, "Wi-Fi or network", "Wi-Fi or Ethernet (UDP)", "Listens on a port for telemetry from the aircraft or its radio.")
     LinkType.Serial -> LinkKind(type, "USB telemetry radio", "MAVLink radio on USB", "A telemetry radio or flight controller plugged into this device over USB.")
     LinkType.Bluetooth -> LinkKind(type, "Bluetooth radio", "Paired telemetry radio", "A radio paired with or near this device over Bluetooth.")
-    LinkType.AircastCloud -> LinkKind(type, "Aircast Cloud", "Backup link via your account", "A backup link to the aircraft through your Aircast account.")
+    LinkType.AircastCloud -> LinkKind(type, "Cloud", "Backup link via your account", "A backup link to the aircraft through your account.")
     LinkType.Tcp -> LinkKind(type, "Network server (TCP)", "A listening ground station", "Calls out to a device that is listening, such as a ground station or bridge.")
     LinkType.LogReplay -> LinkKind(type, "Replay a flight log", "Play back a saved log", "Plays back a saved telemetry log as if the vehicle were connected.")
     LinkType.Mock -> LinkKind(type, "Simulated vehicle", "Try the app without hardware", "A simulated vehicle for trying the app without hardware. It is not saved, so it ends when the app restarts.")
@@ -843,6 +847,7 @@ internal data class LinkDraft(
     val replayLog: String = "",
     val apiBase: String = "",
     val deviceId: String = "",
+    val service: String = "",
     val mock: MockLinkChoices = MockLinkChoices(),
 )
 
@@ -857,14 +862,14 @@ internal fun LinkDraft.withPluggedPort(ports: List<SerialPortChoice>): LinkDraft
 internal fun suggestedLinkName(draft: LinkDraft, ports: List<SerialPortChoice>, udpDefault: String): String = when (draft.type) {
     LinkType.Serial -> autoSerialName(portLabel(ports, draft.portName))
     LinkType.LogReplay -> REPLAY_LINK_NAME
-    LinkType.AircastCloud -> AIRCAST_CLOUD_NAME
+    LinkType.AircastCloud -> cloudLink(draft.service)?.name.orEmpty()
     LinkType.Bluetooth -> draft.device?.name.orEmpty()
     else -> autoLinkName(draft.type, draft.host, draft.shownPort(udpDefault))
 }
 
 internal fun draftError(draft: LinkDraft, udpDefault: String, taken: List<String>, anyPorts: Boolean): String? = when (draft.type) {
     LinkType.Mock -> null
-    LinkType.AircastCloud -> "".takeUnless { cloudApiBaseValid(draft.apiBase) && cloudDeviceValid(draft.deviceId) }
+    LinkType.AircastCloud -> "".takeUnless { cloudLink(draft.service)?.valid(draft.apiBase, draft.deviceId) == true }
     LinkType.Bluetooth -> "Pick a Bluetooth device.".takeIf { draft.device == null }
     LinkType.LogReplay -> "Choose a log file to replay.".takeIf { draft.replayLog.isBlank() }
     LinkType.Serial -> serialFormError(draft.portName, draft.baud, taken, draft.name, anyPorts)
@@ -885,16 +890,11 @@ internal fun addFailure(type: LinkType): String =
 
 private fun createLink(draft: LinkDraft, name: String, port: Int, staged: String?): Boolean = when (draft.type) {
     LinkType.Mock -> LinkCommands.startMock(mockLinkArguments(draft.mock))
-    LinkType.AircastCloud -> createCloudLink(draft, name)
+    LinkType.AircastCloud -> cloudLink(draft.service)?.create(name, draft.apiBase, draft.deviceId) == true
     LinkType.LogReplay -> staged != null && LinkCommands.createLogReplay(name, staged) && connectNamed(name)
     LinkType.Bluetooth -> draft.device?.let { LinkCommands.createBluetooth(name, it.name, it.address) } == true
     LinkType.Serial -> LinkCommands.createSerial(name, draft.portName, draft.baud) && writeNewLinkFraming(name, draft.framing) && connectNamed(name)
     else -> Qgc.invokeResult("links.createAndConnectLink", draft.type.id, name, if (draft.type == LinkType.Udp) "" else draft.host, port) == true
-}
-
-private fun createCloudLink(draft: LinkDraft, name: String): Boolean {
-    AccountCommands.setApiBase(draft.apiBase)
-    return LinkCommands.createAircastCloud(name, draft.apiBase, draft.deviceId)
 }
 
 private fun addLink(context: android.content.Context, draft: LinkDraft, name: String, udpDefault: String): AddOutcome {
@@ -912,37 +912,40 @@ private fun addLink(context: android.content.Context, draft: LinkDraft, name: St
 
 @Composable
 private fun AddLinkPage(onDismiss: () -> Unit, onAdded: () -> Unit, modifier: Modifier = Modifier) {
-    var type by remember { mutableStateOf<LinkType?>(null) }
+    var picked by remember { mutableStateOf<LinkKind?>(null) }
     val linksJson by qgcPath(LINKS_VIEW)
     val ports = remember(linksJson) { serialPortChoices(linksJson) }
     val offered = remember(linksJson) { addableLinkTypes(linksJson) }
-    var cloudOffered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { cloudOffered = withContext(Dispatchers.Default) { accountState(AccountCommands.state()) != null } }
-    val choices = offered + listOf(LinkType.AircastCloud).filter { cloudOffered && it in linkTypeIds(linksJson) }
+    var clouds by remember { mutableStateOf(emptyList<one.aircast.android.modules.CloudLink>()) }
+    LaunchedEffect(Unit) { clouds = withContext(Dispatchers.Default) { CLOUD_LINKS.filter { it.offered() } } }
+    val choices = offered + listOf(LinkType.AircastCloud).filter { clouds.isNotEmpty() && it in linkTypeIds(linksJson) }
     val askBluetooth = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { }
 
-    type?.let { chosen ->
-        AddLinkDetails(chosen, onBack = { type = null }, onAdded = onAdded, modifier = modifier)
+    picked?.let { chosen ->
+        AddLinkDetails(chosen, onBack = { picked = null }, onAdded = onAdded, modifier = modifier)
         return
     }
 
     BackHandler(onBack = onDismiss)
     OverridePageHeading("Add link", onDismiss)
-    val pick: (LinkType) -> Unit = { picked ->
-        if (picked == LinkType.Bluetooth) askBluetooth.launch(bluetoothPermissions(android.os.Build.VERSION.SDK_INT))
-        type = picked
+    val pick: (LinkKind) -> Unit = { kind ->
+        if (kind.type == LinkType.Bluetooth) askBluetooth.launch(bluetoothPermissions(android.os.Build.VERSION.SDK_INT))
+        picked = kind
+    }
+    val kinds: (LinkType) -> List<LinkKind> = { type ->
+        if (type == LinkType.AircastCloud) clouds.map { linkKind(type, it.service) } else listOf(linkKind(type))
     }
     val row: @Composable (LinkKind) -> Unit = { kind ->
-        SetupRow(title = kind.title, subtitle = kind.detail, icon = linkIcon(kind.type), onClick = { pick(kind.type) })
+        SetupRow(title = kind.title, subtitle = kind.detail, icon = linkIcon(kind.type), onClick = { pick(kind) })
     }
     Column(modifier.fillMaxSize()) {
         if (LocalPageHeading.current == null) PageTopBar("Add link", "Back to links", onDismiss)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SectionHeader("Connect over")
-            pilotLinkKinds(choices, ports.isNotEmpty()).map(::linkKind).map { row(it) }
+            pilotLinkKinds(choices, ports.isNotEmpty()).flatMap(kinds).map { row(it) }
             toolLinkKinds(choices).takeIf { it.isNotEmpty() }?.let { tools ->
                 SectionHeader("Other")
-                tools.map(::linkKind).map { row(it) }
+                tools.flatMap(kinds).map { row(it) }
             }
         }
     }
@@ -964,7 +967,7 @@ private fun NewLinkFields(
         LinkType.LogReplay -> OutlinedButton(onClick = onPickLog, modifier = Modifier.fillMaxWidth()) {
             Text(draft.replayLog.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it).lastPathSegment?.substringAfterLast('/') } ?: "Choose a log file")
         }
-        LinkType.AircastCloud -> AircastCloudFields(draft.apiBase, draft.deviceId, cloudErrors, { onDraft(draft.copy(apiBase = it)) }, { onDraft(draft.copy(deviceId = it)) })
+        LinkType.AircastCloud -> cloudLink(draft.service)?.fields(draft.apiBase, draft.deviceId, cloudErrors, { onDraft(draft.copy(apiBase = it)) }, { onDraft(draft.copy(deviceId = it)) }) ?: Unit
         LinkType.Bluetooth -> BluetoothPicker(draft.device) { onDraft(draft.copy(device = it)) }
         LinkType.Serial -> if (ports.isEmpty()) {
             Text(
@@ -1011,14 +1014,15 @@ private fun NewLinkAdvanced(draft: LinkDraft, suggestedName: String, ports: List
 }
 
 @Composable
-private fun AddLinkDetails(type: LinkType, onBack: () -> Unit, onAdded: () -> Unit, modifier: Modifier = Modifier) {
+private fun AddLinkDetails(kind: LinkKind, onBack: () -> Unit, onAdded: () -> Unit, modifier: Modifier = Modifier) {
+    val type = kind.type
     val linksJson by qgcPath(LINKS_VIEW)
     val ports = remember(linksJson) { serialPortChoices(linksJson) }
     val bauds = remember(linksJson) { serialBauds(linksJson).ifEmpty { listOf(DEFAULT_BAUD) } }
     val taken = remember(linksJson) { linkRows(linksJson).map { it.name } }
     val udpListen by one.aircast.android.bridge.qgcValue(UDP_LISTEN_PORT)
     val udpDefault = (udpListen as? Number)?.toInt()?.takeIf { it in 1..65535 }?.toString() ?: DEFAULT_PORT
-    var typed by remember { mutableStateOf(LinkDraft(type, port = portFor(type, udpDefault), mock = preferredMockChoices(linksJson))) }
+    var typed by remember { mutableStateOf(LinkDraft(type, port = portFor(type, udpDefault), service = kind.service, mock = preferredMockChoices(linksJson))) }
     val draft = typed.withPluggedPort(ports)
     var advanced by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -1044,14 +1048,14 @@ private fun AddLinkDetails(type: LinkType, onBack: () -> Unit, onAdded: () -> Un
     }
 
     BackHandler(onBack = onBack)
-    OverridePageHeading(linkKind(type).title, onBack)
+    OverridePageHeading(kind.title, onBack)
     Column(modifier.fillMaxSize()) {
-        if (LocalPageHeading.current == null) PageTopBar(linkKind(type).title, "Back to link types", onBack)
+        if (LocalPageHeading.current == null) PageTopBar(kind.title, "Back to link types", onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(linkKind(type).about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(kind.about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NewLinkFields(draft, ports, bauds, error.takeIf { fieldError == "host" }, error.takeIf { fieldError == "port" }, cloudErrors, { logPicker.launch(arrayOf("*/*")) }, change)
             if (type == LinkType.Udp) DraftServers(draft, udpDefault, error.takeIf { fieldError == "server" }, { error = it }, change)
             if (type != LinkType.Mock) {

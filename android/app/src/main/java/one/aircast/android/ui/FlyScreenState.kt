@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import one.aircast.android.modules.MODULES
 import one.aircast.map.FlyMapEdits
 
 internal class FlyScreenState(val layout: OverlayLayoutState) {
@@ -32,9 +33,7 @@ internal class FlyScreenState(val layout: OverlayLayoutState) {
 
 internal val LocalFlyScreenState = staticCompositionLocalOf<FlyScreenState> { error("FlyScreenState is provided by AircastShell") }
 
-internal const val TRAFFIC_SHEET = "traffic"
-
-internal val REQUESTABLE_SHEETS = setOf("more", "readings", "camera", "gimbal", "status", "status-all", "modes", TRAFFIC_SHEET)
+internal val REQUESTABLE_SHEETS = setOf("more", "readings", "camera", "gimbal", "status", "status-all", "modes") + MODULES.flatMap { it.sheets }
 
 @androidx.compose.runtime.Composable
 internal fun OpenOnRequest(name: String, open: () -> Unit) {

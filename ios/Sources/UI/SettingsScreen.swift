@@ -7,7 +7,6 @@ private let SEARCH_SETTLE_MS = 250
 
 let UNITS_GROUP = "unitsSettings"
 let FLY_VIEW_GROUP = "flyViewSettings"
-let VIEWER_3D_GROUP = "viewer3DSettings"
 
 let GROUPS_WITH_A_HEAD_EDITOR: Set<String> = [FLY_VIEW_GROUP]
 
@@ -63,7 +62,9 @@ private struct PageEntryRow: View {
     }
 }
 
-private let PAGE_TITLES = [CONNECTIONS_PAGE: "Links", "ADSB Server": "ADS-B server"]
+private let MODULE_PAGES = MODULES.flatMap(\.pages)
+
+private let PAGE_TITLES = [CONNECTIONS_PAGE: "Links"].merging(MODULE_PAGES.map { ($0.page, $0.title) }) { base, _ in base }
 
 func pageTitle(_ title: String) -> String { PAGE_TITLES[title] ?? sentenceCase(title) }
 
@@ -97,21 +98,18 @@ struct PageLook: Equatable {
 
 func tabPage(_ group: SettingsGroup) -> String { "\(group.rawValue) tab" }
 
-private let PAGE_LOOK_ORDER: [(String, PageLook)] = [
+private let APP_PAGE_LOOKS: [(String, PageLook)] = [
     (tabPage(.Safety), PageLook(group: .Safety, icon: .shield, inline: true)),
     (tabPage(.Control), PageLook(group: .Control, icon: .flight, inline: true)),
-    ("ADSB Server", PageLook(group: .Safety, icon: .navigation, inline: true)),
     ("Remote ID", PageLook(group: .Safety, icon: .shield)),
     ("Fly View", PageLook(group: .Control, icon: .flight, inline: true)),
     ("Flight Modes", PageLook(group: .Control, icon: .toggleOn)),
     ("Plan View", PageLook(group: .Control, icon: .route, inline: true)),
     ("Maps", PageLook(group: .Control, icon: .map)),
-    ("3D Viewer", PageLook(group: .Control, icon: .explore)),
     ("Video", PageLook(group: .Camera, icon: .videocam, inline: true)),
     ("Connections", PageLook(group: .Transmission, icon: .link)),
     (VIDEO_SOURCES_PAGE, PageLook(group: .Transmission, icon: .videocam)),
     ("MAVLink", PageLook(group: .Transmission, icon: .swapHoriz)),
-    ("Packet Radio", PageLook(group: .Transmission, icon: .wifi)),
     ("RTK GPS", PageLook(group: .Transmission, icon: .satelliteAlt)),
     ("NTRIP / RTK", PageLook(group: .Transmission, icon: .satelliteAlt)),
     ("General", PageLook(group: .General, icon: .tune, inline: true, tabHome: true)),
@@ -122,6 +120,10 @@ private let PAGE_LOOK_ORDER: [(String, PageLook)] = [
     ("About", PageLook(group: .General, icon: .help)),
     (DEVICE_PAGE, PageLook(group: .Device, icon: .developerBoard, inline: true, tabHome: true)),
 ]
+
+private func moduleLooks(after: String?) -> [(String, PageLook)] { MODULE_PAGES.filter { $0.after == after }.map { ($0.page, $0.look) } }
+
+private let PAGE_LOOK_ORDER = moduleLooks(after: nil) + APP_PAGE_LOOKS.flatMap { [$0] + moduleLooks(after: $0.0) }
 
 let PAGE_LOOKS: [String: PageLook] = Dictionary(PAGE_LOOK_ORDER, uniquingKeysWith: { first, _ in first })
 
@@ -170,7 +172,6 @@ struct SettingsPageEntry: Equatable {
     var showsConsole: Bool = false
     var showsNtrip: Bool = false
     var showsPx4Logs: Bool = false
-    var showsPacketRadio: Bool = false
     var helpLinks: [HelpLink] = []
     var keywords: String = ""
 }
@@ -226,7 +227,6 @@ func settingsPages(_ view: JSON?) -> [SettingsPageEntry] {
             showsConsole: page["showsConsole"].bool,
             showsNtrip: page["showsNtrip"].bool,
             showsPx4Logs: page["showsPx4Logs"].bool,
-            showsPacketRadio: page["showsPacketRadio"].bool,
             helpLinks: page["helpLinks"].objects.map {
                 HelpLink(name: $0["name"].string, url: $0["url"].string, host: $0["host"].string)
             },
@@ -722,13 +722,13 @@ private struct SettingsControls: View {
         let drawnByTheHead = section.blocks.allSatisfy { $0.facts.isEmpty }
         let heading = drawnByTheHead && blockHeadings ? section.blocks.first.map { blockHeading(page.title, section, $0) } ?? "" : ""
         if !section.note.isBlank && !GROUPS_WITH_A_HEAD_EDITOR.contains(section.group) { FootNote(text: section.note) }
-        if [FLY_VIEW_GROUP, VIEWER_3D_GROUP, OFFLINE_MAPS_GROUP, MAVLINK_GROUP, MAVLINK_ACTIONS_GROUP].contains(section.group) {
+        if [FLY_VIEW_GROUP, OFFLINE_MAPS_GROUP, MAVLINK_GROUP, MAVLINK_ACTIONS_GROUP].contains(section.group) {
             if section.group == FLY_VIEW_GROUP { RcControlsEditor(heading: sentenceCase(heading)) }
-            if section.group == VIEWER_3D_GROUP { OsmFilePicker(onWrite: onWrite, heading: sentenceCase(heading)) }
             if section.group == OFFLINE_MAPS_GROUP { OfflineMapsSection(heading: sentenceCase(heading)) }
             if section.group == MAVLINK_GROUP { LinkStatusSection(heading: sentenceCase(heading)) }
             if section.group == MAVLINK_ACTIONS_GROUP { MavlinkActionsSection(onWrite: onWrite, heading: sentenceCase(heading)) }
         }
+        ModuleSections(group: section.group, onWrite: onWrite, heading: sentenceCase(heading))
     }
 
     @ViewBuilder private func sectionView(_ section: SettingsSectionRows) -> some View {
@@ -746,7 +746,7 @@ private struct SettingsControls: View {
     @ViewBuilder private func sectionExtras(_ section: SettingsSectionRows) -> some View {
         if !section.note.isBlank && !GROUPS_WITH_A_HEAD_EDITOR.contains(section.group) { FootNote(text: section.note) }
         if section.group == FLY_VIEW_GROUP { RcControlsEditor() }
-        if section.group == VIEWER_3D_GROUP { OsmFilePicker(onWrite: onWrite) }
+        ModuleSections(group: section.group, onWrite: onWrite)
         if section.group == OFFLINE_MAPS_GROUP { OfflineMapsSection() }
         if section.group == MAVLINK_GROUP { LinkStatusSection() }
         if section.group == MAVLINK_ACTIONS_GROUP { MavlinkActionsSection(onWrite: onWrite) }

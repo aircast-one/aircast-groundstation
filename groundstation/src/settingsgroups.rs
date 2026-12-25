@@ -9,12 +9,7 @@ pub struct Group {
     pub json: &'static str,
 }
 
-pub const GROUPS: [Group; 21] = [
-    Group {
-        name: "ADSBVehicleManager",
-        prefix: "ADSBVehicleManager",
-        json: include_str!("../assets/Settings/ADSBVehicleManager.SettingsGroup.json"),
-    },
+pub const GROUPS: [Group; 18] = [
     Group {
         name: "APMMavlinkStreamRate",
         prefix: "APMMavlinkStreamRate",
@@ -81,11 +76,6 @@ pub const GROUPS: [Group; 21] = [
         json: include_str!("../assets/Settings/OfflineMaps.SettingsGroup.json"),
     },
     Group {
-        name: "PacketRadio",
-        prefix: "PacketRadio",
-        json: include_str!("../assets/Settings/PacketRadio.SettingsGroup.json"),
-    },
-    Group {
         name: "PlanView",
         prefix: "PlanView",
         json: include_str!("../assets/Settings/PlanView.SettingsGroup.json"),
@@ -110,15 +100,16 @@ pub const GROUPS: [Group; 21] = [
         prefix: "Video",
         json: include_str!("../assets/Settings/Video.SettingsGroup.json"),
     },
-    Group {
-        name: "Viewer3D",
-        prefix: "Viewer3D",
-        json: include_str!("../assets/Settings/Viewer3D.SettingsGroup.json"),
-    },
 ];
 
+fn all() -> impl Iterator<Item = &'static Group> {
+    GROUPS
+        .iter()
+        .chain(crate::modules::settings().map(|settings| &settings.group))
+}
+
 pub fn group(name: &str) -> Option<&'static Group> {
-    GROUPS.iter().find(|g| g.name == name)
+    all().find(|g| g.name == name)
 }
 
 pub fn metadata(name: &str) -> Result<BTreeMap<String, MetaData>, String> {
@@ -142,8 +133,7 @@ mod tests {
 
     #[test]
     fn every_group_loads_and_keys_follow_the_qsettings_layout() {
-        let loaded: Vec<(&str, Result<_, _>)> =
-            GROUPS.iter().map(|g| (g.name, metadata(g.name))).collect();
+        let loaded: Vec<(&str, Result<_, _>)> = all().map(|g| (g.name, metadata(g.name))).collect();
         assert!(
             loaded
                 .iter()

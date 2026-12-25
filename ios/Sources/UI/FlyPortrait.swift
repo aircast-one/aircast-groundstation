@@ -108,7 +108,7 @@ struct FlyPortrait: View {
         let target = fullScreen ? geometry.full : split ? geometry.split : geometry.pip(corner, pipDrag)
         ZStack(alignment: .topLeading) {
             Group {
-                if view == .ThreeD { Viewer3DPane() } else { map() }
+                if view == .ThreeD, let viewer = VIEW_3D { viewer.pane() } else { map() }
             }
             .padding(.top, mapTop)
             .frame(width: box.width, height: box.height)
@@ -238,11 +238,11 @@ struct FlyPortrait: View {
                 .background(LinearGradient(colors: [Color.black.opacity(SCRIM_ALPHA), .clear], startPoint: .top, endPoint: .bottom).allowsHitTesting(false))
             LayoutWidget(key: BATTERY_BAR_KEY, movable: false, badged: false) { BatteryReturnBar() }
                 .padding(.horizontal, Space.s3)
-            TrafficBanner()
+            ModuleBanners()
                 .padding(.horizontal, Space.s3)
                 .padding(.bottom, Space.s2)
         }
-        .background(TrafficSheetHost())
+        .background(ModuleSheetHosts())
         .frame(width: width)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { chromeHeight = $0 }
     }
@@ -472,7 +472,7 @@ private struct SplitHandle: View {
     }
 }
 
-private struct Viewer3DGate: Equatable {
+private struct View3dGate: Equatable {
     let enabled: Bool?
     let view: FlyView
 }
@@ -482,12 +482,12 @@ private struct MapButtons: View {
     let split: Bool
     let hasVideo: Bool
     let onView: (FlyView) -> Void
-    @QgcPath(VIEWER3D_VIEW) private var viewer3dJson
+    @QgcPath(VIEW_3D?.path) private var view3dJson
     @QgcPath(SYNTHETIC_VIEW) private var syntheticJson
     @State private var layers = false
 
     var body: some View {
-        let enabled3d = viewer3dEnabled(viewer3dJson)
+        let enabled3d = VIEW_3D.map { $0.enabled(view3dJson) } ?? false
         HStack(spacing: Space.s2) {
             if split {
                 MapButton(icon: .fullscreen, label: "Enlarge the map") { onView(.Map) }
@@ -496,10 +496,10 @@ private struct MapButtons: View {
                 MapButton(icon: .videocam, label: "Show the camera above the map") { onView(.Video) }
             }
             MapButton(icon: .layers, label: "Map layers") { layers = true }
-            if view != .ThreeD && nativeChosen(syntheticJson) {
-                let shown = Map3d.shared.shown
-                MapButton(label: map3dToggleLabel(shown), onClick: { Map3d.shared.show(!shown) }) {
-                    Text(map3dToggleText(shown)).font(.labelLarge)
+            ForEach(view == .ThreeD ? [] : offeredMapViews(syntheticJson), id: \.action) { mapView in
+                let shown = mapView.shown()
+                MapButton(label: mapView.toggleLabel(shown), onClick: { showMapView(mapView, !shown) }) {
+                    Text(mapView.toggleText(shown)).font(.labelLarge)
                 }
             }
             if flyViewsOffered(enabled3d, view).contains(.ThreeD) {
@@ -511,7 +511,7 @@ private struct MapButtons: View {
         .background {
             if layers { MapLayersSheet { layers = false } }
         }
-        .onChange(of: Viewer3DGate(enabled: enabled3d, view: view), initial: true) { _, gate in
+        .onChange(of: View3dGate(enabled: enabled3d, view: view), initial: true) { _, gate in
             let allowed = flyViewAllowed(gate.enabled, gate.view)
             if allowed != gate.view { onView(allowed) }
         }

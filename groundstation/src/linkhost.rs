@@ -242,14 +242,14 @@ impl Failure {
         }
     }
 
-    fn edit_address(reason: impl Into<String>) -> Failure {
+    pub fn edit_address(reason: impl Into<String>) -> Failure {
         Failure {
             reason: reason.into(),
             remedy: "editAddress",
         }
     }
 
-    fn sign_in(reason: impl Into<String>) -> Failure {
+    pub fn sign_in(reason: impl Into<String>) -> Failure {
         Failure {
             reason: reason.into(),
             remedy: "signIn",
@@ -415,18 +415,13 @@ fn build(shared: &Shared, id: LinkId, config: &LinkConfig) -> Result<Owned, Fail
             .map_err(Failure::retry)
         }
         Kind::AircastCloud {
+            service,
             api_base,
             device_id,
         } => {
-            let url = crate::cloudlink::relay_url(api_base, device_id).ok_or_else(|| {
-                Failure::edit_address(format!("{} has no device to reach.", config.name))
-            })?;
-            let token = crate::cloudlink::token_key(api_base)
-                .and_then(|key| crate::settingsstore::stored_text(&key))
-                .filter(|t| !t.is_empty());
-            let token = token.ok_or_else(|| {
-                Failure::sign_in("Sign in to your Aircast account to use the cloud backup link.")
-            })?;
+            let cloud = crate::modules::cloud(service)
+                .ok_or_else(|| Failure::retry("This app was built without this cloud."))?;
+            let (url, token) = (cloud.relay)(&config.name, api_base, device_id)?;
             let (shared, relay) = (shared.clone(), shared.clone());
             Ok(Owned::Cloud(crate::cloudlink::CloudLink::open(
                 url,

@@ -16,13 +16,6 @@ final class PipRulesTests: XCTestCase {
         XCTAssertEqual(flyViewAllowed(false, .Video), .Video)
     }
 
-    func testTheViewerSettingIsUnknownUntilTheCoreSaysSo() {
-        XCTAssertNil(viewer3dEnabled(nil))
-        XCTAssertNil(viewer3dEnabled(JSON.parse(#"{"kind":"object"}"#)))
-        XCTAssertEqual(viewer3dEnabled(JSON.parse(#"{"enabled":true}"#)), true)
-        XCTAssertEqual(viewer3dEnabled(JSON.parse(#"{"enabled":false}"#)), false)
-    }
-
     func testThePictureIsKeptBetweenASmallThumbnailAndMostOfTheScreenAndAStoredSizeOutsideThatIsBroughtBackIn() {
         let base = CGSize(width: 320, height: 180)
         let largest = pipLargestScale(base, CGSize(width: 1200, height: 600))

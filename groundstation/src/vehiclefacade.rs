@@ -751,18 +751,13 @@ fn sensors_request(path: &str, args: &str) -> Option<Value> {
     }
 }
 
-fn inspector_owned() -> bool {
+pub fn core_owned() -> bool {
     switched_on() && (no_vehicle() || crate::hub::lock().active().is_some())
 }
 
 fn calibration_without_vehicle(path: &str) -> bool {
     let root = path.split('.').next().unwrap_or(path);
     matches!(root, "sensorsCal" | "radioCal") && switched_on() && no_vehicle()
-}
-
-fn inspector_get(path: &str) -> Option<Value> {
-    inspector_owned().then_some(())?;
-    crate::mavinspect::lock().get(path)
 }
 
 fn only_fields(answer: Value, wanted: &[&str]) -> Value {
@@ -2771,10 +2766,7 @@ impl<B: Backend> Facade<B> {
         if let Some(answer) = crate::corelinks::set(path, value) {
             return answer.to_string();
         }
-        if let Some(answer) = crate::account::set(path, value) {
-            return answer.to_string();
-        }
-        if let Some(answer) = crate::geotagcontroller::set(path, value) {
+        if let Some(answer) = crate::modules::set(path, value) {
             return answer.to_string();
         }
         let link_flag = path
@@ -2908,17 +2900,6 @@ impl<B: Backend> Facade<B> {
                 crate::hub::lock().select_camera(index);
             }
             return json!({ "ok": true }).to_string();
-        }
-        if path == "mavlinkInspector.activeSystem.selected" && inspector_owned() {
-            let index = serde_json::from_str::<Value>(value).ok().and_then(|v| {
-                v.get("value")
-                    .and_then(Value::as_u64)
-                    .or_else(|| v.as_u64())
-            });
-            let fits = index
-                .and_then(|i| usize::try_from(i).ok())
-                .is_some_and(|i| crate::mavinspect::lock().select(i));
-            return json!({ "ok": fits }).to_string();
         }
         if path == "radioCal.transmitterMode" && switched_on() {
             let mode = serde_json::from_str::<Value>(value).ok().and_then(|v| {
@@ -3079,10 +3060,7 @@ impl<B: Backend> Backend for Facade<B> {
         if let Some(answer) = crate::noticeboard::get(path) {
             return answer;
         }
-        if let Some(answer) = crate::account::get(path) {
-            return answer;
-        }
-        if let Some(answer) = crate::geotagcontroller::get(path) {
+        if let Some(answer) = crate::modules::get(path) {
             return answer;
         }
         if let Some(answer) = crate::videohost::get(path) {
@@ -3172,9 +3150,6 @@ impl<B: Backend> Backend for Facade<B> {
                 Some(_) => value,
                 None => json!({ "kind": "value", "value": value }),
             };
-        }
-        if let Some(answer) = inspector_get(path) {
-            return answer;
         }
         if calibration_without_vehicle(path) {
             return json!({ "kind": "null" });
@@ -3316,7 +3291,6 @@ impl<B: Backend> Backend for Facade<B> {
             }
         }
         if let Some(element) = crate::corelinks::get(asked_path)
-            .or_else(|| crate::geotagcontroller::get(asked_path))
             .or_else(|| crate::videohost::get(asked_path))
             .filter(|e| e["kind"] == "object")
         {
@@ -3411,7 +3385,7 @@ impl<B: Backend> Backend for Facade<B> {
                 return object;
             }
         }
-        if let Some(answer) = inspector_get(asked_path) {
+        if let Some(answer) = crate::modules::get(asked_path) {
             return only_fields(answer, &fields_of(fields));
         }
         if asked_path == "positionManager" && switched_on() {
@@ -3600,10 +3574,7 @@ impl<B: Backend> Backend for Facade<B> {
         if let Some(answer) = crate::videohost::invoke(path, args) {
             return answer.to_string();
         }
-        if let Some(answer) = crate::geotagcontroller::invoke(path) {
-            return answer.to_string();
-        }
-        if let Some(answer) = crate::account::invoke(path) {
+        if let Some(answer) = crate::modules::invoke(&self.0, path, args) {
             return answer.to_string();
         }
         if path == "vehicle.parameterManager.componentIds" && switched_on() {
@@ -3711,14 +3682,14 @@ impl<B: Backend> Backend for Facade<B> {
         if path == "vehicle.resetCounters" && switched_on() {
             return json!({ "ok": crate::hub::lock().reset_active_counters() }).to_string();
         }
-        if path == "vehicle.startTimerRevertAllowTakeover" && inspector_owned() {
+        if path == "vehicle.startTimerRevertAllowTakeover" && core_owned() {
             let vehicle = crate::hub::lock().active_id();
             let started = self
                 .0
                 .core_guided(&json!({ "action": "revertTakeoverTimer", "vehicle": vehicle }));
             return json!({ "ok": started.is_some_and(|s| s.is_ok()) }).to_string();
         }
-        if path == "vehicle.requestOperatorControl" && inspector_owned() {
+        if path == "vehicle.requestOperatorControl" && core_owned() {
             let given = serde_json::from_str::<Value>(args).unwrap_or(Value::Null);
             let allow = given.get(0).and_then(Value::as_bool).unwrap_or(false);
             let timeout = given.get(1).and_then(Value::as_i64).unwrap_or(0);
@@ -3738,34 +3709,10 @@ impl<B: Backend> Backend for Facade<B> {
             let started = self.0.core_guided(&json!({ "action": "requestControl", "vehicle": vehicle, "allowTakeover": allow, "timeout": timeout, "safeTimeout": safe }));
             return json!({ "ok": started.is_some_and(|s| s.is_ok()) }).to_string();
         }
-        if path == "mavlinkInspector.setActiveSystem" && inspector_owned() {
-            let id = serde_json::from_str::<Value>(args)
-                .ok()
-                .and_then(|v| v.get(0)?.as_u64())
-                .and_then(|id| u8::try_from(id).ok());
-            if let Some(id) = id {
-                crate::mavinspect::lock().set_active(id);
-                return json!({ "ok": true }).to_string();
-            }
-        }
-        if path == "mavlinkInspector.setMessageInterval" && inspector_owned() {
-            let rate = serde_json::from_str::<Value>(args)
-                .ok()
-                .and_then(|v| v.get(0)?.as_i64());
-            let target = crate::mavinspect::lock().selected_target();
-            let started = rate.zip(target).and_then(|(rate, (vehicle, component, message))| self.0.core_guided(&json!({ "action": "messageInterval", "vehicle": vehicle, "component": component, "message": message, "rate": rate })));
-            return json!({ "ok": started.is_some_and(|s| s.is_ok()) }).to_string();
-        }
         if let Some(done) = crate::firmwareflash::invoke(path, args) {
             return done.to_string();
         }
         if let Some(done) = crate::appupdate::invoke(path, args) {
-            return done.to_string();
-        }
-        if let Some(done) = (path == "packetRadio.refreshAdapters")
-            .then(crate::wfbhost::refresh)
-            .flatten()
-        {
             return done.to_string();
         }
         if let Some(index) = (path == "video.cameraName" && switched_on())

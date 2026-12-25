@@ -357,21 +357,6 @@ fn create_device_udp(name: &str, host: &str, port: i64) -> bool {
     device_udp(name, host, port).is_some_and(replace_and_connect)
 }
 
-fn create_cloud(name: &str, api_base: &str, device_id: &str) -> bool {
-    if name.is_empty() || !cloud_settings_valid(api_base, device_id) {
-        return false;
-    }
-    replace_and_connect(LinkConfig {
-        name: name.to_string(),
-        auto_connect: true,
-        high_latency: false,
-        kind: Kind::AircastCloud {
-            api_base: api_base.trim().to_string(),
-            device_id: device_id.trim().to_string(),
-        },
-    })
-}
-
 pub const REVIEW_FLIGHT: &str = "links.reviewFlight";
 pub const REVIEW_LINK_NAME: &str = "Log Replay";
 
@@ -673,16 +658,28 @@ pub fn edited(config: &LinkConfig, field: &str, value: &Value) -> Option<LinkCon
         (Kind::Serial { .. }, "dataBits" | "stopBits" | "parity" | "flowControl") => {
             serial_framing(&config.kind, field, value.as_i64()?)?
         }
-        (Kind::AircastCloud { device_id, .. }, "apiBase") => {
+        (
+            Kind::AircastCloud {
+                service, device_id, ..
+            },
+            "apiBase",
+        ) => {
             let api_base = text.filter(|base| cloud_settings_valid(base, device_id))?;
             Kind::AircastCloud {
+                service: service.clone(),
                 api_base,
                 device_id: device_id.clone(),
             }
         }
-        (Kind::AircastCloud { api_base, .. }, "deviceId") => {
+        (
+            Kind::AircastCloud {
+                service, api_base, ..
+            },
+            "deviceId",
+        ) => {
             let device_id = text.filter(|device| cloud_settings_valid(api_base, device))?;
             Kind::AircastCloud {
+                service: service.clone(),
                 api_base: api_base.clone(),
                 device_id,
             }
@@ -878,15 +875,22 @@ fn kind_fields(kind: &Kind) -> (&'static str, &'static str, &'static str, String
             json!({ "filename": file }),
         ),
         Kind::AircastCloud {
+            service,
             api_base,
             device_id,
-        } => (
-            "AircastCloudConfiguration",
-            "aircastCloud",
-            "Aircast Cloud Link Settings",
-            format!("Aircast cloud \u{b7} {device_id}"),
-            json!({ "apiBase": api_base, "deviceId": device_id }),
-        ),
+        } => {
+            let (title, name) = crate::modules::cloud(service)
+                .map_or(("Cloud Link Settings", "Cloud"), |cloud| {
+                    (cloud.title, cloud.name)
+                });
+            (
+                "AircastCloudConfiguration",
+                "aircastCloud",
+                title,
+                format!("{name} \u{b7} {device_id}"),
+                json!({ "service": service, "apiBase": api_base, "deviceId": device_id }),
+            )
+        }
         Kind::WebSocket { url } => (
             "WebSocketConfiguration",
             "websocket",
@@ -1023,11 +1027,9 @@ fn sign_in(index: usize) -> bool {
         .nth(index)
         .map(|entry| entry.config.kind)
     {
-        Some(Kind::AircastCloud { api_base, .. }) => {
-            crate::account::set_api_base(&api_base);
-            crate::account::sign_in(&crate::account::post_json);
-            true
-        }
+        Some(Kind::AircastCloud {
+            service, api_base, ..
+        }) => crate::modules::cloud(&service).is_some_and(|cloud| (cloud.sign_in)(&api_base)),
         _ => false,
     }
 }
@@ -1602,7 +1604,6 @@ pub fn invoke(path: &str, args: &str) -> Option<Value> {
         "links.createSerialConfiguration" => json!(create_serial(&text(0), &text(1), whole(2))),
         "links.createLogReplayConfiguration" => json!(create_replay(&text(0), &text(1))),
         "links.createBluetoothLink" => json!(create_bluetooth(&text(0), &text(1), &text(2))),
-        "links.createAircastCloudLink" => json!(create_cloud(&text(0), &text(1), &text(2))),
         "links.createWebSocketLink" => json!(create_websocket(&text(0), &text(1))),
         "links.createDeviceUdpLink" => json!(create_device_udp(&text(0), &text(1), whole(2))),
         REVIEW_FLIGHT => json!(review_flight(&text(0))),
@@ -1983,6 +1984,7 @@ mod tests {
             auto_connect: true,
             high_latency: false,
             kind: Kind::AircastCloud {
+                service: "aircastcloud".into(),
                 api_base: "https://api.aircast.one".into(),
                 device_id: "zzz".into(),
             },
@@ -1990,6 +1992,7 @@ mod tests {
         assert_eq!(
             edited(&cloud, "deviceId", &json!(" drone-1 ")).map(|c| c.kind),
             Some(Kind::AircastCloud {
+                service: "aircastcloud".into(),
                 api_base: "https://api.aircast.one".into(),
                 device_id: "drone-1".into(),
             })
@@ -1997,6 +2000,7 @@ mod tests {
         assert_eq!(
             edited(&cloud, "apiBase", &json!("https://api.dev.aircast.one")).map(|c| c.kind),
             Some(Kind::AircastCloud {
+                service: "aircastcloud".into(),
                 api_base: "https://api.dev.aircast.one".into(),
                 device_id: "zzz".into(),
             })

@@ -486,7 +486,7 @@ struct FlightActions<Center: View>: View {
     @QgcPath(PREFLIGHT) private var preflightJson
     @QgcPath(GUIDED_ACTIONS) private var actionsJson
     @QgcPath(AUTO_PURSUIT) private var pursuitJson
-    @QgcPath(ROUTE_RECORDER_VIEW) private var routeRecorderJson
+    @QgcPath(MORE_TILE?.path) private var moreTileJson
     @QgcPath(SETUP) private var setupJson
     @QgcPath(AUX_SWITCHES_VIEW) private var auxSwitchesJson
     @Environment(AppNavigationState.self) private var navigation
@@ -690,14 +690,14 @@ struct FlightActions<Center: View>: View {
             MoreTile(label: STOP_MOTORS, icon: .warning, enabled: true, warning: true, onClick: { actions.pending = emergencyStopAction(offer) })
         }].compactMap { $0 }
         let rest = deckRest.filter { $0.id != CHECKLIST }.map { MoreTile(label: $0.label, icon: $0.icon, enabled: $0.enabled, warning: $0.warning, onClick: $0.onClick) }
-        let route = routeTile(routeRecorder(routeRecorderJson)) { recording in
-            actions.scope.launch { flyScreen.refusal = await offMain { toggleRoute(recording) } }
+        let moduleTile = MORE_TILE?.tile(moreTileJson) { act in
+            actions.scope.launch { flyScreen.refusal = await offMain(act) }
         }
         let fixed: [MoreTile] = [
             preflightOffered(preflightJson) ? MoreTile(label: "Checklist", icon: .checkCircle, enabled: checklistPast == nil, onClick: { checklist.open() }) : nil,
             loiter.map { offer in MoreTile(label: offer.title, icon: .myLocation, enabled: true, onClick: { actions.editingLoiter = offer }) },
             gripper.isEmpty ? nil : MoreTile(label: "Gripper", icon: .download, enabled: gripper.contains(where: \.ready), onClick: { actions.showGripper = true }),
-            route,
+            moduleTile,
             pursuit?.entry.map { entry in MoreTile(label: entry.label, icon: .search, enabled: true, onClick: { onPursuit(entry) }) },
         ].compactMap { $0 }
         let offered = extras.filter { !entryIds.contains($0.id) && !GRIPPER_ACTIONS.contains($0.id) }.map { offer in
