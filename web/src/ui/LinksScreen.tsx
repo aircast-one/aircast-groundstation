@@ -1,9 +1,10 @@
 import { type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
-import { AccountCommands, LinkCommands } from '@/bridge/BridgeCommands';
+import { LinkCommands } from '@/bridge/BridgeCommands';
 import { type Json, jsonObjects, jsonStrings, optBoolean, optInt, optJSONArray, optJSONObject, optText } from '@/bridge/Json';
 import { Qgc } from '@/bridge/Qgc';
 import { useQgcPath, useQgcValue } from '@/bridge/QgcState';
 import { stageFile, stagedLocation, unstage, unstageAll } from '@/core/files';
+import { cloudLink, cloudLinks } from '@/modules/cloudLink';
 import { forgetSaveable, useBackHandler, useLaunchedEffect, useSaveable, useTicker } from '@/kotlin/Compose';
 import { openDocument } from '@/kotlin/Platform';
 import { useValue } from '@/kotlin/State';
@@ -12,7 +13,6 @@ import { AlertDialog, Button, Checkbox, CircularProgressIndicator, DropdownMenu,
 import { type DrawableName } from '@/res/drawables';
 import { Drawable, MaterialIcon } from '@/res/Icon';
 import { aircast, md } from '@/theme/Colors';
-import { AIRCAST_CLOUD_NAME, AircastCloudFields, DEFAULT_ACCOUNT_SERVER, accountState, cloudApiBaseValid, cloudDeviceValid } from '@/ui/AircastCloud';
 import { LocalAppNavigation } from '@/ui/AppNavigation';
 import { useHasVehicle } from '@/ui/FlyState';
 import { MockLinkChoices, MockLinkFields, mockLinkArguments, preferredMockChoices } from '@/ui/MockLinkFields';
@@ -87,6 +87,7 @@ export type LinkRow = {
   editing: LinkEditing;
   host: string;
   url: string;
+  service: string;
   apiBase: string;
   deviceId: string;
   port: number;
@@ -107,6 +108,7 @@ export const LinkRow = (fields: Pick<LinkRow, 'index' | 'name' | 'statusLine' | 
   editing: LinkEditing.None,
   host: '',
   url: '',
+  service: '',
   apiBase: '',
   deviceId: '',
   port: 0,
@@ -148,6 +150,7 @@ export const linkRows = (view: Json | null): readonly LinkRow[] =>
       editing: linkEditingFrom(optText(link, 'editing')),
       host: optText(link, 'host'),
       url: optText(link, 'url'),
+      service: optText(link, 'service'),
       apiBase: optText(link, 'apiBase'),
       deviceId: optText(link, 'deviceId'),
       port: optInt(link, 'port'),
@@ -272,7 +275,7 @@ export const editWrites = (
   highLatency: boolean,
   framing: SerialFraming = SerialFraming(),
   logFile = '',
-  cloud: CloudEdit = { apiBase: '', deviceId: '' },
+  cloud: CloudEdit = { service: '', apiBase: '', deviceId: '' },
 ): readonly LinkWrite[] => {
   const common: readonly LinkWrite[] = [
     ['name', name],
@@ -614,7 +617,7 @@ const BluetoothPicker = ({ chosen, onPick }: { chosen: BluetoothDeviceChoice | n
   );
 };
 
-export type CloudEdit = { apiBase: string; deviceId: string };
+export type CloudEdit = { service: string; apiBase: string; deviceId: string };
 
 export type LinkEdit = {
   name: string;
@@ -632,7 +635,7 @@ export type LinkEdit = {
 export const linkEdit = (row: LinkRow): LinkEdit => ({
   name: row.name,
   host: row.editing === LinkEditing.Url ? row.url : row.host,
-  cloud: { apiBase: row.apiBase, deviceId: row.deviceId },
+  cloud: { service: row.service, apiBase: row.apiBase, deviceId: row.deviceId },
   port: String(row.port),
   portName: row.portName,
   baud: row.baud > 0 ? row.baud : DEFAULT_BAUD,
@@ -652,7 +655,7 @@ export const editError = (editing: LinkEditing, edit: LinkEdit, udpDefault: stri
   if (editing === LinkEditing.PortOnly) return linkFormError(LinkType.Udp, '', edit.port, udpDefault);
   if (editing === LinkEditing.HostAndPort) return inPortRange(editedPort(editing, edit.port, udpDefault)) ? null : 'Port must be a number between 1 and 65535.';
   if (editing === LinkEditing.Url) return webSocketUrlError(webSocketAddress(edit.host));
-  if (editing === LinkEditing.Cloud) return cloudApiBaseValid(edit.cloud.apiBase) && cloudDeviceValid(edit.cloud.deviceId) ? null : '';
+  if (editing === LinkEditing.Cloud) return cloudLink(edit.cloud.service)?.valid(edit.cloud.apiBase, edit.cloud.deviceId) ? null : '';
   return null;
 };
 
@@ -806,8 +809,9 @@ const EditLinkFields = ({
   if (editing === LinkEditing.Serial) {
     return <SerialPortFields ports={ports} bauds={bauds} portName={edit.portName} baud={edit.baud} enabled={enabled} onPort={(it) => onEdit({ ...edit, portName: it })} onBaud={(it) => onEdit({ ...edit, baud: it })} />;
   }
-  if (editing === LinkEditing.Cloud) {
-    return <AircastCloudFields apiBase={edit.cloud.apiBase} deviceId={edit.cloud.deviceId} showErrors onApiBase={(it) => onEdit({ ...edit, cloud: { ...edit.cloud, apiBase: it } })} onDeviceId={(it) => onEdit({ ...edit, cloud: { ...edit.cloud, deviceId: it } })} />;
+  const Cloud = cloudLink(edit.cloud.service)?.Fields;
+  if (editing === LinkEditing.Cloud && Cloud !== undefined) {
+    return <Cloud apiBase={edit.cloud.apiBase} deviceId={edit.cloud.deviceId} showErrors onApiBase={(it) => onEdit({ ...edit, cloud: { ...edit.cloud, apiBase: it } })} onDeviceId={(it) => onEdit({ ...edit, cloud: { ...edit.cloud, deviceId: it } })} />;
   }
   if (editing === LinkEditing.Url) {
     return (
@@ -879,7 +883,7 @@ const EditLinkPage = ({ row, onDismiss, onSaved, className }: { row: LinkRow; on
   const ports = useMemo(() => serialPortChoices(linksJson), [linksJson]);
   const udpDefault = udpDefaultOf(useQgcValue(UDP_LISTEN_PORT));
   const editable = linkRows(linksJson).find((it) => it.index === row.index)?.heard !== true;
-  const about = linkKind(row.type).about;
+  const about = linkKind(row.type, row.service).about;
   const listenPort = String(editedPort(row.editing, edit.port, udpDefault));
   const serverError = error !== null && error === serverFormError(server, listenPort) ? error : null;
   const typedServer = row.editing === LinkEditing.PortOnly ? udpServer(server, listenPort) : null;
@@ -972,7 +976,7 @@ const EditLinkPage = ({ row, onDismiss, onSaved, className }: { row: LinkRow; on
   );
 };
 
-export type LinkKind = { type: LinkType; title: string; detail: string; about: string };
+export type LinkKind = { type: LinkType; service: string; title: string; detail: string; about: string };
 
 export const PILOT_LINK_ORDER: readonly LinkType[] = [LinkType.WebSocket, LinkType.Udp, LinkType.Serial, LinkType.Bluetooth, LinkType.AircastCloud, LinkType.Tcp];
 export const TOOL_LINK_ORDER: readonly LinkType[] = [LinkType.LogReplay, LinkType.Mock];
@@ -981,17 +985,19 @@ const LINK_KINDS: Record<Exclude<LinkType['name'], 'Other'>, readonly [string, s
   Udp: ['Wi-Fi or network (UDP)', 'Aircraft sends to this device', 'Listens on a port for telemetry the aircraft or its radio sends to this device.'],
   Serial: ['USB telemetry radio', 'MAVLink radio on USB', 'A telemetry radio or flight controller plugged into this device over USB.'],
   Bluetooth: ['Bluetooth radio', 'Paired telemetry radio', 'A radio paired with or near this device over Bluetooth.'],
-  AircastCloud: ['Aircast Cloud', 'Backup link via your account', 'A backup link to the aircraft through your Aircast account.'],
+  AircastCloud: ['Cloud', 'Backup link via your account', 'A backup link to the aircraft through your account.'],
   Tcp: ['Connect to an address (TCP)', 'You have an address and port', 'Aircast calls the address and port you enter, like sitl.aircast.one:5760: a simulator, a ground station or a bridge that is listening.'],
   LogReplay: ['Replay a flight log', 'Play back a saved log', 'Plays back a saved telemetry log as if the vehicle were connected.'],
   Mock: ['Simulated vehicle', 'Try the app without hardware', 'A simulated vehicle for trying the app without hardware. It is not saved, so it ends when the app restarts.'],
   WebSocket: ['Network (WebSocket)', 'MAVLink over WebSocket', 'A browser cannot open UDP or TCP sockets, so it reaches the aircraft through a MAVLink WebSocket, such as a bridge on the ground station or the aircraft. The link is saved and reconnects when the page opens again.'],
 };
 
-export const linkKind = (type: LinkType): LinkKind => {
-  if (type.name === 'Other') return { type, title: linkTypeLabel(type), detail: '', about: '' };
+export const linkKind = (type: LinkType, service = ''): LinkKind => {
+  const cloud = cloudLink(service);
+  if (cloud !== null) return { type, service, title: cloud.title, detail: cloud.detail, about: cloud.about };
+  if (type.name === 'Other') return { type, service, title: linkTypeLabel(type), detail: '', about: '' };
   const [title, detail, about] = LINK_KINDS[type.name];
-  return { type, title, detail, about };
+  return { type, service, title, detail, about };
 };
 
 export const pilotLinkKinds = (offered: readonly LinkType[], radioPlugged: boolean): readonly LinkType[] =>
@@ -1015,6 +1021,7 @@ export type LinkDraft = {
   replayLog: string;
   apiBase: string;
   deviceId: string;
+  service: string;
   mock: MockLinkChoices;
 };
 
@@ -1031,8 +1038,9 @@ export const LinkDraft = (fields: Pick<LinkDraft, 'type'> & Partial<LinkDraft>):
   highLatency: false,
   device: null,
   replayLog: '',
-  apiBase: DEFAULT_ACCOUNT_SERVER,
+  apiBase: cloudLink(fields.service ?? '')?.server ?? '',
   deviceId: '',
+  service: '',
   mock: MockLinkChoices(),
   ...fields,
 });
@@ -1049,14 +1057,14 @@ export const withPluggedPort = (draft: LinkDraft, ports: readonly SerialPortChoi
 export const suggestedLinkName = (draft: LinkDraft, ports: readonly SerialPortChoice[], udpDefault: string): string => {
   if (draft.type === LinkType.Serial) return autoSerialName(portLabel(ports, draft.portName));
   if (draft.type === LinkType.LogReplay) return REPLAY_LINK_NAME;
-  if (draft.type === LinkType.AircastCloud) return AIRCAST_CLOUD_NAME;
+  if (draft.type === LinkType.AircastCloud) return cloudLink(draft.service)?.name ?? '';
   if (draft.type === LinkType.Bluetooth) return draft.device?.name ?? '';
   return autoLinkName(draft.type, draft.host, shownPort(draft, udpDefault));
 };
 
 export const draftError = (draft: LinkDraft, udpDefault: string, taken: readonly string[], anyPorts: boolean): string | null => {
   if (draft.type === LinkType.Mock) return null;
-  if (draft.type === LinkType.AircastCloud) return cloudApiBaseValid(draft.apiBase) && cloudDeviceValid(draft.deviceId) ? null : '';
+  if (draft.type === LinkType.AircastCloud) return cloudLink(draft.service)?.valid(draft.apiBase, draft.deviceId) ? null : '';
   if (draft.type === LinkType.Bluetooth) return draft.device === null ? 'Pick a Bluetooth device.' : null;
   if (draft.type === LinkType.LogReplay) return draft.replayLog.trim() === '' ? 'Choose a log file to replay.' : null;
   if (draft.type === LinkType.Serial) return serialFormError(draft.portName, draft.baud, taken, draft.name, anyPorts);
@@ -1078,14 +1086,9 @@ export const addOutcome = (created: boolean, saved: boolean): AddOutcome => (cre
 
 export const addFailure = (type: LinkType): string => (type === LinkType.Mock ? 'Could not start the simulated vehicle.' : 'Could not add that link.');
 
-const createCloudLink = async (draft: LinkDraft, name: string): Promise<boolean> => {
-  await AccountCommands.setApiBase(draft.apiBase);
-  return LinkCommands.createAircastCloud(name, draft.apiBase, draft.deviceId);
-};
-
 const createLink = async (draft: LinkDraft, name: string, port: number, staged: string | null): Promise<boolean> => {
   if (draft.type === LinkType.Mock) return LinkCommands.startMock([...mockLinkArguments(draft.mock)]);
-  if (draft.type === LinkType.AircastCloud) return createCloudLink(draft, name);
+  if (draft.type === LinkType.AircastCloud) return cloudLink(draft.service)?.create(name, draft.apiBase, draft.deviceId) ?? false;
   if (draft.type === LinkType.LogReplay) return staged !== null && (await LinkCommands.createLogReplay(name, staged)) && connectNamed(name);
   if (draft.type === LinkType.Bluetooth) return draft.device !== null && LinkCommands.createBluetooth(name, draft.device.name, draft.device.address);
   if (draft.type === LinkType.Serial) return (await LinkCommands.createSerial(name, draft.portName, draft.baud)) && (await writeNewLinkFraming(name, draft.framing)) && connectNamed(name);
@@ -1105,6 +1108,7 @@ const addLink = async (draft: LinkDraft, name: string, udpDefault: string, repla
 
 const AddLinkPage = ({ onDismiss, onAdded, className }: { onDismiss: () => void; onAdded: () => void; className?: string }) => {
   const [type, setType] = useSaveable<LinkType | null>(`${ADD_LINK_FORM}type`, () => null);
+  const [service, setService] = useSaveable(`${ADD_LINK_FORM}service`, () => '');
   const [transmitter, setTransmitter] = useSaveable(`${ADD_LINK_FORM}transmitter`, () => false);
   const backToTypes = () => {
     forgetSaveable(ADD_LINK_DRAFT);
@@ -1113,31 +1117,36 @@ const AddLinkPage = ({ onDismiss, onAdded, className }: { onDismiss: () => void;
   const linksJson = useQgcPath(LINKS_VIEW);
   const ports = useMemo(() => serialPortChoices(linksJson), [linksJson]);
   const offered = useMemo(() => addableLinkTypes(linksJson, __DESKTOP__), [linksJson]);
-  const [cloudOffered, setCloudOffered] = useState(false);
+  const [clouds, setClouds] = useState<readonly string[]>([]);
   useLaunchedEffect([], async (scope) => {
-    const offeredNow = accountState(await AccountCommands.state()) !== null;
-    if (scope.isActive()) setCloudOffered(offeredNow);
+    const asked = await Promise.all(cloudLinks().map(async (it) => ((await it.offered()) ? [it.service] : [])));
+    if (scope.isActive()) setClouds(asked.flat());
   });
-  const choices = [...offered, ...[LinkType.AircastCloud].filter((it) => cloudOffered && linkTypeIds(linksJson).has(it))];
+  const choices = [...offered, ...[LinkType.AircastCloud].filter((it) => clouds.length > 0 && linkTypeIds(linksJson).has(it))];
+  const kinds = (it: LinkType): readonly LinkKind[] => (it === LinkType.AircastCloud ? clouds.map((cloud) => linkKind(it, cloud)) : [linkKind(it)]);
   useBackHandler(type === null && !transmitter, onDismiss);
 
   if (transmitter) return <RcTransmitterPage onBack={() => setTransmitter(false)} onDone={onAdded} className={className} />;
   if (type === LinkType.WebSocket) return <WebSocketLinkPage onBack={backToTypes} onAdded={onAdded} className={className} />;
-  if (type !== null) return <AddLinkDetails type={type} onBack={backToTypes} onAdded={onAdded} className={className} />;
+  if (type !== null) return <AddLinkDetails type={type} service={service} onBack={backToTypes} onAdded={onAdded} className={className} />;
 
-  const row = (kind: LinkKind) => <SetupRow key={kind.type.name} title={kind.title} subtitle={kind.detail} icon={linkIcon(kind.type)} onClick={() => setType(kind.type)} />;
+  const pick = (kind: LinkKind) => {
+    setService(kind.service);
+    setType(kind.type);
+  };
+  const row = (kind: LinkKind) => <SetupRow key={`${kind.type.name}${kind.service}`} title={kind.title} subtitle={kind.detail} icon={linkIcon(kind.type)} onClick={() => pick(kind)} />;
   const tools = toolLinkKinds(choices);
   return (
     <>
       <OverridePageHeading title="Add a link" onBack={onDismiss} />
       <PageColumn title="Add a link" backLabel="Back to links" onBack={onDismiss} className={className} padded={false}>
         <SectionHeader text="Connect over" />
-        {pilotLinkKinds(choices, ports.length > 0).map(linkKind).map(row)}
+        {pilotLinkKinds(choices, ports.length > 0).flatMap(kinds).map(row)}
         {choices.includes(LinkType.Serial) ? <SetupRow title={RC_TRANSMITTER.title} subtitle={RC_TRANSMITTER.detail} icon={linkIcon(LinkType.Serial)} onClick={() => setTransmitter(true)} /> : null}
         {tools.length > 0 ? (
           <>
             <SectionHeader text="Other" />
-            {tools.map(linkKind).map(row)}
+            {tools.flatMap(kinds).map(row)}
           </>
         ) : null}
       </PageColumn>
@@ -1217,8 +1226,9 @@ const NewLinkFields = ({
       </OutlinedButton>
     );
   }
-  if (draft.type === LinkType.AircastCloud) {
-    return <AircastCloudFields apiBase={draft.apiBase} deviceId={draft.deviceId} showErrors={cloudErrors} onApiBase={(it) => onDraft({ ...draft, apiBase: it })} onDeviceId={(it) => onDraft({ ...draft, deviceId: it })} />;
+  const Cloud = cloudLink(draft.service)?.Fields;
+  if (draft.type === LinkType.AircastCloud && Cloud !== undefined) {
+    return <Cloud apiBase={draft.apiBase} deviceId={draft.deviceId} showErrors={cloudErrors} onApiBase={(it) => onDraft({ ...draft, apiBase: it })} onDeviceId={(it) => onDraft({ ...draft, deviceId: it })} />;
   }
   if (draft.type === LinkType.Bluetooth) return <BluetoothPicker chosen={draft.device} onPick={(it) => onDraft({ ...draft, device: it })} />;
   if (draft.type === LinkType.Serial) {
@@ -1367,7 +1377,7 @@ const WebSocketLinkPage = ({ onBack, onAdded, className }: { onBack: () => void;
   );
 };
 
-const AddLinkDetails = ({ type, onBack, onAdded, className }: { type: LinkType; onBack: () => void; onAdded: () => void; className?: string }) => {
+const AddLinkDetails = ({ type, service, onBack, onAdded, className }: { type: LinkType; service: string; onBack: () => void; onAdded: () => void; className?: string }) => {
   const linksJson = useQgcPath(LINKS_VIEW);
   const ports = useMemo(() => serialPortChoices(linksJson), [linksJson]);
   const bauds = useMemo(() => {
@@ -1377,7 +1387,7 @@ const AddLinkDetails = ({ type, onBack, onAdded, className }: { type: LinkType; 
   const taken = useMemo(() => linkRows(linksJson).map((it) => it.name), [linksJson]);
   const udpDefault = udpDefaultOf(useQgcValue(UDP_LISTEN_PORT));
   const navigation = useContext(LocalAppNavigation);
-  const [typed, setTyped] = useSaveable(`${ADD_LINK_DRAFT}${type.name}`, () => LinkDraft({ type, port: portFor(type, udpDefault), mock: preferredMockChoices(linksJson), autoConnect: rememberedByDefault(type) }));
+  const [typed, setTyped] = useSaveable(`${ADD_LINK_DRAFT}${type.name}`, () => LinkDraft({ type, service, port: portFor(type, udpDefault), mock: preferredMockChoices(linksJson), autoConnect: rememberedByDefault(type) }));
   const [replayFile, setReplayFile] = useSaveable<File | null>(`${ADD_LINK_DRAFT}${type.name}.replay`, () => null);
   const draft = withPluggedPort(typed, ports);
   const [advanced, setAdvanced] = useSaveable(`${ADD_LINK_DRAFT}${type.name}.advanced`, () => false);
@@ -1406,7 +1416,7 @@ const AddLinkDetails = ({ type, onBack, onAdded, className }: { type: LinkType; 
     setTyped(changed);
     if (fieldError !== null) setError(null);
   };
-  const title = linkKind(type).title;
+  const { title, about } = linkKind(type, service);
 
   useBackHandler(true, onBack);
   const dial = async (name: string, host: string, port: string) => {
@@ -1450,7 +1460,7 @@ const AddLinkDetails = ({ type, onBack, onAdded, className }: { type: LinkType; 
       <OverridePageHeading title={title} onBack={onBack} />
       <PageColumn title={title} backLabel="Back to link types" onBack={onBack} className={className}>
         <Text typography="bodyMedium" color={md('onSurfaceVariant')}>
-          {linkKind(type).about}
+          {about}
         </Text>
         <NewLinkFields
           draft={draft}

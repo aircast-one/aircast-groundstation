@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 
 use crate::router::Backend;
-use crate::view::VIEWS;
 
 pub const DEPS: &[&str] = &[];
 
@@ -86,7 +85,7 @@ pub fn contract_view(_backend: &dyn Backend, _args: &[String]) -> Value {
     json!({
         "kind": "object",
         "class": "Contract",
-        "paths": VIEWS.iter().map(|v| v.path).collect::<Vec<_>>(),
+        "paths": crate::view::all().map(|v| v.path).collect::<Vec<_>>(),
         "enumerations": enumerations(),
         "nullableUnwitnessed": NULLABLE_UNWITNESSED,
     })
@@ -184,7 +183,7 @@ mod tests {
             json!(NOTICE_KINDS),
             "both heads read the host root directly and each spells these three kinds itself - Android drops navigation from its banners and routes a tab, macOS keeps it and refuses any destination but setup. Neither policy belongs here, but the DOMAIN does: a fourth kind added to QGCHostNotices::token would otherwise be silently unhandled by whichever head nobody remembered to tell. QGCCoreCTest pins this list against the C++ enum, because nothing in Rust can see it"
         );
-        assert!(VIEWS.iter().any(|v| v.path == "view.contract"));
+        assert!(crate::view::all().any(|v| v.path == "view.contract"));
         let pages: Vec<Value> = crate::setup::PAGES
             .iter()
             .flat_map(|(_, pages)| pages.iter().map(|p| json!(p)))

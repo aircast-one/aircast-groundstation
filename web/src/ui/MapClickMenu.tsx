@@ -7,11 +7,11 @@ import { useKeyedState, useLaunchedEffect } from '@/kotlin/Compose';
 import { mutableStateOf, useValue } from '@/kotlin/State';
 import { coerceAtLeast, format } from '@/kotlin/Std';
 import { Button, HorizontalDivider, ListItem, OutlinedButton, OutlinedTextField, Slider, Switch, Text, type SheetAnchor } from '@/m3';
+import { showMapView } from '@/modules/mapView';
 import { AircastSheet } from '@/map/AircastSheet';
 import { typedNumber } from '@/map/AltitudeEntry';
 import { GOTO_CARD_WIDTH, type GotoCardSide, LocalFlyMapEdits } from '@/map/FlyMapEdits';
 import { type LoiterEdit, loiterEditNumber } from '@/map/GotoMarker';
-import { Map3d } from '@/map/Map3d';
 import { type ClosedRange } from '@/map/SettingStepper';
 import { MINIMUM_CIRCLE_RADIUS_METRES } from '@/map/MissionLayers';
 import { OrbitCircle } from '@/map/OrbitMarker';
@@ -33,10 +33,6 @@ export const MAP_CLICK_PATH = 'view.mapClick';
 export type MapPoint = { readonly latitude: number; readonly longitude: number };
 
 export const ORBIT_ACTION = 'Orbit';
-
-export const LOOK_3D_ACTION = 'Look3d';
-
-export const opensMap3d = (action: MapClickAction): boolean => action.id === LOOK_3D_ACTION;
 
 export const RETURN_HOME_INSTEAD = 'Return home instead';
 
@@ -219,7 +215,7 @@ export const MapClickMenu = ({ point, anchor, only = null, onDismiss }: { point:
   const desktop = useDesktopLayout();
 
   const ran = (action: MapClickAction) => {
-    if (opensMap3d(action)) Map3d.show(true);
+    showMapView(action.id);
     onDismiss();
   };
 

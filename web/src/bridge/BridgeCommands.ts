@@ -10,7 +10,6 @@ const LINKS_CONNECT = 'links.createConnectedLink';
 const LINKS_REMOVE = 'links.removeConfiguration';
 const LINKS_CONFIGURATIONS = 'links.linkConfigurations';
 const LINK_SUBJECT = 'The link';
-const LINKS_CREATE_CLOUD = 'links.createAircastCloudLink';
 const LINKS_CREATE_WEBSOCKET = 'links.createWebSocketLink';
 const LINKS_CREATE_DEVICE_UDP = 'links.createDeviceUdpLink';
 const LINKS_CREATE_REPLAY = 'links.createLogReplayConfiguration';
@@ -20,11 +19,6 @@ const LINKS_CREATE_BLUETOOTH = 'links.createBluetoothLink';
 const LINKS_CREATE_SERIAL = 'links.createSerialConfiguration';
 const LINKS_CREATE_SUPPORT = 'links.createMavlinkForwardingSupportLink';
 const LINKS_START_MOCK = 'links.startMockLink';
-const ACCOUNT_STATE = 'account';
-const ACCOUNT_API_BASE = 'account.apiBase';
-const ACCOUNT_SIGN_IN = 'account.signIn';
-const ACCOUNT_SIGN_OUT = 'account.signOut';
-const ACCOUNT_CANCEL_SIGN_IN = 'account.cancelSignIn';
 const PLAN_REDO = 'plan.redo';
 const PLAN_UNDO_TRACKING = 'plan.undoTracking';
 const PLAN_REMOVE_ALL_FROM_VEHICLE = 'plan.removeAllFromVehicle';
@@ -58,9 +52,6 @@ const ESC_CALIBRATION_START = 'escCalibration.start';
 const ESC_CALIBRATION_CLOSE = 'escCalibration.close';
 const SUB_MOTORS_OPEN = 'apmSubMotors.open';
 const SUB_MOTORS_TEST = 'apmSubMotors.test';
-const PACKET_RADIO_REFRESH = 'packetRadio.refreshAdapters';
-const INSPECTOR_MESSAGE_INTERVAL = 'mavlinkInspector.setMessageInterval';
-const INSPECTOR_ACTIVE_SYSTEM = 'mavlinkInspector.setActiveSystem';
 const GIMBAL_CONTROL = 'gimbal.control';
 const FIRST_RUN_SHOWN = 'firstRun.markShown';
 const BETA_DIAGNOSTICS_ACCEPT = 'betaDiagnostics.accept';
@@ -76,7 +67,6 @@ export const LinkCommands = {
   signIn: async (configuration: string): Promise<boolean> => (await Qgc.invokeResult(LINKS_SIGN_IN, configuration)) === true,
   remove: (configuration: string, name: string): Promise<string | null> => Qgc.refusalOfSubject(LINK_SUBJECT, LINKS_REMOVE, configuration, name),
   disconnect: (index: number): Promise<string | null> => Qgc.refusalOfSubject(LINK_SUBJECT, `${LINKS_CONFIGURATIONS}.${index}.link.disconnect`),
-  createAircastCloud: async (name: string, apiBase: string, deviceId: string): Promise<boolean> => (await Qgc.invokeResult(LINKS_CREATE_CLOUD, name, apiBase, deviceId)) === true,
   createWebSocket: async (name: string, url: string): Promise<boolean> => (await Qgc.invokeResult(LINKS_CREATE_WEBSOCKET, name, url)) === true,
   createDeviceUdp: async (name: string, host: string, port: number): Promise<boolean> => (await Qgc.invokeResult(LINKS_CREATE_DEVICE_UDP, name, host, port)) === true,
   createLogReplay: async (name: string, log: string): Promise<boolean> => (await Qgc.invokeResult(LINKS_CREATE_REPLAY, name, log)) === true,
@@ -86,14 +76,6 @@ export const LinkCommands = {
   createSerial: async (name: string, port: string, baud: number): Promise<boolean> => (await Qgc.invokeResult(LINKS_CREATE_SERIAL, name, port, baud)) === true,
   createSupportForwarding: (): Promise<boolean> => Qgc.invoke(LINKS_CREATE_SUPPORT),
   startMock: async (args: unknown[]): Promise<boolean> => (await Qgc.invokeResult(LINKS_START_MOCK, ...args)) === true,
-};
-
-export const AccountCommands = {
-  state: (): Promise<Json> => Qgc.get(ACCOUNT_STATE),
-  setApiBase: (apiBase: string): Promise<boolean> => Qgc.set(ACCOUNT_API_BASE, apiBase),
-  signIn: (): Promise<boolean> => Qgc.invoke(ACCOUNT_SIGN_IN),
-  signOut: (): Promise<boolean> => Qgc.invoke(ACCOUNT_SIGN_OUT),
-  cancelSignIn: (): Promise<boolean> => Qgc.invoke(ACCOUNT_CANCEL_SIGN_IN),
 };
 
 export const PlanCommands = {
@@ -141,9 +123,6 @@ export const SetupCommands = {
   closeEscCalibration: (): Promise<boolean> => Qgc.invoke(ESC_CALIBRATION_CLOSE),
   openSubMotors: (): Promise<boolean> => Qgc.invoke(SUB_MOTORS_OPEN),
   testSubMotor: (motor: number, value: number): Promise<boolean> => Qgc.invoke(SUB_MOTORS_TEST, motor, value),
-  refreshPacketRadios: (): Promise<boolean> => Qgc.invoke(PACKET_RADIO_REFRESH),
-  setInspectorMessageInterval: (rate: number): Promise<boolean> => Qgc.invoke(INSPECTOR_MESSAGE_INTERVAL, rate),
-  setInspectorSystem: (system: number): Promise<boolean> => Qgc.invoke(INSPECTOR_ACTIVE_SYSTEM, system),
   takeGimbalControlRefusal: (): Promise<string | null> => Qgc.refusalOf(GIMBAL_CONTROL, true),
 };
 

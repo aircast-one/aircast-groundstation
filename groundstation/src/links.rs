@@ -42,7 +42,7 @@ fn editing(kind: &str) -> &'static str {
         "logReplay" => "logFile",
         "bluetooth" => "device",
         "websocket" => "url",
-        "aircastCloud" => "cloud",
+        "aircastCloud" if crate::modules::clouds().next().is_some() => "cloud",
         _ => "none",
     }
 }
@@ -155,6 +155,7 @@ pub fn link_json_with(index: usize, element: &Value, quiet: &[String]) -> Value 
         "dynamic": flag("dynamic"),
         "host": host,
         "url": text("url"),
+        "service": text("service"),
         "apiBase": text("apiBase"),
         "deviceId": text("deviceId"),
         "port": number("port").or_else(|| number("localPort")),
@@ -608,19 +609,6 @@ mod tests {
             "a link that is reconnecting tells the head, so it is not marked Connected beside its Reconnecting line"
         );
         assert_eq!(tcp["linkDown"], false);
-        let cloud = link_json(
-            1,
-            &json!({ "name": "Aircast cloud", "linkKind": "aircastCloud", "summary": "Aircast cloud \u{b7} zzz", "apiBase": "https://api.aircast.one", "deviceId": "zzz" }),
-        );
-        assert_eq!(
-            (
-                cloud["editing"].as_str(),
-                cloud["apiBase"].as_str(),
-                cloud["deviceId"].as_str()
-            ),
-            (Some("cloud"), Some("https://api.aircast.one"), Some("zzz")),
-            "a cloud link with a mistyped device is fixed in place too"
-        );
         assert_eq!(
             socket["statusLine"], "Reconnecting \u{b7} wss://sitl.aircast.one/ws/mavlink",
             "an open link whose host lost the socket reconnects instead of waiting for a vehicle it cannot hear"

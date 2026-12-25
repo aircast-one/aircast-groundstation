@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import one.aircast.android.R
+import one.aircast.android.modules.IndicatorCell
+import one.aircast.android.modules.rememberIndicators
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -155,14 +157,14 @@ private fun gpsColour(fix: FixLevel): Color = when (fix) {
 @Composable
 fun StatusPill(modifier: Modifier = Modifier) {
     val rtk = rememberRtkStatus()
-    val gcsBattery = rememberGcsBattery()
-    if (!statusPillShown(hasVehicle(), rtk != null, gcsBattery != null)) return
+    val indicators = rememberIndicators()
+    if (!statusPillShown(hasVehicle(), rtk != null, indicators.any { it.indicator.standalone && it.body != null })) return
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.background(osdBackdrop(Color.Black.copy(alpha = 0.45f)), CircleShape).pointerInput(Unit) {},
     ) {
         val narrow = flyIsPortrait() || maxWidth < NARROW_PILL_WIDTH
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.aircast.outdoorForeground, LocalCompactStatus provides true, LocalNarrowStatus provides narrow) {
-            StatusReadingsInline(rtk, gcsBattery, Modifier.padding(end = stripGap(narrow), top = 6.dp, bottom = 6.dp))
+            StatusReadingsInline(rtk, indicators, Modifier.padding(end = stripGap(narrow), top = 6.dp, bottom = 6.dp))
         }
     }
 }
@@ -187,17 +189,17 @@ private fun Modifier.leadingGap(gap: Dp): Modifier = layout { measurable, constr
     layout(placeable.width + offset, placeable.height) { placeable.place(offset, 0) }
 }
 
-internal fun statusPillShown(vehicle: Boolean, rtk: Boolean, gcsBattery: Boolean): Boolean = vehicle || rtk || gcsBattery
+internal fun statusPillShown(vehicle: Boolean, rtk: Boolean, standalone: Boolean): Boolean = vehicle || rtk || standalone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StatusReadingsInline(rtk: RtkStatus?, gcsBattery: GcsBatteryReading?, modifier: Modifier = Modifier) {
+internal fun StatusReadingsInline(rtk: RtkStatus?, indicators: List<IndicatorCell>, modifier: Modifier = Modifier) {
     val navigation = LocalAppNavigation.current
     val available = hasVehicle()
     if (!available) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.leadingGap(STRIP_GAP)) { RtkIndicatorCell(rtk) }
-            Box(Modifier.leadingGap(STRIP_GAP)) { GcsBatteryCell(gcsBattery) }
+            indicators.filter { it.indicator.standalone }.forEach { Box(Modifier.leadingGap(STRIP_GAP)) { it.body?.invoke() } }
         }
         return
     }
@@ -231,7 +233,7 @@ internal fun StatusReadingsInline(rtk: RtkStatus?, gcsBattery: GcsBatteryReading
         modifier.alpha(if (live) 1f else 0.45f).horizontalScroll(rememberScrollState()).padding(end = if (layout.editing) BADGE_SIZE / 2 else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val cells: List<Pair<String, @Composable () -> Unit>> = listOf(
+        val own: List<Pair<String, @Composable () -> Unit>> = listOf(
             "battery" to {
                 Row(horizontalArrangement = Arrangement.spacedBy(BATTERY_GAP), verticalAlignment = Alignment.CenterVertically) {
                     val limiting = batteries.minByOrNull { batteryPercent(it.text) ?: Int.MAX_VALUE }
@@ -267,12 +269,13 @@ internal fun StatusReadingsInline(rtk: RtkStatus?, gcsBattery: GcsBatteryReading
             "joystick" to { JoystickIndicatorCell() },
             "usbRadio" to { UsbRadioCell() },
             "remoteId" to { RemoteIdIndicatorCell() },
-            "gpsResilience" to { GpsResilienceCell() },
             "rtk" to { RtkIndicatorCell(rtk) },
-            "gcsBattery" to { GcsBatteryCell(gcsBattery) },
             "gimbal" to { GimbalIndicatorCell() },
             "supportForwarding" to { SupportForwardingCell() },
         )
+        val cells = own.flatMap { cell ->
+            listOf(cell) + indicators.filter { it.indicator.after == cell.first }.map { added -> Pair<String, @Composable () -> Unit>(added.indicator.key) { added.body?.invoke() } }
+        }
         val byKey = cells.toMap()
         val ordered = orderedKeys(cells.map { it.first }, layout.indicatorOrder)
         val compact = LocalCompactStatus.current && !layout.editing

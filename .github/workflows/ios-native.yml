@@ -5,6 +5,8 @@ on:
     paths:
       - 'ios/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/workflows/ios-native.yml'
   push:
     branches:
@@ -12,6 +14,8 @@ on:
     paths:
       - 'ios/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/workflows/ios-native.yml'
   workflow_dispatch:
 
@@ -94,6 +98,17 @@ jobs:
             device=$(iphone)
           fi
           test -n "$device" || { echo "No iPhone simulator is available on this runner"; xcrun simctl list devices available; exit 1; }
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcodebuild -project Aircast.xcodeproj -scheme Aircast -configuration Debug \
             -destination "platform=iOS Simulator,id=$device" CODE_SIGNING_ALLOWED=NO test \
+            | grep -E -A1 "error:|Test Case .* failed|Test Suite 'All tests' (passed|failed)|\*\* TEST (SUCCEEDED|FAILED)" ; test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Unit tests with only a module from another folder
+        working-directory: ios
+        run: |
+          echo examples/hello > ../modules.txt
+          ./modules.sh
+          xcodegen generate
+          xcodebuild -project Aircast.xcodeproj -scheme Aircast -configuration Debug \
+            -destination "platform=iOS Simulator,id=$DEVICE" CODE_SIGNING_ALLOWED=NO test \
             | grep -E -A1 "error:|Test Case .* failed|Test Suite 'All tests' (passed|failed)|\*\* TEST (SUCCEEDED|FAILED)" ; test "${PIPESTATUS[0]}" -eq 0

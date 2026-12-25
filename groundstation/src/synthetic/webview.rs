@@ -460,7 +460,7 @@ impl World {
                 .iter()
                 .map(|view| (view.orbit, view.size))
                 .collect::<Vec<_>>(),
-            crate::map3d::orbit,
+            crate::orbitcamera::current,
         );
         let target = read("view.syntheticView")
             .as_ref()

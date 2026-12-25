@@ -468,7 +468,7 @@ mod tests {
     #[test]
     fn the_events_the_core_raises_itself_are_never_asked_of_the_backend() {
         let core = Core::new(Fake::default());
-        let every_view: Vec<String> = view::VIEWS.iter().map(|v| v.path.to_string()).collect();
+        let every_view: Vec<String> = view::all().map(|v| v.path.to_string()).collect();
         core.watch("", &every_view);
         let raised_here: Vec<String> = core
             .backend

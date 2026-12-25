@@ -1,5 +1,6 @@
 package one.aircast.android.ui
 
+import one.aircast.android.modules.MODULES
 import one.aircast.map.aircast
 import one.aircast.android.bridge.VehicleCommands
 import androidx.compose.foundation.rememberScrollState
@@ -475,7 +476,7 @@ fun FlightActions(modifier: Modifier = Modifier, layout: FlyDeckLayout = FlyDeck
     val autodropStatus = pursuit?.takeIf { it.visible }
     val payload = remember(actionsJson) { payloadOf(actionsJson) }
     val automaticMissionPopups by qgcBool(settingControl("settings.flyViewSettings.enableAutomaticMissionPopups"))
-    val routeRecorder by qgcDerived(ROUTE_RECORDER_VIEW, ::routeRecorder)
+    val moduleTiles = MODULES.mapNotNull { it.moreTile { refused -> refusal = refused } }
     var missionReady by remember { mutableStateOf<Set<String>?>(null) }
     var popupDue by remember { mutableStateOf<GuidedOffer?>(null) }
 
@@ -728,8 +729,8 @@ fun FlightActions(modifier: Modifier = Modifier, layout: FlyDeckLayout = FlyDeck
                         .takeIf { preflightOffered(preflightJson) },
                     loiter?.let { offer -> MoreTile(offer.title, R.drawable.ic_my_location, true) { editingLoiter = offer } },
                     MoreTile("Payload", R.drawable.ic_payload, gripper.any { it.ready }) { showGripper = true }.takeIf { gripper.isNotEmpty() },
-                    routeTile(routeRecorder) { recording -> scope.launch { refusal = withContext(Dispatchers.Default) { toggleRoute(recording) } } },
                 ) +
+                moduleTiles +
                 extras.filter { offer -> entries.none { it.id == offer.id } && offer.id !in GRIPPER_ACTIONS }.map { offer ->
                     MoreTile(offer.title, guidedIcon(offer.id), offer.ready, offer.destructive) {
                         if (offer.id == PAUSE) {

@@ -197,7 +197,10 @@ pub fn offline_status_view(backend: &dyn Backend, _args: &[String]) -> Value {
     let shown = offline(&links, &watched, |name| {
         connecting_stalled(name, crate::hub::now_ms())
     });
-    let (account_status, sign_in_url) = crate::account::sign_in_progress();
+    let sign_in_url = crate::modules::clouds()
+        .map(|cloud| (cloud.sign_in_progress)().1)
+        .find(|url| !url.is_empty())
+        .unwrap_or_default();
     json!({
         "kind": "object",
         "class": "OfflineStatus",
@@ -208,7 +211,7 @@ pub fn offline_status_view(backend: &dyn Backend, _args: &[String]) -> Value {
         "noLinks": shown.no_links,
         "editAddress": shown.edit_address,
         "onDevice": shown.on_device,
-        "links": links.iter().filter(|l| l["dynamic"] != true).map(|l| offline_link(l, &account_status)).collect::<Vec<_>>(),
+        "links": links.iter().filter(|l| l["dynamic"] != true).map(|l| offline_link(l, account_status)).collect::<Vec<_>>(),
         "signInUrl": sign_in_url,
     })
 }
@@ -223,7 +226,13 @@ fn row_action(connected: bool, error: &str, remedy: &str) -> (&'static str, &'st
     }
 }
 
-fn offline_link(link: &Value, account_status: &str) -> Value {
+fn account_status(service: &str) -> String {
+    crate::modules::cloud(service)
+        .map(|cloud| (cloud.sign_in_progress)().0)
+        .unwrap_or_default()
+}
+
+fn offline_link(link: &Value, account_status: impl Fn(&str) -> String) -> Value {
     let error = link["lastError"].as_str().unwrap_or("");
     let summary = link["summary"].as_str().unwrap_or("");
     let connected = link["connected"] == true;
@@ -232,11 +241,11 @@ fn offline_link(link: &Value, account_status: &str) -> Value {
     let (action, action_label) =
         row_action(connected, error, link["errorRemedy"].as_str().unwrap_or(""));
     let progress = if action == "signIn" {
-        account_status
+        account_status(link["service"].as_str().unwrap_or(""))
     } else {
-        ""
+        String::new()
     };
-    let description = [address, error, progress]
+    let description = [address, error, &progress]
         .into_iter()
         .filter(|line| !line.is_empty())
         .collect::<Vec<_>>()
@@ -512,7 +521,7 @@ mod tests {
         let row = |name: &str, summary: &str, error: &str| {
             offline_link(
                 &json!({ "index": 0, "name": name, "summary": summary, "lastError": error, "connected": false }),
-                "",
+                |_| String::new(),
             )
         };
         let named_by_address = row("TCP sitl.aircast.one:5760", "sitl.aircast.one:5760", "");
@@ -534,7 +543,7 @@ mod tests {
         let row = |error: &str, remedy: &str, connected: bool| {
             let shown = offline_link(
                 &json!({ "index": 0, "name": "Aircast pi4 (cloud)", "summary": "", "lastError": error, "errorRemedy": remedy, "connected": connected }),
-                "Approve code ABCD in the browser to sign in.",
+                |_| "Approve code ABCD in the browser to sign in.".to_string(),
             );
             (
                 shown["action"].as_str().unwrap_or("").to_string(),

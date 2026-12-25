@@ -9,7 +9,6 @@ struct MapPoint: Equatable, Hashable {
 
 let ORBIT_ACTION = "Orbit"
 let GOTO_ACTION = "GoTo"
-let LOOK_3D_ACTION = "Look3d"
 let RETURN_HOME_INSTEAD = "Return home instead"
 
 struct GotoPreview: Equatable {
@@ -243,7 +242,7 @@ struct MapClickMenu: View {
         scope.launch {
             let answer = await offMain { send(action, point, nil) }
             guard !Task.isCancelled else { return }
-            if answer == nil && action.id == LOOK_3D_ACTION { Map3d.shared.show(true) }
+            if answer == nil { showMapView(action.id) }
             if answer == nil { onDismiss() } else { refused = answer }
         }
     }

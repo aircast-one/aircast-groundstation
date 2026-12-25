@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/build-config.json'
       - '.github/workflows/android-native.yml'
   push:
@@ -13,6 +15,8 @@ on:
     paths:
       - 'android/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/build-config.json'
       - '.github/workflows/android-native.yml'
   workflow_dispatch:
@@ -55,3 +59,9 @@ jobs:
       - name: Unit tests
         working-directory: android
         run: ./gradlew --no-daemon :app:testCoreDebugUnitTest
+
+      - name: Unit tests with only a module from another folder
+        working-directory: android
+        run: |
+          echo examples/hello > ../modules.txt
+          ./gradlew --no-daemon :app:testCoreDebugUnitTest

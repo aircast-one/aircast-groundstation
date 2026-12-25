@@ -28,3 +28,5 @@ fun invokeRefusal(path: String, args: String, fallback: String): String? =
 fun JSONObject.optText(key: String): String = if (isNull(key)) "" else optString(key)
 
 fun JSONArray.optText(index: Int): String = if (isNull(index)) "" else optString(index)
+
+fun JSONArray?.objects(): List<JSONObject> = this?.let { array -> (0 until array.length()).mapNotNull(array::optJSONObject) }.orEmpty()

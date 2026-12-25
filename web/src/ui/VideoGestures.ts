@@ -464,3 +464,9 @@ export const useRememberCameraStepper = (): CameraStepper => {
 };
 
 export const cameraStep = (swipe: VideoSwipe | null): number | null => (swipe === VideoSwipe.Left ? 1 : swipe === VideoSwipe.Right ? -1 : null);
+
+const WHEEL_ZOOM_RATE = 1.0 / 450.0;
+const WHEEL_LINE_PX = 16.0;
+const DOM_DELTA_LINE = 1;
+
+export const wheelScale = (deltaY: number, deltaMode: number): number => Math.exp(-(deltaMode === DOM_DELTA_LINE ? deltaY * WHEEL_LINE_PX : deltaY) * WHEEL_ZOOM_RATE);

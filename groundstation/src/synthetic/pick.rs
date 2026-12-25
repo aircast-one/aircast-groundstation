@@ -88,7 +88,7 @@ mod tests {
             heading: 0.0,
             pitch: -45.0,
             roll: 0.0,
-            fov: crate::map3d::FOV_DEG,
+            fov: crate::orbitcamera::FOV_DEG,
         };
         let (centre_lat, centre_lon) =
             ground_at(&looking_north, &meshes, [640.0, 360.0, 1280.0, 720.0])

@@ -1,6 +1,6 @@
 import { type Tab, TabEntries } from '@/app/MainActivity';
 import { type FlyView, FlyViewEntries } from '@/ui/FlyShell';
-import { REQUESTABLE_SHEETS } from '@/ui/FlyScreenState';
+import { requestableSheets } from '@/ui/FlyScreenState';
 
 export const DEBUG_UI_ACTION = 'one.aircast.android.DEBUG_UI';
 
@@ -53,7 +53,7 @@ export const debugCommand = (cmd: string | null, value: string | null): DebugRes
     case 'open':
       return value !== null && value.trim() !== ''
         ? success({ kind: 'Open', target: value })
-        : failure(`open needs a sheet (${[...REQUESTABLE_SHEETS, 'settings'].join(', ')}) or a flight action id, e.g. takeoff, rtl, land`);
+        : failure(`open needs a sheet (${[...requestableSheets(), 'settings'].join(', ')}) or a flight action id, e.g. takeoff, rtl, land`);
     default: return failure(`cmd must be one of ${DEBUG_COMMANDS}`);
   }
 };

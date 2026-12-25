@@ -1,4 +1,6 @@
+import type { FeatureCollection } from 'geojson';
 import { type HTMLAttributes, useContext, useEffect, useMemo, useState } from 'react';
+import { MODULES } from 'virtual:modules';
 import { type Json, jsonObjects, optInt, optJSONArray } from '@/bridge/Json';
 import { useLaunchedEffect, useUpdatedRef } from '@/kotlin/Compose';
 import { delay, same } from '@/kotlin/Std';
@@ -22,7 +24,6 @@ import { type MissionItem, PlanBridge, linksStartToHome, missionItems } from './
 import { RoiBridge } from './RoiMarker';
 import { ScaleBarView } from './ScaleBarView';
 import { type Survey, SurveyBridge } from './SurveyBridge';
-import { TrafficBridge, type TrafficMark } from './TrafficLayer';
 import { VEHICLES_VIEW, vehicleChoices } from './VehiclePicker';
 import { FlightMapPosition, type TrackPoint, VehicleMap, isPlottable } from './VehicleMap';
 
@@ -54,7 +55,7 @@ type FlownPlan = {
   readonly operator: TrackPoint | null;
   readonly operatorHeading: number;
   readonly shots: readonly TrackPoint[];
-  readonly traffic: readonly TrafficMark[];
+  readonly overlays: readonly FeatureCollection[];
   readonly gimbals: readonly GimbalAzimuth[];
   readonly roi: TrackPoint | null;
   readonly goto: GotoLocation | null;
@@ -77,7 +78,7 @@ const EMPTY_PLAN: FlownPlan = {
   operator: null,
   operatorHeading: NaN,
   shots: [],
-  traffic: [],
+  overlays: [],
   gimbals: [],
   roi: null,
   goto: null,
@@ -87,6 +88,8 @@ const EMPTY_PLAN: FlownPlan = {
   vehiclePlaced: false,
   home: null,
 };
+
+const mapOverlays = () => MODULES.flatMap((module) => module.overlays);
 
 const FLY_MISSION_ITEMS = 'view.flyMissionItems(geometry)';
 
@@ -105,9 +108,9 @@ const keptPlan = (held: FlownPlan, next: FlownPlan): FlownPlan =>
 const readFlownPlan = async (): Promise<FlownPlan> => {
   const [raw, fences, gcs] = await Promise.all([MapBridge.read(FLY_MISSION_ITEMS), FenceBridge.readFlown(), OperatorBridge.read()]);
   if (raw !== null) MapBridge.markReachable();
-  const [video, traffic, gimbals, roi, goto, orbit, vehicles] = await Promise.all([
+  const [video, overlays, gimbals, roi, goto, orbit, vehicles] = await Promise.all([
     VideoBridge.read(),
-    TrafficBridge.read(),
+    Promise.all(mapOverlays().map((overlay) => overlay.read())),
     GimbalBridge.read(),
     RoiBridge.read(),
     GotoBridge.read(),
@@ -128,7 +131,7 @@ const readFlownPlan = async (): Promise<FlownPlan> => {
     operator: operatorPoint(gcs),
     operatorHeading: operatorHeading(gcs),
     shots: shotPoints(video),
-    traffic,
+    overlays,
     gimbals,
     roi,
     goto,
@@ -162,7 +165,7 @@ export type FlyMapProps = {
   onPlainTap?: (() => void) | null;
   onMissionItemClick?: ((sequence: number) => void) | null;
   onRoiClick?: ((at: TrackPoint) => void) | null;
-  onTrafficClick?: (() => void) | null;
+  onOverlayClick?: ((sheet: string) => void) | null;
   clickMarker?: TrackPoint | null;
 };
 
@@ -178,9 +181,10 @@ export const FlyMap = ({
   onPlainTap = null,
   onMissionItemClick = null,
   onRoiClick = null,
-  onTrafficClick = null,
+  onOverlayClick = null,
   clickMarker = null,
 }: FlyMapProps) => {
+  const overlays = useMemo(mapOverlays, []);
   const [style, setStyle] = useState<string | null>(null);
   const [plan, setPlan] = useState<FlownPlan>(EMPTY_PLAN);
   const [centre, setCentre] = useState<TrackPoint | null>(null);
@@ -306,8 +310,9 @@ export const FlyMap = ({
               operatorHeading={plan.operatorHeading}
               surveys={plan.surveys}
               shots={plan.shots}
-              traffic={plan.traffic}
-              onTrafficClick={onTrafficClick}
+              overlays={overlays}
+              overlayFeatures={plan.overlays}
+              onOverlayClick={onOverlayClick}
               editable={false}
               onMapClick={onMapClick}
               onMissionItemClick={onMissionItemClick}

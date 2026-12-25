@@ -1,3 +1,4 @@
+import { MODULES } from 'virtual:modules';
 import { createContext, useContext, useEffect } from 'react';
 import { useUpdatedRef } from '@/kotlin/Compose';
 import { type MutableState, mutableStateListOf, mutableStateMapOf, mutableStateOf, useValue } from '@/kotlin/State';
@@ -60,11 +61,10 @@ const unprovided = new Proxy({} as FlyScreenState, {
 
 export const LocalFlyScreenState = createContext<FlyScreenState>(unprovided);
 
-export const TRAFFIC_SHEET = 'traffic';
 export const MENU_SHEET = 'menu';
 export const STATUS_ALL_SHEET = 'status-all';
 
-export const REQUESTABLE_SHEETS: ReadonlySet<string> = new Set([MENU_SHEET, 'readings', 'camera', 'gimbal', 'status', STATUS_ALL_SHEET, 'modes', TRAFFIC_SHEET]);
+export const requestableSheets = (): readonly string[] => [MENU_SHEET, 'readings', 'camera', 'gimbal', 'status', STATUS_ALL_SHEET, 'modes', ...MODULES.flatMap((module) => module.sheets)];
 
 export const OpenOnRequest = ({ name, open }: { name: string; open: () => void }) => {
   const flyScreen = useContext(LocalFlyScreenState);

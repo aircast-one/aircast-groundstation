@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseJson } from '@/bridge/Json';
 import { AnalyzePage, AnalyzePageEntries, analyzeGate, analyzeNote, analyzeStatus, analyzeSubtitle } from './AnalyzeScreen';
-import { inspectorRateText } from './InspectorScreen';
 import { SetupState } from './SetupRow';
 import { MessageSeverity, VehicleMessage } from './VehicleMessages';
 import { type VibrationAxis, type VibrationReading, vibrationCaveat } from './VibrationScreen';
@@ -32,7 +31,7 @@ describe('AnalyzeNoteTest', () => {
   });
 
   it('the rows this head cannot answer for carry nothing', () => {
-    expect([AnalyzePage.LogDownload, AnalyzePage.Inspector, AnalyzePage.GeoTag].map((page) => analyzeNote(page, true, NONE))).toEqual([null, null, null]);
+    expect([AnalyzePage.LogDownload, AnalyzePage.Firmware].map((page) => analyzeNote(page, true, NONE))).toEqual([null, null]);
   });
 
   it('theListShowsUnreadMessagesAndTheVibrationVerdict', () => {
@@ -61,14 +60,8 @@ describe('AnalyzeNoteTest', () => {
     expect(analyzeSubtitle(AnalyzePage.Vibration, [], null)).toBe(AnalyzePage.Vibration.description);
   });
 
-  it('the inspector row reads the total message rate', () => {
-    expect(inspectorRateText(parseJson('{"available":true,"messages":[{"rateHz":5.0},{"rateHz":10.4},{"rateHz":0}]}'))).toBe('15 messages/s');
-    expect(inspectorRateText(parseJson('{"available":true,"messages":[]}'))).toBeNull();
-    expect(analyzeSubtitle(AnalyzePage.Inspector, [], null, null)).toBe(AnalyzePage.Inspector.description);
-  });
-
   it('the pages QGCCorePlugin marks requiresVehicle say so with no vehicle, like AnalyzeView', () => {
-    expect(new Set(AnalyzePageEntries.filter((it) => analyzeGate(it, false) !== null))).toEqual(new Set([AnalyzePage.Vibration, AnalyzePage.Inspector, AnalyzePage.Console]));
+    expect(new Set(AnalyzePageEntries.filter((it) => analyzeGate(it, false) !== null))).toEqual(new Set([AnalyzePage.Vibration, AnalyzePage.Console]));
     expect(analyzeGate(AnalyzePage.Console, false)).toBe('Requires a connected vehicle');
     expect(AnalyzePageEntries.map((it) => analyzeGate(it, true))).toEqual(AnalyzePageEntries.map(() => null));
   });

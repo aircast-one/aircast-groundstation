@@ -7,17 +7,11 @@ private let linksConnect = "links.createConnectedLink"
 private let linksRemove = "links.removeConfiguration"
 private let linksConfigurations = "links.linkConfigurations"
 private let linkSubject = "The link"
-private let linksCreateCloud = "links.createAircastCloudLink"
 private let linksCreateReplay = "links.createLogReplayConfiguration"
 private let linksCreateBluetooth = "links.createBluetoothLink"
 private let linksCreateSerial = "links.createSerialConfiguration"
 private let linksCreateSupport = "links.createMavlinkForwardingSupportLink"
 private let linksStartMock = "links.startMockLink"
-private let accountState = "account"
-private let accountApiBase = "account.apiBase"
-private let accountSignIn = "account.signIn"
-private let accountSignOut = "account.signOut"
-private let accountCancelSignIn = "account.cancelSignIn"
 private let planRedo = "plan.redo"
 private let planUndoTracking = "plan.undoTracking"
 private let planRemoveAllFromVehicle = "plan.removeAllFromVehicle"
@@ -47,8 +41,6 @@ private let escCalibrationStart = "escCalibration.start"
 private let escCalibrationClose = "escCalibration.close"
 private let subMotorsOpen = "apmSubMotors.open"
 private let subMotorsTest = "apmSubMotors.test"
-private let inspectorMessageInterval = "mavlinkInspector.setMessageInterval"
-private let inspectorActiveSystem = "mavlinkInspector.setActiveSystem"
 private let gimbalControl = "gimbal.control"
 private let firstRunShown = "firstRun.markShown"
 private let betaDiagnosticsAccept = "betaDiagnostics.accept"
@@ -63,20 +55,11 @@ enum LinkCommands {
     @discardableResult static func signIn(_ configuration: String) -> Bool { Qgc.invokeResult(linksSignIn, configuration) == .bool(true) }
     @discardableResult static func remove(_ configuration: String, name: String) -> String? { Qgc.refusalOf(linksRemove, configuration, name, subject: linkSubject) }
     @discardableResult static func disconnect(_ index: Int) -> String? { Qgc.refusalOf("\(linksConfigurations).\(index).link.disconnect", subject: linkSubject) }
-    @discardableResult static func createAircastCloud(_ name: String, apiBase: String, deviceId: String) -> Bool { Qgc.invokeResult(linksCreateCloud, name, apiBase, deviceId) == .bool(true) }
     @discardableResult static func createLogReplay(_ name: String, log: String) -> Bool { Qgc.invokeResult(linksCreateReplay, name, log) == .bool(true) }
     @discardableResult static func createBluetooth(_ name: String, deviceName: String, address: String) -> Bool { Qgc.invokeResult(linksCreateBluetooth, name, deviceName, address) == .bool(true) }
     @discardableResult static func createSerial(_ name: String, port: String, baud: Int) -> Bool { Qgc.invokeResult(linksCreateSerial, name, port, baud) == .bool(true) }
     @discardableResult static func createSupportForwarding() -> Bool { Qgc.invoke(linksCreateSupport) }
     @discardableResult static func startMock(_ arguments: [Any]) -> Bool { Qgc.call(linksStartMock, arguments: arguments)?["result"] == .bool(true) }
-}
-
-enum AccountCommands {
-    static func state() -> JSON { Qgc.get(accountState) }
-    @discardableResult static func setApiBase(_ apiBase: String) -> Bool { Qgc.set(accountApiBase, apiBase) }
-    @discardableResult static func signIn() -> Bool { Qgc.invoke(accountSignIn) }
-    @discardableResult static func signOut() -> Bool { Qgc.invoke(accountSignOut) }
-    @discardableResult static func cancelSignIn() -> Bool { Qgc.invoke(accountCancelSignIn) }
 }
 
 enum PlanCommands {
@@ -125,8 +108,6 @@ enum SetupCommands {
     @discardableResult static func closeEscCalibration() -> Bool { Qgc.invoke(escCalibrationClose) }
     @discardableResult static func openSubMotors() -> Bool { Qgc.invoke(subMotorsOpen) }
     @discardableResult static func testSubMotor(_ motor: Int, _ value: Double) -> Bool { Qgc.invoke(subMotorsTest, motor, value) }
-    @discardableResult static func setInspectorMessageInterval(_ rate: Int) -> Bool { Qgc.invoke(inspectorMessageInterval, rate) }
-    @discardableResult static func setInspectorSystem(_ system: Int) -> Bool { Qgc.invoke(inspectorActiveSystem, system) }
     static func takeGimbalControlRefusal() -> String? { Qgc.refusalOf(gimbalControl, true) }
 }
 

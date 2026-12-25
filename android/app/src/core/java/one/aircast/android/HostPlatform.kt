@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.View
 import java.io.File
 import kotlin.system.exitProcess
+import one.aircast.android.modules.MODULES
 import one.aircast.map.MapTileHost
 import org.mavlink.qgroundcontrol.QGCBridge
 import org.mavlink.qgroundcontrol.QGCUsbSerialManager
@@ -22,8 +23,7 @@ object HostPlatform {
         System.loadLibrary(CORE_LIBRARY)
         QGCUsbSerialManager.initialize(activity)
         BluetoothLinks.initialize(activity)
-        WfbUsb.initialize(activity)
-        UsbDisks.initialize(activity)
+        MODULES.forEach { it.start(activity) }
         val folder = File(activity.filesDir, "settings/$ORGANIZATION").apply { mkdirs() }
         val settings = folder.listFiles { file -> file.extension == "ini" }?.minByOrNull { it.name }
             ?: File(folder, "$DEFAULT_APPLICATION.ini")

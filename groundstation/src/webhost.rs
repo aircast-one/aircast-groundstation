@@ -57,7 +57,9 @@ pub fn set(path: &str, value: &str) -> String {
 pub fn invoke(path: &str, args: &str) -> String {
     let answer = taken(unsafe { crate::abi::qgc_core_invoke(c(path).as_ptr(), c(args).as_ptr()) });
     #[cfg(feature = "synthetic")]
-    if crate::synthview::owns(path) || crate::map3d::owns(path) {
+    if crate::synthview::owns(path)
+        || crate::modules::acts(path).is_some_and(|module| module.map.redraws)
+    {
         crate::synthetic::webview::draw_now();
     }
     answer
