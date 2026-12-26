@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { VIDEO_FILL, VIDEO_FIT_HEIGHT, VIDEO_FIT_WIDTH, VIDEO_NO_CROP, pinchStep, videoAspect, videoContentSize } from '@/ui/VideoSurface';
+import { CameraStatus } from '@/ui/Cameras';
+import { SYNTHETIC_SOURCE } from '@/ui/SyntheticView';
+import { VIDEO_FILL, VIDEO_FIT_HEIGHT, VIDEO_FIT_WIDTH, VIDEO_NO_CROP, backupCamera, pinchStep, videoAspect, videoContentSize } from '@/ui/VideoSurface';
 
 describe('PinchZoomTest', () => {
   it("a pinch maps to FlightDisplayViewVideo's step values", () => {
@@ -28,5 +30,16 @@ describe('VideoFitTest', () => {
     expect(videoAspect({ width: 640, height: 480 }, wide)).toBeCloseTo(4.0 / 3.0, 9);
     expect(videoAspect(null, wide)).toBeCloseTo(wide, 9);
     expect(videoAspect({ width: 0, height: 0 }, null)).toBeCloseTo(0.0, 9);
+  });
+});
+
+describe('BackupVideoTest', () => {
+  const camera = (slot: number, source: string) => ({ slot, stored: slot, title: source, short: source, name: source, source, url: '', tilt: null, problem: null, fromDrone: false, active: false, status: CameraStatus.Idle });
+
+  it('a streamed camera stands by as the backup and the synthetic view never does', () => {
+    const lens = camera(1, 'WebRTC (WHEP) Video Stream');
+    expect(backupCamera([camera(0, 'RTSP Video Stream'), lens], 1)).toBe(lens);
+    expect(backupCamera([camera(0, 'RTSP Video Stream'), camera(1, SYNTHETIC_SOURCE)], 1)).toBeNull();
+    expect(backupCamera([lens], null)).toBeNull();
   });
 });

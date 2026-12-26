@@ -12,7 +12,8 @@ import { pageLook, pageTitle } from '@/ui/SettingsScreen';
 import { VIDEO_SOURCES_PAGE } from '@/ui/Cameras';
 import { LOOKING_TITLE } from '@/ui/ConnectingCard';
 import { DeviceLevel } from '@/ui/DeviceLevel';
-import { type DeviceStatus, deviceRequested, useDeviceStatus } from '@/ui/DeviceStatus';
+import { type DeviceStatus, useDeviceStatus } from '@/ui/DeviceStatus';
+import { openDevicePage } from '@/ui/DeviceView';
 import { FLY_STATE, flyState, useHasVehicle } from '@/ui/FlyState';
 import { useOsdBackdrop } from '@/ui/Osd';
 import { useRememberSyntheticAvailable, useRememberSyntheticChosen } from '@/ui/SyntheticView';
@@ -101,7 +102,7 @@ export const useCameraMissing = (): boolean => {
 };
 
 export const openCameraSetup = (onDevice: boolean, navigation: AppNavigationState): void => {
-  if (onDevice) deviceRequested.value = DEVICE_CAMERAS;
+  if (onDevice) openDevicePage(DEVICE_CAMERAS);
   else videoSourcesButton(navigation).onClick();
 };
 

@@ -257,12 +257,8 @@ pub fn owns(path: &str) -> bool {
         || crate::diaglog::owns(path)
         || crate::routerec::ROUTE_ACTIONS.contains(&path)
         || path == crate::device::PAIR
-        || path == crate::deviceflights::FLIGHT_CHART
-        || path == crate::deviceflights::FLIGHT_RENDER
         || crate::deeplinksetup::owns(path)
         || crate::deviceviews::owns(path)
-        || crate::deviceforms::owns(path)
-        || crate::devicewizard::owns(path)
         || path == crate::advancedui::SET_ADVANCED_UI
         || [
             crate::applog::LOG_CLEAR,
@@ -484,15 +480,11 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         crate::diaglog::DISMISS_OFFER => crate::diaglog::dismiss(backend),
         _ if crate::routerec::ROUTE_ACTIONS.contains(&path) => crate::routerec::run(path, args),
         crate::device::PAIR => crate::deviceviews::pair(args),
-        crate::deviceflights::FLIGHT_CHART => crate::deviceflights::chart(backend, args),
-        crate::deviceflights::FLIGHT_RENDER => crate::deviceflights::request_render(args),
         _ if crate::deeplinksetup::owns(path) => crate::deeplinksetup::run(path, args, |host| {
             crate::deviceviews::adopt_host(&host);
             crate::deeplinksetup::setup_from_device(&host);
         }),
         _ if crate::deviceviews::owns(path) => crate::deviceviews::run(path, args),
-        _ if crate::deviceforms::owns(path) => crate::deviceforms::run(path, args),
-        _ if crate::devicewizard::owns(path) => crate::devicewizard::run(path, args),
         crate::advancedui::SET_ADVANCED_UI => crate::advancedui::set(args),
         crate::applog::LOG_CLEAR => crate::applog::clear(backend),
         _ if crate::offlinemaps::owns(path) => crate::offlinemaps::run(path, args),

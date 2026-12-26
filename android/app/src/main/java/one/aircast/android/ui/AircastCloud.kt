@@ -53,7 +53,7 @@ internal data class AccountState(
     val dronesStatus: String = "",
 )
 
-private fun JSONArray?.objects(): List<JSONObject> = this?.let { array -> (0 until array.length()).mapNotNull(array::optJSONObject) }.orEmpty()
+internal fun JSONArray?.objects(): List<JSONObject> = this?.let { array -> (0 until array.length()).mapNotNull(array::optJSONObject) }.orEmpty()
 
 internal fun accountState(view: JSONObject?): AccountState? = view?.takeIf { it.optText("kind") == "object" }?.let {
     AccountState(

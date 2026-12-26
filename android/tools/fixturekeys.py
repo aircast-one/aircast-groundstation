@@ -6,6 +6,7 @@ from pathlib import Path
 
 QGC = Path(__file__).resolve().parents[2]
 HEAD = Path(__file__).resolve().parents[1]
+DETECTOR_KEYS = {"engaged"}
 
 
 def camel(name):
@@ -46,10 +47,7 @@ def produced():
             keys |= set(fields) | {camel(f) for f in fields}
     for path in sources("main"):
         keys |= set(re.findall(r'\.put\(\s*"([A-Za-z_][A-Za-z0-9_]*)"', path.read_text()))
-    for path in (HEAD / "app/src/test/resources/aircastd").glob("*.json"):
-        keys |= set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"\s*:', path.read_text()))
-    keys |= set((HEAD / "app/src/test/resources/aircastd/keys.txt").read_text().split())
-    return keys
+    return keys | DETECTOR_KEYS
 
 
 DECODES = r'\b(?:opt|get|has|isNull)[A-Za-z]*\(\s*"([A-Za-z_][A-Za-z0-9_]*)"'
@@ -93,8 +91,7 @@ def selftest():
     assert "channel" in emitted, (
         "a key the head itself writes into its own settings blob is produced"
     )
-    assert "headline" in emitted, "a key aircastd serves in a device view is produced"
-    assert "tzOffset" in emitted, "a key only aircastd's source declares is produced"
+    assert "engaged" in emitted, "a key the detector sends through the core is produced"
     assert "alertUnknown" in emitted, "a module's code after an early test-only item is still read"
     assert "presetKind" in emitted, (
         "a key after a small test module in the middle of a file is still read"

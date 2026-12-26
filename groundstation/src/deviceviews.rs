@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use base64::Engine;
 use serde_json::{Value, json};
 use url::Url;
 
@@ -12,20 +11,13 @@ pub const VIEWS_CHANGED: &str = "core.deviceViews@changed";
 pub const DEPS: &[&str] = &[VIEWS_CHANGED];
 pub const CONNECT: &str = "device.connect";
 pub const DISCONNECT: &str = "device.disconnect";
-pub const CALL: &str = "device.call";
 pub const READ: &str = "device.read";
-pub const UPLOAD: &str = "device.upload";
-pub const QR: &str = "device.qr";
-pub const REACH: &str = "device.reach";
-const DEVICE_ACTIONS: &[&str] = &[CONNECT, DISCONNECT, CALL, READ, UPLOAD, QR, REACH];
+const DEVICE_ACTIONS: &[&str] = &[CONNECT, DISCONNECT, READ];
 
 const ORIGIN_KEY: &str = "AircastDevice/origin";
 const RECONNECT: Duration = Duration::from_secs(2);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 const CALL_TIMEOUT: Duration = Duration::from_secs(20);
-const LONGEST_CALL_S: u64 = 300;
-const UPLOAD_TIMEOUT: Duration = Duration::from_secs(600);
-const REACH_TIMEOUT: Duration = Duration::from_secs(5);
 #[cfg(target_family = "wasm")]
 const MAX_VIEW_BYTES: usize = 4 << 20;
 const NO_ANSWER: &str = "The device did not answer.";
@@ -126,7 +118,7 @@ pub fn take_changed() -> bool {
 
 fn watched_page(path: &str) -> Option<String> {
     match crate::view::split(path) {
-        ("view.device", args) => args.into_iter().next().filter(|page| page_name(page)),
+        ("view.device", args) => args.into_iter().next().filter(|page| plain_name(page)),
         _ => None,
     }
 }
@@ -225,11 +217,12 @@ fn resolve(origin: &str, path: &str) -> Option<String> {
         .map(String::from)
 }
 
-fn page_name(page: &str) -> bool {
-    !page.is_empty()
-        && page
+pub fn plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        && !name.starts_with('.')
 }
 
 pub fn event_view(line: &str) -> Option<Value> {
@@ -249,7 +242,7 @@ pub fn device_view(_backend: &dyn Backend, args: &[String]) -> Value {
 }
 
 fn page_view(page: &str) -> Value {
-    if !page_name(page) {
+    if !plain_name(page) {
         return json!({ "kind": "refused", "reason": "view.device takes the name of an Aircast device page, as view.device(aircraft)" });
     }
     let feed = lock();
@@ -464,12 +457,6 @@ fn argument(args: &[Value], index: usize) -> &str {
     args.get(index).and_then(Value::as_str).unwrap_or_default()
 }
 
-fn method_of(args: &[Value]) -> Option<&'static str> {
-    ["POST", "PUT", "DELETE"]
-        .into_iter()
-        .find(|method| *method == argument(args, 0))
-}
-
 fn target(path: &str) -> Result<String, Value> {
     let origin = lock().origin();
     match origin.is_empty() {
@@ -479,82 +466,13 @@ fn target(path: &str) -> Result<String, Value> {
     }
 }
 
-pub enum Part {
-    File {
-        name: String,
-        file_name: String,
-        bytes: Vec<u8>,
-    },
-    Text {
-        name: String,
-        value: String,
-    },
-}
-
-fn part_bytes(boundary: &str, part: &Part) -> Vec<u8> {
-    match part {
-        Part::File { name, file_name, bytes } => [
-            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{file_name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes(),
-            bytes,
-            b"\r\n",
-        ]
-        .concat(),
-        Part::Text { name, value } => format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").into_bytes(),
-    }
-}
-
-pub fn multipart(boundary: &str, parts: &[Part]) -> Vec<u8> {
-    parts
-        .iter()
-        .flat_map(|part| part_bytes(boundary, part))
-        .chain(format!("--{boundary}--\r\n").into_bytes())
-        .collect()
-}
-
-fn read_part(part: &Value) -> Result<Part, String> {
-    let name = part
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .replace('"', "");
-    match part.get("file").and_then(Value::as_str) {
-        None => Ok(Part::Text {
-            name,
-            value: part
-                .get("value")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-        }),
-        Some(file) => {
-            let file_name = std::path::Path::new(file)
-                .file_name()
-                .and_then(|it| it.to_str())
-                .unwrap_or("file")
-                .replace('"', "");
-            crate::vfs::read(file)
-                .map(|bytes| Part::File {
-                    name,
-                    file_name: file_name.clone(),
-                    bytes,
-                })
-                .map_err(|error| format!("Could not read {file_name}: {error}"))
-        }
-    }
-}
-
 enum Then {
     Answer,
     Adopt(String),
-    Qr,
-    Reach,
 }
 
 struct Request {
-    method: &'static str,
     url: String,
-    headers: Vec<(String, String)>,
-    body: Option<Vec<u8>>,
     timeout: Duration,
     then: Then,
 }
@@ -564,75 +482,17 @@ enum Step {
     Send(Request),
 }
 
-fn owned(headers: &[(&str, &str)]) -> Vec<(String, String)> {
-    headers
-        .iter()
-        .map(|(name, value)| (name.to_string(), value.to_string()))
-        .collect()
-}
-
-fn get(url: String, accept: &str, timeout: Duration, then: Then) -> Step {
-    Step::Send(Request {
-        method: "GET",
-        url,
-        headers: owned(&[("Accept", accept)]),
-        body: None,
-        timeout,
-        then,
-    })
-}
-
-fn upload(method: &'static str, url: String, parts: &[Value]) -> Step {
-    match parts
-        .iter()
-        .map(read_part)
-        .collect::<Result<Vec<Part>, String>>()
-    {
-        Err(reason) => Step::Answered(refused(&reason)),
-        Ok(parts) => {
-            let boundary = format!("aircast{:x}", crate::hub::now_ms());
-            Step::Send(Request {
-                method,
-                url,
-                headers: owned(&[
-                    ACCEPT_JSON,
-                    (
-                        "Content-Type",
-                        &format!("multipart/form-data; boundary={boundary}"),
-                    ),
-                ]),
-                body: Some(multipart(&boundary, &parts)),
-                timeout: UPLOAD_TIMEOUT,
-                then: Then::Answer,
-            })
-        }
-    }
-}
-
-fn qr_path(text: &str) -> String {
-    format!(
-        "/qr?d={}",
-        url::form_urlencoded::byte_serialize(text.as_bytes()).collect::<String>()
-    )
-}
-
-fn qr_image(sent: Result<(u16, Vec<u8>), String>) -> Value {
-    match sent {
-        Ok((status, bytes)) if (200..300).contains(&status) => {
-            json!({ "ok": true, "result": base64::engine::general_purpose::STANDARD.encode(bytes) })
-        }
-        Ok((status, _)) => refused(&format!("The device refused ({status}).")),
-        Err(_) => refused(NO_ANSWER),
-    }
-}
-
 fn step(path: &str, args: &[Value]) -> Step {
     match path {
         CONNECT => match address(argument(args, 0)) {
             None => Step::Answered(refused(TYPE_AN_ADDRESS)),
             Some(origin) => match resolve(&origin, HOME_VIEW) {
                 None => Step::Answered(refused(&unreachable(&origin))),
-                Some(url) => get(url, ACCEPT_JSON.1, PROBE_TIMEOUT, Then::Adopt(origin)),
+                Some(url) => Step::Send(Request {
+                    url,
+                    timeout: PROBE_TIMEOUT,
+                    then: Then::Adopt(origin),
+                }),
             },
         },
         DISCONNECT => {
@@ -640,73 +500,16 @@ fn step(path: &str, args: &[Value]) -> Step {
             crate::settingsstore::forgotten(ORIGIN_KEY);
             Step::Answered(json!({ "ok": true }))
         }
-        CALL => match (method_of(args), target(argument(args, 1))) {
-            (None, _) => Step::Answered(refused(
-                "device.call takes POST, PUT or DELETE, a path on the device and an optional JSON body.",
-            )),
-            (_, Err(refusal)) => Step::Answered(refusal),
-            (Some(method), Ok(url)) => {
-                let body = args
-                    .get(2)
-                    .filter(|body| !body.is_null())
-                    .map(Value::to_string);
-                let headers: &[(&str, &str)] = if body.is_some() {
-                    &[ACCEPT_JSON, ("Content-Type", "application/json")]
-                } else {
-                    &[ACCEPT_JSON]
-                };
-                Step::Send(Request {
-                    method,
-                    url,
-                    headers: owned(headers),
-                    body: body.map(String::into_bytes),
-                    timeout: call_timeout(args.get(3)),
-                    then: Then::Answer,
-                })
-            }
-        },
         READ => match target(argument(args, 0)) {
             Err(refusal) => Step::Answered(refusal),
-            Ok(url) => get(url, ACCEPT_JSON.1, CALL_TIMEOUT, Then::Answer),
-        },
-        UPLOAD => match (
-            method_of(args),
-            target(argument(args, 1)),
-            args.get(2).and_then(Value::as_array),
-        ) {
-            (Some(method), Ok(url), Some(parts)) => upload(method, url, parts),
-            (_, Err(refusal), _) => Step::Answered(refusal),
-            _ => Step::Answered(refused(
-                "device.upload takes POST or PUT, a path on the device and the form's parts, each a name with a file or a value.",
-            )),
-        },
-        QR => match target(&qr_path(argument(args, 0))) {
-            Err(refusal) => Step::Answered(refusal),
-            Ok(url) => get(url, "image/png", CALL_TIMEOUT, Then::Qr),
-        },
-        REACH => match Url::parse(argument(args, 0))
-            .ok()
-            .filter(|url| matches!(url.scheme(), "http" | "https"))
-        {
-            None => Step::Answered(refused("device.reach takes an http or https address.")),
-            Some(url) => Step::Send(Request {
-                method: "HEAD",
-                url: url.into(),
-                headers: Vec::new(),
-                body: None,
-                timeout: REACH_TIMEOUT,
-                then: Then::Reach,
+            Ok(url) => Step::Send(Request {
+                url,
+                timeout: CALL_TIMEOUT,
+                then: Then::Answer,
             }),
         },
         _ => Step::Answered(refused(&format!("{path} is not a device action"))),
     }
-}
-
-fn call_timeout(wait: Option<&Value>) -> Duration {
-    wait.and_then(Value::as_u64)
-        .map_or(CALL_TIMEOUT, |seconds| {
-            Duration::from_secs(seconds.clamp(1, LONGEST_CALL_S))
-        })
 }
 
 fn finish(then: Then, sent: Result<(u16, Vec<u8>), String>) -> Value {
@@ -717,8 +520,6 @@ fn finish(then: Then, sent: Result<(u16, Vec<u8>), String>) -> Value {
             json!({ "ok": true })
         }
         Then::Adopt(origin) => refused(&unreachable(&origin)),
-        Then::Qr => qr_image(sent),
-        Then::Reach => json!({ "ok": true, "result": sent.is_ok() }),
     }
 }
 
@@ -726,45 +527,44 @@ fn arguments(args: &str) -> Vec<Value> {
     serde_json::from_str::<Vec<Value>>(args).unwrap_or_default()
 }
 
-pub fn run(path: &str, args: &str) -> Value {
-    match step(path, &arguments(args)) {
+type Sent = Result<(u16, Vec<u8>), String>;
+
+fn send_now(request: &Request) -> Sent {
+    crate::http::send("GET", &request.url, &[ACCEPT_JSON], None, request.timeout)
+}
+
+#[cfg(target_family = "wasm")]
+async fn send_later(request: &Request) -> Sent {
+    crate::http::send_later(
+        "GET",
+        &request.url,
+        &[(ACCEPT_JSON.0.to_string(), ACCEPT_JSON.1.to_string())],
+        None,
+        request.timeout,
+    )
+    .await
+}
+
+async fn take(send: &impl AsyncFn(&Request) -> Sent, step: Step) -> Value {
+    match step {
         Step::Answered(answer) => answer,
         Step::Send(request) => {
-            let headers: Vec<(&str, &str)> = request
-                .headers
-                .iter()
-                .map(|(name, value)| (name.as_str(), value.as_str()))
-                .collect();
-            finish(
-                request.then,
-                crate::http::send(
-                    request.method,
-                    &request.url,
-                    &headers,
-                    request.body.as_deref(),
-                    request.timeout,
-                ),
-            )
+            let sent = send(&request).await;
+            finish(request.then, sent)
         }
     }
 }
 
+pub fn run(path: &str, args: &str) -> Value {
+    crate::ubxbase::block_on(take(
+        &async |request: &Request| send_now(request),
+        step(path, &arguments(args)),
+    ))
+}
+
 #[cfg(target_family = "wasm")]
 pub async fn run_later(path: &str, args: &str) -> Value {
-    match step(path, &arguments(args)) {
-        Step::Answered(answer) => answer,
-        Step::Send(request) => finish(
-            request.then,
-            crate::http::send_later(
-                request.method,
-                &request.url,
-                &request.headers,
-                request.body.as_deref(),
-                request.timeout,
-            )
-            .await,
-        ),
-    }
+    take(&send_later, step(path, &arguments(args))).await
 }
 
 #[cfg(test)]
@@ -832,7 +632,7 @@ mod tests {
         );
         assert_eq!(resolve("http://10.0.0.5", "http://evil.example/x"), None);
         assert_eq!(resolve("http://10.0.0.5", "api/x"), None);
-        assert!(page_name("aircraft") && !page_name("../x") && !page_name(""));
+        assert!(plain_name("aircraft") && !plain_name("../x") && !plain_name(""));
     }
 
     #[test]
@@ -879,40 +679,6 @@ mod tests {
     }
 
     #[test]
-    fn a_form_carries_each_file_and_field_in_its_own_part() {
-        let parts = [
-            Part::File {
-                name: "hef".into(),
-                file_name: "yolo.hef".into(),
-                bytes: vec![0, 1],
-            },
-            Part::Text {
-                name: "use".into(),
-                value: "true".into(),
-            },
-        ];
-        assert_eq!(
-            multipart("b0", &parts),
-            b"--b0\r\nContent-Disposition: form-data; name=\"hef\"; filename=\"yolo.hef\"\r\nContent-Type: application/octet-stream\r\n\r\n\x00\x01\r\n--b0\r\nContent-Disposition: form-data; name=\"use\"\r\n\r\ntrue\r\n--b0--\r\n".to_vec()
-        );
-        assert!(
-            read_part(&json!({ "name": "hef", "file": "/nonexistent/yolo.hef" }))
-                .is_err_and(|reason| reason.starts_with("Could not read yolo.hef"))
-        );
-    }
-
-    #[test]
-    fn a_call_waits_as_long_as_it_asks_within_a_limit() {
-        assert_eq!(call_timeout(None), CALL_TIMEOUT);
-        assert_eq!(call_timeout(Some(&json!(60))), Duration::from_secs(60));
-        assert_eq!(
-            call_timeout(Some(&json!(86_400))),
-            Duration::from_secs(LONGEST_CALL_S)
-        );
-        assert_eq!(call_timeout(Some(&json!("soon"))), CALL_TIMEOUT);
-    }
-
-    #[test]
     fn a_page_is_followed_only_while_a_head_watches_it() {
         let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
         let generation = {
@@ -945,7 +711,7 @@ mod tests {
     }
 
     #[test]
-    fn connecting_probes_the_device_then_calls_and_reads_go_to_it_until_disconnected() {
+    fn connecting_probes_the_device_then_reads_go_to_it_until_disconnected() {
         let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
         assert_eq!(run(CONNECT, r#"["not a host at all/"]"#)["ok"], false);
         let (origin, asked) = serve(vec![
@@ -954,16 +720,10 @@ mod tests {
                 r#"{"headline":"Ready to fly","level":0}"#.into(),
             ),
             ("application/json", r#"{"origin":""}"#.into()),
-            ("application/json", r#"{"ok":true}"#.into()),
-            (
-                "application/json",
-                r#"{"error":"Name it first","field":"name"}"#.into(),
-            ),
             (
                 "application/json",
                 r#"{"networks":[{"ssid":"Field"}]}"#.into(),
             ),
-            ("application/json", r#"{"switched":true}"#.into()),
         ]);
         assert_eq!(
             run(CONNECT, &json!([origin]).to_string()),
@@ -978,28 +738,6 @@ mod tests {
         assert!(asked.recv().unwrap().starts_with("GET /api/v1/tls "));
         assert_eq!(lock().origin(), origin);
         assert_eq!(
-            run(
-                CALL,
-                r#"["PUT","/api/v1/cameras/front/recording",{"on":true}]"#
-            )["ok"],
-            true
-        );
-        assert_eq!(
-            asked.recv().unwrap(),
-            "PUT /api/v1/cameras/front/recording HTTP/1.1\n{\"on\":true}"
-        );
-        let refused = run(CALL, r#"["POST","/api/v1/setup/camera",null]"#);
-        assert_eq!(
-            (refused["reason"].as_str(), refused["field"].as_str()),
-            (Some("Name it first"), Some("name"))
-        );
-        assert!(
-            asked
-                .recv()
-                .unwrap()
-                .starts_with("POST /api/v1/setup/camera ")
-        );
-        assert_eq!(
             run(READ, r#"["/api/v1/network/wifi/networks"]"#)["result"]["networks"][0]["ssid"],
             "Field"
         );
@@ -1008,33 +746,6 @@ mod tests {
                 .recv()
                 .unwrap()
                 .starts_with("GET /api/v1/network/wifi/networks ")
-        );
-        let model = std::env::temp_dir().join("aircast-device-upload.hef");
-        std::fs::write(&model, b"weights").unwrap();
-        let parts = json!([{ "name": "hef", "file": model.to_string_lossy() }, { "name": "use", "value": "true" }]);
-        assert_eq!(
-            run(
-                UPLOAD,
-                &json!(["POST", "/api/v1/detection/models", parts]).to_string()
-            )["result"]["switched"],
-            true
-        );
-        let sent = asked.recv().unwrap();
-        assert!(
-            sent.starts_with("POST /api/v1/detection/models ")
-                && sent.contains("filename=\"aircast-device-upload.hef\"")
-                && sent.contains("weights")
-                && sent.contains("name=\"use\"\r\n\r\ntrue"),
-            "{sent}"
-        );
-        assert_eq!(run(CALL, r#"["PATCH","/api/x"]"#)["ok"], false);
-        assert_eq!(run(REACH, r#"["ftp://falcon"]"#)["ok"], false);
-        let silent = TcpListener::bind("127.0.0.1:0").unwrap();
-        let closed = format!("http://{}", silent.local_addr().unwrap());
-        drop(silent);
-        assert_eq!(
-            run(REACH, &json!([closed]).to_string()),
-            json!({ "ok": true, "result": false })
         );
         assert_eq!(run(DISCONNECT, "[]"), json!({ "ok": true }));
         assert_eq!(run(READ, r#"["/api/x"]"#)["reason"], NOT_CONNECTED);

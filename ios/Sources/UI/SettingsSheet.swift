@@ -12,7 +12,6 @@ private let SETTINGS_SEARCH_PLACEMENT = SearchFieldPlacement.navigationBarDrawer
 enum SettingsRoute: Hashable {
     case Page(String)
     case Setup
-    case Device(String)
 }
 
 @MainActor
@@ -36,22 +35,6 @@ func requestedRoutes(_ page: String?, _ group: SettingsGroup) -> [SettingsRoute]
 }
 
 func setupShowing(_ path: [SettingsRoute]) -> Bool { path.contains(.Setup) }
-
-func deviceHrefs(_ path: [SettingsRoute]) -> [String] {
-    path.compactMap { route -> String? in
-        guard case .Device(let href) = route else { return nil }
-        return href
-    }
-}
-
-func withDeviceHrefs(_ path: [SettingsRoute], _ hrefs: [String]) -> [SettingsRoute] {
-    path.filter { route in
-        guard case .Device = route else { return true }
-        return false
-    } + hrefs.map { SettingsRoute.Device($0) }
-}
-
-func tabRoute(_ group: SettingsGroup, _ opened: String) -> SettingsRoute { group == .Device ? .Device(opened) : .Page(opened) }
 
 struct SettingsSheet: View {
     let requested: String?
@@ -190,7 +173,7 @@ struct SettingsSheet: View {
                     SettingsScreen(
                         group: shown,
                         everyPage: everyPage,
-                        onOpen: { opened in path.append(tabRoute(shown, opened)) },
+                        onOpen: { opened in path.append(.Page(opened)) },
                         onOpenSetup: openSetup
                     )
                     .id(shown == group ? page : nil)
@@ -213,13 +196,6 @@ struct SettingsSheet: View {
             .nativePage(pageTitle(title))
         case .Setup:
             SetupScreen().nativePage(AIRCRAFT_SETUP)
-        case .Device(let href):
-            DevicePageScreen(
-                href: href,
-                onOpen: { next in path.append(.Device(next)) },
-                onOpenFrom: { next, returnTo in path = withDeviceHrefs(path, deviceRoutesOpenedFrom(deviceHrefs(path), next, returnTo)) },
-                onClose: { if !path.isEmpty { path.removeLast() } }
-            )
         }
     }
 }

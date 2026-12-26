@@ -141,88 +141,11 @@ const AIRCRAFT = {
   name: 'e2e-device',
   level: 2,
   headline: 'No camera yet',
-  detail: 'Add the camera once and this device carries its picture from then on.',
-  action: { label: 'Add a camera', href: '/streaming' },
   checks: [
     { label: 'Camera', value: 'not set up', level: 2, href: '/streaming' },
     { label: 'Telemetry', value: 'connected', level: 0 },
   ],
-  pages: [
-    { title: 'Ground station links', href: '/connect', icon: 'qr-code', summary: 'RTSP video, MAVLink telemetry' },
-    { title: 'Connection', href: '/network', icon: 'network', summary: 'Wi-Fi' },
-  ],
-  health: { memory: '120 MB of 415 MB', charts: [{ label: 'CPU', values: [3, 5, 4], max: 100, value: '4%', level: 3 }] },
 };
-
-const TELEMETRY = {
-  status: { level: 1, text: 'no flight controller' },
-  fix: {
-    title: 'No flight controller found',
-    steps: ["Plug the flight controller's USB port into this device with a data cable. Wires on the Pi's pins aren't detected.", 'Power the flight controller on.'],
-    waiting: 'Looking for it — this page updates by itself.',
-  },
-  notices: [],
-  endpoints: [{ proto: 'UDP', label: 'MAVLink', url: 'e2e-device:14550', hint: 'QGroundControl: Application Settings → Comm Links → Add → Type UDP.' }],
-  settings: { endpoints: 'udps:0.0.0.0:14550', baud: '115200' },
-  schemes: [
-    { value: 'udps', label: 'UDP · Wait for a ground station', host: '0.0.0.0', port: '14550', hostLabel: 'Listen address', placeholder: '0.0.0.0', hint: 'Any ground station on the network connects to this device on this port. The usual choice.' },
-    { value: 'udpc', label: 'UDP · Send to a ground station', host: '', port: '14550', hostLabel: 'Ground station address', placeholder: '192.168.1.20', hint: 'The device sends telemetry to this address. Use it when the ground station cannot reach the device first.' },
-  ],
-};
-
-const CONNECT = {
-  choices: [{ value: 'all', label: 'Show all', hides: [] }],
-  cameras: [
-    {
-      name: 'e2e',
-      status: { level: 0, text: 'live' },
-      targets: [{ proto: 'RTSP', label: 'QGroundControl, Mission Planner or VLC · RTSP', url: 'rtsp://e2e-device:8554/e2e', hint: 'QGroundControl: Application Settings → Video → Source "RTSP Video Stream" → paste.', qr: true, alternatives: [] }],
-    },
-  ],
-  telemetry: { status: { level: 0, text: 'connected' }, targets: [{ proto: 'UDP', label: 'MAVLink · UDP', url: 'e2e-device:14550', hint: 'QGroundControl: Application Settings → Comm Links → Add → Type UDP.', qr: false, alternatives: [] }] },
-};
-
-const FLIGHTS = {
-  flights: [
-    {
-      id: '20261029-205600',
-      title: 'Thu 29 Oct, 20:56',
-      summary: "Lasted 23h58m56s · didn't fly · 18:42 Uplink lost",
-      badge: { level: 1, text: '2 events' },
-      open: true,
-      sections: [{ title: '', span: '', videos: [], lines: [{ index: 0, clock: '21:28:43', text: 'siyi stopped sending video', level: 1, alert: true, repeats: 'repeated ×31 until 21:33:43' }] }],
-      csv: '/api/v1/flights/20261029-205600.csv',
-      json: '/api/v1/flights/20261029-205600.json',
-    },
-    { id: '20261029-205000', title: 'Thu 29 Oct, 20:50', summary: "Lasted 6m6s · didn't fly", badge: { level: 3, text: 'nothing to report' }, sections: [], csv: '/api/v1/flights/20261029-205000.csv', json: '/api/v1/flights/20261029-205000.json' },
-  ],
-};
-
-const NETWORK = {
-  uplink: {
-    icon: 'satellite-dish',
-    title: 'Starlink (eth1)',
-    status: { level: 0, text: 'carrying traffic' },
-    verdict: { level: 0, text: 'Video reaches the cloud' },
-    addr: '192.168.100.12/24',
-    rate: '3.1 Mbit/s',
-    failover: [{ label: 'Wi-Fi (wlan0)', status: { level: 3, text: 'standing by · takes over in ~5 s' } }],
-    switch: 'Moved 2 min ago: from LTE (wwan0) to Starlink (eth1)',
-    switches: [
-      { at: '2026-11-08T21:12:40Z', ago: '2 min ago', from: 'LTE (wwan0)', to: 'Starlink (eth1)', reason: 'Starlink came back and reaches the internet' },
-      { at: '2026-11-08T21:03:05Z', ago: '11 min ago', from: 'Wi-Fi (wlan0)', to: 'LTE (wwan0)', reason: 'wlan0 stopped reaching the internet' },
-      { at: '2026-11-08T20:41:52Z', ago: '33 min ago', from: 'Starlink (eth1)', to: 'Wi-Fi (wlan0)', reason: 'the dish lost the sky' },
-    ],
-  },
-  starlink: { status: { level: 0, text: 'online' }, summary: '', absent: false, notices: [], facts: [], address: { value: '192.168.100.1:9200', default: '192.168.100.1:9200', defaultFirst: true, open: false } },
-  wifi: { status: { level: 3, text: 'connected' }, summary: 'workshop', reopen: { host: 'e2e-device.local', hostname: 'e2e-device' } },
-  interfaces: { status: { level: 3, text: '' }, summary: '3 in use', links: [], saved: [], other: [], methods: [], add: { types: [], ports: [], autoconnect: [] } },
-  data: { status: { level: 3, text: 'no caps' }, summary: '', absent: true, budget: { summary: 'no caps set', monthlyCapGB: '', flightCapMB: '', warnPercent: '0' } },
-  tailscale: { status: { level: 3, text: 'off' }, summary: 'not set up', facts: [], addresses: [] },
-  relay: { status: { level: 3, text: 'off' }, summary: '', on: false, configured: false, reason: '', notice: { level: 3, text: '' }, servers: [] },
-};
-
-const VIEWS = { aircraft: AIRCRAFT, telemetry: TELEMETRY, flights: FLIGHTS, connect: CONNECT, network: NETWORK };
 
 const app = (request: IncomingMessage, response: ServerResponse) => {
   const path = (request.url ?? '/').replace(/^\/fly(?=\/)/, '');
@@ -239,9 +162,10 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   if (secure) seen.secure = [...seen.secure, url.pathname];
   if (url.pathname === '/api/v1/tls') return json(response, 200, named);
   if (url.pathname === '/fly/device.json') return json(response, 200, { name: 'e2e-device', cameras: [{ name: 'e2e', url: 'http://localhost:18889/e2e/whep' }], app: hosted });
-  const streamed = /^\/api\/v1\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
+  const streamed = /^\/api\/v1\/extensions\/kite\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
   if (streamed !== null) return detections(response, streamed[1]);
-  if (url.pathname.startsWith('/api/v1/cameras/e2e/track')) return void track(request, response, url);
+  if (url.pathname.startsWith('/api/v1/extensions/kite/cameras/e2e/track')) return void track(request, response, url);
+  if (url.pathname === '/api/v1/roles') return json(response, 200, { detections: 'kite' });
   const placed = /^\/scene\/(lens)$/.exec(url.pathname);
   if (placed !== null && request.method === 'PUT') {
     return void body(request).then((sent) => {
@@ -249,19 +173,17 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
       json(response, 200, scenes.get(placed[1]));
     });
   }
-  const view = /^\/api\/v1\/views\/(aircraft|telemetry|flights|connect|network)(\/events)?$/.exec(url.pathname);
-  if (view !== null && view[2] === undefined) return json(response, 200, VIEWS[view[1] as keyof typeof VIEWS]);
-  if (view !== null) {
+  if (url.pathname === '/api/v1/views/aircraft') return json(response, 200, AIRCRAFT);
+  if (url.pathname === '/api/v1/views/aircraft/events') {
     response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-    return void response.write(`data: ${JSON.stringify(VIEWS[view[1] as keyof typeof VIEWS])}\n\n`);
+    return void response.write(`data: ${JSON.stringify(AIRCRAFT)}\n\n`);
   }
-  if (url.pathname.startsWith('/api/v1/views/')) return json(response, 404, { error: 'no such page' });
   if (url.pathname === '/stats') return json(response, 200, { ...seen, store });
   if (url.pathname.startsWith('/fly/files/') || url.pathname === '/fly/files') return void files(request, response, url);
   if (url.pathname === '/fly/settings') return void deviceSettings(request, response);
   if (url.pathname === '/fly/proxy') return void proxy(request, response);
   if (url.pathname === '/api/v1/vehicle/firmware' && request.method === 'POST') return void firmware(request, response);
-  if (url.pathname === '/') return void response.writeHead(302, { Location: '/fly/' }).end();
+  if (['/', '/telemetry', '/streaming'].includes(url.pathname)) return void response.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>e2e-device</title>');
   return app(request, response);
 };
 

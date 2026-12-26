@@ -58,12 +58,6 @@ export const AlertDialog = ({ onDismissRequest, dismissOnClickOutside, title, te
   </Shell>
 );
 
-export const BasicAlertDialog = ({ onDismissRequest, dismissOnClickOutside, children, label }: DialogProps & { children: ReactNode; label?: string }) => (
-  <Shell onDismissRequest={onDismissRequest} dismissOnClickOutside={dismissOnClickOutside} label={label}>
-    {children}
-  </Shell>
-);
-
 export const ModalBottomSheet = ({ onDismissRequest, children, label, anchor }: DialogProps & { children: ReactNode; label?: string; anchor?: SheetAnchor }) => (
   <Shell onDismissRequest={onDismissRequest} sheet label={label} anchor={anchor}>
     <div className="mx-auto mt-3 mb-2 h-1 w-8 rounded-full bg-on-surface-variant/40 desktop:hidden" aria-hidden />

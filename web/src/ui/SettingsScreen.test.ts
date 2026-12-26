@@ -45,7 +45,6 @@ import {
   matchesIn,
   pageLook,
   pageMatches,
-  devicePageMatches,
   pageTitle,
   sectionsIn,
   RADIO_ON_USB_BLOCK,
@@ -74,9 +73,8 @@ describe('SettingsGroupsTest', () => {
     expect(tabPages(SettingsGroup.General, every).map((it) => it.title)).toEqual(['General', 'Something new']);
   });
 
-  it('maps sit in General with the other planning defaults, and the device tab says which device', () => {
+  it('maps sit in General with the other planning defaults', () => {
     expect(pageLook('Maps').group).toBe(SettingsGroup.General);
-    expect(SettingsGroup.Device.title).toBe('Aircast device');
   });
 
   it('safetyOpensWithTheGuidedLimitsItBorrowsFromFlyView', () => {
@@ -384,15 +382,6 @@ describe('SettingsViewTest', () => {
     expect(pageMatches(telemetry, 'mav')).toBe(true);
     expect(pageMatches(telemetry, 'offline')).toBe(false);
     expect(pageMatches(telemetry, ' ')).toBe(false);
-  });
-
-  it('device pages match on what their summary names, so rtsp and telemetry find the ground station links', () => {
-    const links = { title: 'Ground station links', href: '/connect', icon: 'qr-code', summary: 'RTSP video, MAVLink telemetry', needs: false };
-    expect(devicePageMatches(links, 'RTSP')).toBe(true);
-    expect(devicePageMatches(links, 'telemetry')).toBe(true);
-    expect(devicePageMatches(links, 'ground station')).toBe(true);
-    expect(devicePageMatches(links, 'recordings')).toBe(false);
-    expect(devicePageMatches(links, ' ')).toBe(false);
   });
 
   it('about lists the privacy policy after the support links', () => {
