@@ -1,0 +1,32 @@
+name: aircast-groundstation
+arch: arm64
+version: ${VERSION}
+homepage: https://aircast.one
+maintainer: Pavlo Kostiuk <kostyk.pavel.09@gmail.com>
+description: The Aircast ground station for browsers, served by the drone at /fly/
+license: Apache-2.0 OR GPL-3.0
+vendor: aircast
+section: default
+priority: optional
+deb:
+  fields:
+    Aircast-Manifest: ${MANIFEST}
+scripts:
+  postinstall: ./debian/postinstall.sh
+  preremove: ./debian/preremove.sh
+  postremove: ./debian/postremove.sh
+contents:
+  - src: ${SERVICE}
+    dst: /usr/local/bin/aircast-groundstation
+    expand: true
+    file_info:
+      mode: 0755
+  - src: ./debian/aircast-groundstation.service
+    dst: /usr/lib/systemd/system/aircast-groundstation.service
+  - src: ./debian/aircast-groundstation.json
+    dst: /etc/aircast/extensions/aircast-groundstation.json
+    type: config
+  - src: ${APP}
+    dst: /usr/share/aircast-groundstation
+    type: tree
+    expand: true

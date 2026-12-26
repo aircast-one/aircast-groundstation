@@ -227,7 +227,6 @@ export const SettingsSheet = ({ requested, onClose, overFly, status }: { request
             <SettingsScreen
               key={current && page !== null ? `page:${page}` : 'none'}
               group={shown}
-              shown={current}
               everyPage={everyPage}
               open={current ? openPage : null}
               reveal={current && page !== null && pageLook(page).inline ? page : null}
@@ -453,7 +452,6 @@ const GROUP_ICONS: Record<SettingsGroup['name'], DrawableName> = {
   Control: 'ic_gamepad',
   Camera: 'ic_videocam',
   Transmission: 'ic_wifi',
-  Device: 'ic_developer_board',
 };
 
 const TAB_KEYS: Readonly<Record<string, (at: number, count: number) => number>> = {

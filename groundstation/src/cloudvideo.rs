@@ -154,7 +154,7 @@ mod tests {
         );
         assert_eq!(device_of("http://100.64.0.18:8889/cam/whep"), None);
         assert_eq!(
-            device_of("https://owel.d.aircast.one/fly/whep/viewpro/whep"),
+            device_of("https://owel.d.aircast.one/media/viewpro/whep"),
             None
         );
         assert_eq!(device_of("udp://0.0.0.0:5600"), None);

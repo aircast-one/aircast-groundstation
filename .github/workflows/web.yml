@@ -101,6 +101,22 @@ jobs:
       - name: Build
         run: npx vite build
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: web/service/go.mod
+          cache-dependency-path: web/service/go.sum
+
+      - name: Device service
+        working-directory: web/service
+        run: |
+          go test -race ./...
+          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+
+      - name: Device package
+        run: |
+          scripts/deb.sh 0.0.0-dev.1 "$RUNNER_TEMP"
+          dpkg-deb -f "$RUNNER_TEMP"/aircast-groundstation_*.deb Aircast-Manifest | jq -e '.name and .icon'
+
   e2e:
     needs: core
     runs-on: ubuntu-24.04-arm

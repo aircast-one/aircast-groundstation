@@ -9,7 +9,6 @@ CONTRACT = os.environ.get(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../groundstation/tests/fixtures/view-shapes.json"),
 )
 CORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../groundstation/src")
-DEVICE_KEYS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/test/resources/aircastd/keys.txt")
 RUST_TESTS = re.compile(r'^#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))? )?mod \w+ \{.*?^\}', re.M | re.S)
 RUST_LITERAL = re.compile(r'"([A-Za-z][A-Za-z0-9]*)"')
 RUST_FIELD = re.compile(r'^\s*(?:pub(?:\([a-z]+\))? )?([a-z][a-z0-9_]*): ', re.M)
@@ -46,14 +45,6 @@ def core_source():
 def core_keys(source):
     camel = {re.sub(r"_([a-z0-9])", lambda m: m[1].upper(), f) for f in RUST_FIELD.findall(source)}
     return camel | set(RUST_LITERAL.findall(source))
-
-
-def device_keys():
-    return set(open(DEVICE_KEYS).read().split())
-
-
-def reads_device(files):
-    return all(name.startswith("Device") for name in files)
 
 
 def served(node, into):
@@ -220,7 +211,6 @@ ACCEPTED_ON = {
     ("view.vehicles", "returning"): "vehicles.rs uses it to word the fleet actions this head draws",
     ("view.video", "whepEndpoints"): "the browser head plays WHEP itself; the core's video driver plays it here",
     ("view.video", "whepRestarts"): "the browser head plays WHEP itself; the core's video driver plays it here",
-    ("view.videoPreview", "pipeline"): "for a head that builds its own player; the core's video driver plays the preview here",
     ("view.virtualJoystick", "softened"): "the core softens the sticks before sending; the flag changes nothing drawn",
     ("view.gcsPosition", "sources"): "the table of every position source; the map reads usable, heading and the coordinate, and this head has no source picker",
     ("view.mapClick", "orbitDefaultRadius"): "the orbit default in the operator's unit; MapClickMenu.kt reads orbitRadiusMetres, the same default in metres beside the stepper's bounds",
@@ -355,7 +345,7 @@ ONLY_IN = {
 }
 
 ACCEPTED = {
-    "engaged": "inside view.camera pursuit, which the core passes through from the device's detections stream; aircastd internal/stream/handlers.go writes it",
+    "engaged": "inside view.camera pursuit, which the core polls from GET /pursuit of the gimbal extension on the camera in detections.rs poll_pursuit",
     "values": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "colours": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "opacities": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
@@ -620,22 +610,17 @@ def main():
             return 3
 
     source = core_source()
-    written, device = core_keys(source), device_keys()
-    for name, keys, known in [("core source", written, "altitudeFrame"), ("aircastd keys.txt", device, "carrier")]:
-        if known not in keys or "notAKeyAnyViewServes" in keys:
-            print(f"CONTROL FAILED: {name} does not read as a key list")
-            return 3
+    written = core_keys(source)
+    if "altitudeFrame" not in written or "notAKeyAnyViewServes" in written:
+        print("CONTROL FAILED: core source does not read as a key list")
+        return 3
 
-    beyond = {
-        k: {f for f in v - ONLY_IN[k] if not (reads_device([f]) and k in device)}
-        for k, v in missing.items()
-        if k in ONLY_IN
-    }
+    beyond = {k: v - ONLY_IN[k] for k, v in missing.items() if k in ONLY_IN}
     escaped = {k: sorted(v) for k, v in beyond.items() if v}
     unexplained = {
         k: v
         for k, v in missing.items()
-        if k not in ACCEPTED and k not in written and not (reads_device(v) and k in device)
+        if k not in ACCEPTED and k not in written
     }
     for key, files in sorted(escaped.items()):
         print(f"  ACCEPTED ELSEWHERE: {key} is exempt in {', '.join(sorted(ONLY_IN[key]))}, "

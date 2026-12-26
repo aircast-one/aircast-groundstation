@@ -14,13 +14,11 @@ import type { DrawableName } from '@/res/drawables';
 import { aircast, md, withAlpha } from '@/theme/Colors';
 import { AboutPage, qgcVersion } from '@/ui/AboutPage';
 import { useAdvancedUiShown } from '@/ui/AdvancedUi';
-import { type AppNavigationState, LocalAppNavigation } from '@/ui/AppNavigation';
+import { LocalAppNavigation } from '@/ui/AppNavigation';
 import { CAMERAS_VIEW, VIDEO_SOURCES_PAGE, camerasGlance, camerasReading } from '@/ui/Cameras';
 import { CamerasEditor } from '@/ui/CamerasEditor';
-import { DeviceTab } from '@/ui/DeviceScreen';
+import { DeviceConnection } from '@/ui/DeviceConnection';
 import { DETAIL_PANE_MAX_WIDTH, SETTINGS_PANE_MAX_WIDTH, useDesktopLayout } from '@/ui/DesktopLayout';
-import { DEVICE_PAGE } from '@/ui/DevicePage';
-import { type DevicePage, devicePageIcon, deviceRequested, useDeviceStatus } from '@/ui/DeviceStatus';
 import { FLASHER_PAGE, FlasherScreen } from '@/ui/FlasherScreen';
 import { useHasVehicle } from '@/ui/FlyState';
 import { GCS_LOCATION_BLOCK, GcsPositionStatus, REMOTE_ID_GROUP } from '@/ui/GcsPositionStatus';
@@ -135,16 +133,15 @@ export const activeLinksGlance = (view: Json | null): string => [
 
 export const activeLinksText = (count: number): string => (count > 0 ? `${count} active` : '');
 
-export type SettingsGroup = { readonly name: 'Safety' | 'Control' | 'Camera' | 'Transmission' | 'General' | 'Device'; readonly ordinal: number; readonly title: string };
+export type SettingsGroup = { readonly name: 'Safety' | 'Control' | 'Camera' | 'Transmission' | 'General'; readonly ordinal: number; readonly title: string };
 export const SettingsGroup = {
   General: { name: 'General', ordinal: 0, title: 'General' },
   Safety: { name: 'Safety', ordinal: 1, title: 'Safety' },
   Control: { name: 'Control', ordinal: 2, title: 'Control' },
   Camera: { name: 'Camera', ordinal: 3, title: 'Camera' },
   Transmission: { name: 'Transmission', ordinal: 4, title: 'Transmission' },
-  Device: { name: 'Device', ordinal: 5, title: 'Aircast device' },
 } as const satisfies Record<string, SettingsGroup>;
-export const SettingsGroupEntries: readonly SettingsGroup[] = [SettingsGroup.General, SettingsGroup.Safety, SettingsGroup.Control, SettingsGroup.Camera, SettingsGroup.Transmission, SettingsGroup.Device];
+export const SettingsGroupEntries: readonly SettingsGroup[] = [SettingsGroup.General, SettingsGroup.Safety, SettingsGroup.Control, SettingsGroup.Camera, SettingsGroup.Transmission];
 
 export type PageLook = { group: SettingsGroup; icon: DrawableName; inline: boolean; tabHome: boolean };
 export const PageLook = (fields: { group: SettingsGroup; icon: DrawableName; inline?: boolean; tabHome?: boolean }): PageLook => ({ inline: false, tabHome: false, ...fields });
@@ -171,7 +168,6 @@ export const PAGE_LOOKS: ReadonlyMap<string, PageLook> = new Map<string, PageLoo
   ['App Logging', PageLook({ group: SettingsGroup.General, icon: 'ic_description' })],
   ['Console', PageLook({ group: SettingsGroup.General, icon: 'ic_terminal' })],
   ['About', PageLook({ group: SettingsGroup.General, icon: 'ic_help' })],
-  [DEVICE_PAGE, PageLook({ group: SettingsGroup.Device, icon: 'ic_developer_board', inline: true, tabHome: true })],
 ]);
 
 export const RADIO_ON_USB_BLOCK = 'Radio on USB (EdgeTX script)';
@@ -365,28 +361,8 @@ const TabSetupRows = ({ group, onOpenSetup }: { group: SettingsGroup; onOpenSetu
   );
 };
 
-export const GROUND_STATION_LINKS = '/connect';
-
-const SHOWS_GROUND_STATION_LINKS: readonly SettingsGroup[] = [SettingsGroup.Camera, SettingsGroup.Transmission];
-
-export const devicePageMatches = (page: DevicePage, needle: string): boolean => {
-  const wanted = needle.trim().toLowerCase();
-  return wanted !== '' && `${page.title} ${page.summary}`.toLowerCase().includes(wanted);
-};
-
-const openDevicePage = (navigation: AppNavigationState, href: string): void => {
-  deviceRequested.value = href;
-  navigation.settingsPage.value = DEVICE_PAGE;
-};
-
-const DevicePageRow = ({ page }: { page: DevicePage }) => {
-  const navigation = useContext(LocalAppNavigation);
-  return <SetupRow title={page.title} status={page.summary} icon={devicePageIcon(page.icon)} onClick={() => openDevicePage(navigation, page.href)} />;
-};
-
 export const SettingsScreen = ({
   group,
-  shown = true,
   everyPage,
   open,
   reveal = null,
@@ -397,7 +373,6 @@ export const SettingsScreen = ({
   onOpenSetup = () => undefined,
 }: {
   group: SettingsGroup;
-  shown?: boolean;
   everyPage: readonly SettingsPageEntry[];
   reveal?: string | null;
   open: string | null;
@@ -409,22 +384,14 @@ export const SettingsScreen = ({
 }) => {
   useBackHandler(open !== null, onClose);
   const current = everyPage.find((it) => it.title === open) ?? null;
-  const desktop = useDesktopLayout();
-  const deviceTab = <DeviceTab shown={shown} open={open} onOpen={onOpen} onClose={onClose} />;
   return (
     <LocalPageHeading.Provider value={heading}>
       <LocalSettingsList.Provider value>
         <div className={`h-full w-full ${className ?? ''}`}>
-          {group !== SettingsGroup.Device ? (
-            current === null ? (
-              <SettingsTab group={group} everyPage={everyPage} reveal={reveal} className="h-full w-full" onOpenSetup={onOpenSetup} onOpen={onOpen} />
-            ) : (
-              <SettingsPageBody page={current} className="h-full w-full" />
-            )
-          ) : desktop ? (
-            deviceTab
+          {current === null ? (
+            <SettingsTab group={group} everyPage={everyPage} reveal={reveal} className="h-full w-full" onOpenSetup={onOpenSetup} onOpen={onOpen} />
           ) : (
-            <PaneColumn className="h-full">{deviceTab}</PaneColumn>
+            <SettingsPageBody page={current} className="h-full w-full" />
           )}
         </div>
       </LocalSettingsList.Provider>
@@ -485,17 +452,15 @@ const SettingsTab = ({
     drawnInline(page) ? <InlinePage key={page.title} page={page} group={group} revealed={reveal === page.title} /> : <PageEntryRow key={page.title} page={page} linksJson={linksJson} onOpen={onOpen} />;
   const folded = pages.filter(drawnInline);
   const shown = pages.filter((page) => !drawnInline(page));
-  const groundStationLinks = useDeviceStatus()?.pages.find((page) => page.href === GROUND_STATION_LINKS) ?? null;
-  const linksRow = groundStationLinks !== null && SHOWS_GROUND_STATION_LINKS.includes(group);
   return (
     <div className={`overflow-y-auto ${className}`}>
       <PaneColumn>
-        {linksRow || group === SettingsGroup.General ? (
+        {group === SettingsGroup.General ? (
           <SettingsCard>
-            {linksRow ? <DevicePageRow page={groundStationLinks} /> : null}
-            {group === SettingsGroup.General ? <SetupRow title={FLASHER_PAGE} status="Set up an SD card for a new drone" icon="ic_usb" onClick={() => onOpen(FLASHER_PAGE)} /> : null}
+            <SetupRow title={FLASHER_PAGE} status="Set up an SD card for a new drone" icon="ic_usb" onClick={() => onOpen(FLASHER_PAGE)} />
           </SettingsCard>
         ) : null}
+        {group === SettingsGroup.Transmission ? <DeviceConnection /> : null}
         <PilotSettings group={group} />
         {group === SettingsGroup.General ? <UpdatesCard /> : null}
         {group === SettingsGroup.Safety ? <SensorChecks onCalibrate={() => onOpenSetup(SENSORS)} /> : null}
@@ -610,9 +575,8 @@ export const SettingsSearch = ({
   });
 
   const pageHits = pages.filter((page) => pageMatches(page, query));
-  const deviceHits = (useDeviceStatus()?.pages ?? []).filter((page) => devicePageMatches(page, query));
   const parametersHit = vehicle && setupFound({ name: PARAMETERS_ROW, className: '' }, [], query);
-  const nothing = hits.length === 0 && pageHits.length === 0 && setupHits.length === 0 && !parametersHit && pilotHits.length === 0 && deviceHits.length === 0;
+  const nothing = hits.length === 0 && pageHits.length === 0 && setupHits.length === 0 && !parametersHit && pilotHits.length === 0;
   const desktop = useDesktopLayout();
 
   return (
@@ -641,12 +605,6 @@ export const SettingsSearch = ({
                   <SetupRow key={`setup${component.name}`} title={sentenceCase(component.name)} subtitle={setupNote(component.className)} icon={setupIcon(component.known, component.className)} onClick={() => onOpenSetup(component.name)} />
                 ))}
                 {parametersHit ? <SetupRow title={PARAMETERS_ROW} subtitle="Every setting the vehicle has" icon="ic_tune" onClick={() => onOpenSetup(SETUP_PARAMETERS_PAGE)} /> : null}
-              </SettingsCard>
-              {deviceHits.length > 0 ? <SectionHeader text={SettingsGroup.Device.title} /> : null}
-              <SettingsCard>
-                {deviceHits.map((page) => (
-                  <DevicePageRow key={`device${page.href}`} page={page} />
-                ))}
               </SettingsCard>
               {pageHits.length > 0 ? <SectionHeader text="Pages" /> : null}
               <SettingsCard>

@@ -44,15 +44,3 @@ extension View {
         return sensoryFeedback(.impact(weight: .heavy), trigger: trigger)
     }
 }
-
-enum PlatformPasteboard {
-    static func copy(_ text: String) {
-        UIPasteboard.general.string = text
-    }
-}
-
-@MainActor
-func announceForAccessibility(_ text: String) {
-    UIAccessibility.post(notification: .announcement, argument: text)
-}
-

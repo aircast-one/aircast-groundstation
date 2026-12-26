@@ -27,7 +27,6 @@ use crate::contract;
 use crate::control;
 use crate::debugapi;
 use crate::detections;
-use crate::deviceflights;
 use crate::deviceviews;
 use crate::dropsim;
 use crate::escal;
@@ -154,8 +153,6 @@ pub const ARGUMENT_MODES: &[(&str, &str)] = &[
     ),
     ("view.control", "<fact path>"),
     ("view.device", "<page>"),
-    ("view.videoPreview", "<url>"),
-    ("view.deviceRender", "<camera>,<from>,<to>"),
     ("view.guidedAltitude", "<metres>[,pause]"),
     ("view.guidedSpeed", "<metres per second>"),
     ("view.guidedTakeoff", "<metres>"),
@@ -377,16 +374,6 @@ pub const VIEWS: &[View] = &[
         path: "view.device",
         deps: deviceviews::DEPS,
         compute: deviceviews::device_view,
-    },
-    View {
-        path: "view.deviceWizard",
-        deps: crate::devicewizard::DEPS,
-        compute: crate::devicewizard::device_wizard_view,
-    },
-    View {
-        path: "view.deviceRender",
-        deps: deviceflights::RENDER_DEPS,
-        compute: deviceflights::render_view,
     },
     View {
         path: "view.advancedUi",
@@ -732,11 +719,6 @@ pub const VIEWS: &[View] = &[
         path: "view.video",
         deps: video::VIDEO_DEPS,
         compute: video::video_view,
-    },
-    View {
-        path: "view.videoPreview",
-        deps: video::VIDEO_PREVIEW_DEPS,
-        compute: video::video_preview_view,
     },
     View {
         path: "view.cameras",
@@ -1548,8 +1530,6 @@ mod deps_cover_reads {
         ("diaglog", include_str!("diaglog.rs")),
         ("deeplinksetup", include_str!("deeplinksetup.rs")),
         ("deviceviews", include_str!("deviceviews.rs")),
-        ("deviceforms", include_str!("deviceforms.rs")),
-        ("devicewizard", include_str!("devicewizard.rs")),
         ("dronefacts", include_str!("dronefacts.rs")),
         ("dropcal", include_str!("dropcal.rs")),
         ("dropsim", include_str!("dropsim.rs")),
@@ -1655,7 +1635,6 @@ mod deps_cover_reads {
         ("platformserial", include_str!("platformserial.rs")),
         ("device", include_str!("device.rs")),
         ("devicefind", include_str!("devicefind.rs")),
-        ("deviceflights", include_str!("deviceflights.rs")),
         ("hostsocket", include_str!("hostsocket.rs")),
         ("hostdevice", include_str!("hostdevice.rs")),
         ("pilotunits", include_str!("pilotunits.rs")),

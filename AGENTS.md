@@ -10,6 +10,7 @@ groundstation/   Rust flight core: MAVLink, vehicles, plans, settings, video, ma
   bridge/        C ABI headers the native heads link against, plus the GStreamer and wfb glue
   tests/fixtures shared test fixtures
 web/             web app; web/src-tauri is the desktop app for macOS and Windows
+web/service/     the drone's side of the web app: a Go service that aircastd forwards /fly/ to
 android/         Android app (Kotlin + Compose, flavor `core`) over the Rust core
 ios/             iOS app over the Rust core
 libs/wfb/        packet radio library the Android video build links

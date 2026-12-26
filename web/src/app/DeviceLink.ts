@@ -2,7 +2,7 @@ import { AppCommands, CameraCommands, DeviceCommands, LinkCommands } from '@/bri
 import { isJson } from '@/bridge/Json';
 import { Qgc, refusal } from '@/bridge/Qgc';
 import { mutableStateOf } from '@/kotlin/State';
-import { DEVICE_CONNECT, DEVICE_DISCONNECT, deviceInvoke, deviceRead, deviceReading, deviceViewPath, resolveDeviceUrl } from '@/ui/DeviceView';
+import { DEVICE_CONNECT, DEVICE_DISCONNECT, DEVICE_VIEW, deviceInvoke, deviceRead, deviceReading, resolveDeviceUrl } from '@/ui/DeviceView';
 import { appAnswers, httpsOrigin, trustedOrigin } from './DeviceOrigin';
 
 type Device = { name?: string; cameras?: { name: string; url: string }[]; app?: string };
@@ -27,10 +27,10 @@ const REPORTED_STAYS: readonly StayReason[] = ['asked-to-stay', 'device-unreacha
 
 const hashParams = (hash: string): URLSearchParams => new URLSearchParams(hash.replace(/^#/, ''));
 
-export const handoffUrl = (app: string, origin: string, hash: string): string => `${new URL('/', app).href}#${new URLSearchParams([...hashParams(hash), [CONNECT, origin]])}`;
+export const handoffUrl = (app: string, origin: string): string => `${new URL('/', app).href}#${new URLSearchParams([[CONNECT, origin]])}`;
 
-export const handoffOf = (app: string, origin: string | null, appAnswered: boolean, hash: string): Handoff =>
-  origin === null ? { stay: 'device-unreachable' } : appAnswered ? { to: handoffUrl(app, origin, hash) } : { stay: 'app-unreachable' };
+export const handoffOf = (app: string, origin: string | null, appAnswered: boolean): Handoff =>
+  origin === null ? { stay: 'device-unreachable' } : appAnswered ? { to: handoffUrl(app, origin) } : { stay: 'app-unreachable' };
 
 export const offeredApp = (device: Device | null): string | null => (device !== null && typeof device.app === 'string' && device.app !== '' ? device.app : null);
 
@@ -39,18 +39,12 @@ export const connectAsked = (hash: string): string | null => {
   return asked === null ? null : httpsOrigin(asked);
 };
 
-export const withoutConnect = (hash: string): string => {
-  const rest = new URLSearchParams([...hashParams(hash)].filter(([key]) => key !== CONNECT)).toString();
-  return rest === '' ? '' : `#${rest}`;
-};
-
 export const connectOffered = mutableStateOf<string | null>(null);
 
 const recordHandoff = (event: string): void => void AppCommands.recordLog(HANDOFF_LOG, `handoff ${event}`);
 
 const dropConnect = (): void => {
-  const rest = withoutConnect(location.hash);
-  if (rest !== location.hash) history.replaceState(history.state, '', `${location.pathname}${location.search}${rest}`);
+  if (hashParams(location.hash).has(CONNECT)) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
 };
 
 export const deviceSocket = (page: string): string => {
@@ -91,18 +85,18 @@ const decide = async (app: string | null, hash: string): Promise<Handoff> => {
   if (app === null) return { stay: 'not-offered' };
   if (hashParams(hash).has(STAY_ON_DEVICE)) return { stay: 'asked-to-stay' };
   const [origin, appAnswered] = await Promise.all([trustedOrigin(), appAnswers(app)]);
-  return handoffOf(app, origin, appAnswered, hash);
+  return handoffOf(app, origin, appAnswered);
 };
 
 const parseDevice = (json: unknown): Device | null => (isJson(json) ? (json as Device) : null);
 
 const upgradeRemembered = async (): Promise<void> => {
-  const { origin } = deviceReading(await Qgc.get(deviceViewPath('aircraft')));
+  const { origin } = deviceReading(await Qgc.get(DEVICE_VIEW));
   if (origin.startsWith('http://')) await deviceInvoke(DEVICE_CONNECT, origin);
 };
 
 const linkDevice = async (): Promise<void> => {
-  const { origin } = deviceReading(await Qgc.get(deviceViewPath('aircraft')));
+  const { origin } = deviceReading(await Qgc.get(DEVICE_VIEW));
   const device = origin === '' ? null : await deviceRead(DEVICE_JSON, parseDevice);
   if (device === null) return;
   const host = new URL(origin).hostname;
@@ -115,7 +109,7 @@ const linkDevice = async (): Promise<void> => {
 const offerHandedOff = async (): Promise<void> => {
   const asked = connectAsked(location.hash);
   if (asked === null) return dropConnect();
-  const { origin } = deviceReading(await Qgc.get(deviceViewPath('aircraft')));
+  const { origin } = deviceReading(await Qgc.get(DEVICE_VIEW));
   if (origin !== asked) return void (connectOffered.value = asked);
   dropConnect();
   recordHandoff(`arrived outcome=remembered origin=${new URL(asked).host}`);

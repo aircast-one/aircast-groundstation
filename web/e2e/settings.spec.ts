@@ -62,7 +62,7 @@ test('the settings tabs move with the arrow keys and the find shortcut jumps to 
   await expect(tabs.getByRole('tab', { name: 'Safety' })).toBeFocused();
   await expect(tabs.getByRole('tab', { name: 'Safety' })).toHaveAttribute('aria-selected', 'true');
   await app.keyboard.press('End');
-  await expect(tabs.getByRole('tab', { name: 'Aircast device' })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: 'Transmission' })).toHaveAttribute('aria-selected', 'true');
   await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
   await app.keyboard.press('ControlOrMeta+f');
   await expect(app.getByPlaceholder('Search settings')).toBeFocused();

@@ -250,7 +250,14 @@ def serving(device):
             self.wfile.write(data)
 
         def do_GET(self):
-            if not self.path.split("?")[0].endswith("/detections/stream"):
+            path = self.path.split("?")[0]
+            if path == "/api/v1/roles":
+                return self.reply(200, {"detections": "aidevice", "gimbal": "aidevice"})
+            if path.startswith("/api/v1/cameras/") and path.count("/") == 4:
+                return self.reply(200, {"gimbal": True, "gimbalExtension": "aidevice"})
+            if path.endswith("/pursuit"):
+                return self.reply(200, {"engaged": False, "ready": False, "reason": "no target"})
+            if not path.endswith("/detections/events"):
                 return self.reply(404, {"error": "not found"})
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")

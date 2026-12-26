@@ -458,19 +458,8 @@ pub(crate) fn pump_once() {
         }
         let watched = CORE.watched();
         crate::deviceviews::follow_watched(&watched);
-        crate::videohost::follow_previews(&watched);
         if crate::deviceviews::take_changed() {
             CORE.on_event(crate::deviceviews::VIEWS_CHANGED, "null")
-                .iter()
-                .for_each(|(path, json)| announce(path, json));
-        }
-        if crate::devicewizard::take_changed() {
-            CORE.on_event(crate::devicewizard::WIZARD_CHANGED, "null")
-                .iter()
-                .for_each(|(path, json)| announce(path, json));
-        }
-        if crate::deviceflights::take_render_changed() {
-            CORE.on_event(crate::deviceflights::RENDER_CHANGED, "null")
                 .iter()
                 .for_each(|(path, json)| announce(path, json));
         }
