@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import one.aircast.android.bridge.Fact
 import one.aircast.android.bridge.qgcBool
 import one.aircast.android.bridge.qgcPath
+import one.aircast.android.modules.MODULES
 
 internal data class PilotSetting(val label: String, val parameters: List<String>, val section: String, val hint: String, val whenUnlimited: String? = null, val quantity: String? = null, val reportedOnly: Boolean = false)
 
@@ -263,9 +264,6 @@ private val PILOT_LABELS = mapOf(
     "forwardFlightGoToLocationLoiterRad" to "Circle radius after fly-to (planes)",
     "goToLocationRequiresConfirmInGuided" to "Confirm fly-to first",
     "updateHomePosition" to "Home follows this phone",
-    "adsbServerConnectEnabled" to "Show nearby aircraft (ADS-B)",
-    "adsbServerHostAddress" to "ADS-B server address",
-    "adsbServerPort" to "ADS-B server port",
     "displayPresetsTabFirst" to "Open Plan on templates",
     "useConditionGate" to "Use gate commands in survey patterns",
     "takeoffItemNotRequired" to "Missions can start without a takeoff",
@@ -306,4 +304,4 @@ private val PILOT_LABELS = mapOf(
 )
 
 internal fun pilotWorded(fact: Fact): Fact =
-    PILOT_LABELS[fact.name]?.let { label -> fact.copy(shortLabel = label) } ?: fact
+    (listOf(PILOT_LABELS) + MODULES.map { it.labels }).firstNotNullOfOrNull { it[fact.name] }?.let { label -> fact.copy(shortLabel = label) } ?: fact

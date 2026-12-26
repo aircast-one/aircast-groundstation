@@ -92,6 +92,7 @@ import kotlinx.coroutines.withContext
 import one.aircast.android.bridge.Fact
 import one.aircast.android.bridge.FactSlider
 import one.aircast.android.bridge.Qgc
+import one.aircast.android.modules.MODULES
 import one.aircast.map.aircast
 import one.aircast.map.optText
 import org.json.JSONObject
@@ -101,7 +102,6 @@ private const val SEARCH_SETTLE_MS = 250L
 
 internal const val UNITS_GROUP = "unitsSettings"
 internal const val FLY_VIEW_GROUP = "flyViewSettings"
-internal const val VIEWER_3D_GROUP = "viewer3DSettings"
 
 internal val GROUPS_WITH_A_HEAD_EDITOR = setOf(FLY_VIEW_GROUP)
 
@@ -140,7 +140,11 @@ private fun pageGlance(title: String): String {
     return glanceText(displays)
 }
 
-private val PAGE_TITLES = mapOf(CONNECTIONS_PAGE to "Links", "ADSB Server" to "ADS-B server")
+private val MODULE_PAGES = MODULES.flatMap { it.pages }
+
+private val MODULE_SCREENS = MODULES.flatMap { it.screens }
+
+private val PAGE_TITLES = mapOf(CONNECTIONS_PAGE to "Links") + MODULE_PAGES.associate { it.page to it.title }
 
 internal fun pageTitle(title: String): String = PAGE_TITLES[title] ?: sentenceCase(title)
 
@@ -164,24 +168,20 @@ internal fun tabPage(group: SettingsGroup): String = "${group.name} tab"
 internal val PAGE_LOOKS = mapOf(
     tabPage(SettingsGroup.Safety) to PageLook(SettingsGroup.Safety, R.drawable.ic_shield, inline = true),
     tabPage(SettingsGroup.Control) to PageLook(SettingsGroup.Control, R.drawable.ic_flight, inline = true),
-    "ADSB Server" to PageLook(SettingsGroup.Safety, R.drawable.ic_navigation, inline = true),
     "Remote ID" to PageLook(SettingsGroup.Safety, R.drawable.ic_shield),
     "Fly View" to PageLook(SettingsGroup.Control, R.drawable.ic_flight, inline = true),
     "Flight Modes" to PageLook(SettingsGroup.Control, R.drawable.ic_toggle_on),
     "Plan View" to PageLook(SettingsGroup.Control, R.drawable.ic_route, inline = true),
     "Maps" to PageLook(SettingsGroup.Control, R.drawable.ic_map),
-    "3D Viewer" to PageLook(SettingsGroup.Control, R.drawable.ic_explore),
     "Video" to PageLook(SettingsGroup.Camera, R.drawable.ic_videocam, inline = true),
     "Connections" to PageLook(SettingsGroup.Transmission, R.drawable.ic_link),
     VIDEO_SOURCES_PAGE to PageLook(SettingsGroup.Transmission, R.drawable.ic_videocam),
     "MAVLink" to PageLook(SettingsGroup.Transmission, R.drawable.ic_swap_horiz),
-    "Packet Radio" to PageLook(SettingsGroup.Transmission, R.drawable.ic_wifi),
     "RTK GPS" to PageLook(SettingsGroup.Transmission, R.drawable.ic_satellite_alt),
     "NTRIP / RTK" to PageLook(SettingsGroup.Transmission, R.drawable.ic_satellite_alt),
     "General" to PageLook(SettingsGroup.General, R.drawable.ic_tune, inline = true, tabHome = true),
     "PX4 Log Transfer" to PageLook(SettingsGroup.General, R.drawable.ic_download),
     "Firmware Upgrade" to PageLook(SettingsGroup.General, R.drawable.ic_developer_board),
-    FLASHER_PAGE to PageLook(SettingsGroup.General, R.drawable.ic_usb),
     "App Logging" to PageLook(SettingsGroup.General, R.drawable.ic_description),
     "Console" to PageLook(SettingsGroup.General, R.drawable.ic_terminal),
     "About" to PageLook(SettingsGroup.General, R.drawable.ic_help),
@@ -195,14 +195,18 @@ internal val BLOCK_HOMES = mapOf(
     ("Connections" to RADIO_ON_USB_BLOCK) to SettingsGroup.Control,
 )
 
-internal fun pageLook(title: String): PageLook = PAGE_LOOKS[title] ?: PageLook(SettingsGroup.General, R.drawable.ic_settings)
+private fun moduleLooks(after: String?): List<Pair<String, PageLook>> = MODULE_PAGES.filter { it.after == after }.map { it.page to it.look }
+
+private val ALL_PAGE_LOOKS = (moduleLooks(null) + PAGE_LOOKS.toList().flatMap { listOf(it) + moduleLooks(it.first) }).toMap()
+
+internal fun pageLook(title: String): PageLook = ALL_PAGE_LOOKS[title] ?: PageLook(SettingsGroup.General, R.drawable.ic_settings)
 
 internal fun blockGroup(page: String, block: SettingsBlock): SettingsGroup = BLOCK_HOMES[page to block.title] ?: pageLook(page).group
 
 internal fun tabPages(group: SettingsGroup, pages: List<SettingsPageEntry>): List<SettingsPageEntry> {
     val lends = BLOCK_HOMES.filterValues { it == group }.keys.map { it.first }
     val own = pages.filter { pageLook(it.title).group == group }
-        .sortedBy { PAGE_LOOKS.keys.indexOf(it.title).takeIf { at -> at >= 0 } ?: Int.MAX_VALUE }
+        .sortedBy { ALL_PAGE_LOOKS.keys.indexOf(it.title).takeIf { at -> at >= 0 } ?: Int.MAX_VALUE }
     return pages.filter { it.title in lends && pageLook(it.title).group != group } + own
 }
 
@@ -220,8 +224,7 @@ internal data class SettingsPageEntry(
     val showsConsole: Boolean = false,
     val showsNtrip: Boolean = false,
     val showsPx4Logs: Boolean = false,
-    val showsPacketRadio: Boolean = false,
-    val showsFlasher: Boolean = false,
+    val screen: (@Composable (Modifier) -> Unit)? = null,
     val helpLinks: List<HelpLink> = emptyList(),
     val keywords: String = "",
 )
@@ -240,12 +243,12 @@ internal fun settingsPagePath(title: String): String = "$SETTINGS_VIEW($title)"
 @Composable
 internal fun rememberSettingsPages(): List<SettingsPageEntry> {
     val everyPage by produceState(emptyList<SettingsPageEntry>()) {
-        value = withContext(Dispatchers.Default) { settingsPages(Qgc.get(SETTINGS_VIEW)) } + FLASHER_SETTINGS_PAGE
+        value = withContext(Dispatchers.Default) { settingsPages(Qgc.get(SETTINGS_VIEW)) } + MODULE_SCREEN_PAGES
     }
     return everyPage
 }
 
-internal val FLASHER_SETTINGS_PAGE = SettingsPageEntry(title = FLASHER_PAGE, showsLinks = false, showsVideoSources = false, sectionCount = 0, showsFlasher = true, keywords = "sd card, image, flash, aircast os, wifi, hostname, ssh, tailscale")
+private val MODULE_SCREEN_PAGES = MODULE_SCREENS.map { SettingsPageEntry(title = it.page, showsLinks = false, showsVideoSources = false, sectionCount = 0, screen = it.body, keywords = it.keywords) }
 
 internal fun editOnDesktop(fact: Fact): Boolean = !controlIsUnderstood(fact.controlKind)
 
@@ -267,7 +270,6 @@ internal fun settingsPages(view: JSONObject?): List<SettingsPageEntry> {
                 showsConsole = page.optBoolean("showsConsole"),
                 showsNtrip = page.optBoolean("showsNtrip"),
                 showsPx4Logs = page.optBoolean("showsPx4Logs"),
-                showsPacketRadio = page.optBoolean("showsPacketRadio"),
                 keywords = page.optText("keywords"),
                 helpLinks = page.optJSONArray("helpLinks")?.let { links ->
                     (0 until links.length()).mapNotNull { i ->
@@ -391,7 +393,7 @@ internal val DETAIL_PANE_MAX_WIDTH = 720.dp
 @Composable
 private fun SettingsTab(group: SettingsGroup, everyPage: List<SettingsPageEntry>, modifier: Modifier, onOpenSetup: (String?) -> Unit, onOpen: (String) -> Unit) {
     val linksJson by qgcPath("view.links")
-    val pages = remember(group, everyPage) { tabPages(group, everyPage).filterNot { it.showsFlasher } }
+    val pages = remember(group, everyPage) { tabPages(group, everyPage).filter { it.screen == null } }
     var advancedOpen by rememberSaveable(group) { mutableStateOf(false) }
     val foldsInline = group == SettingsGroup.Safety
     val drawnInline: (SettingsPageEntry) -> Boolean = { page -> pageLook(page.title).inline || pageLook(page.title).group != group }
@@ -412,7 +414,9 @@ private fun SettingsTab(group: SettingsGroup, everyPage: List<SettingsPageEntry>
     Column(modifier.verticalScroll(rememberScrollState())) {
         if (group == SettingsGroup.General) {
             AircraftSetupRow(onOpenSetup)
-            SetupRow(title = FLASHER_PAGE, status = "Set up an SD card for a new drone", icon = R.drawable.ic_usb, onClick = { onOpen(FLASHER_PAGE) })
+        }
+        MODULE_SCREENS.filter { pageLook(it.page).group == group }.map { screen ->
+            SetupRow(title = screen.page, status = screen.summary, icon = pageLook(screen.page).icon, onClick = { onOpen(screen.page) })
         }
         PilotSettings(group)
         if (group == SettingsGroup.Safety) SensorChecks { onOpenSetup(SENSORS) }
@@ -563,8 +567,8 @@ private fun SettingsPageBody(page: SettingsPageEntry, modifier: Modifier = Modif
         return
     }
 
-    if (page.showsFlasher) {
-        FlasherScreen(modifier)
+    if (page.screen != null) {
+        page.screen.invoke(modifier)
         return
     }
 
@@ -608,7 +612,7 @@ private fun SettingsControls(
     onWrite: () -> Unit,
 ) {
     if (home && page.showsNtrip) NtripStatusSection(onWrite)
-    if (home && page.showsPacketRadio) PacketRadioSection(onWrite)
+    if (home) MODULES.mapNotNull { it.headers[page.title] }.forEach { it(onWrite) }
     sections.forEach { section ->
         if (section.group == UNITS_GROUP) {
             SectionHeader(section.title)
@@ -631,7 +635,7 @@ private fun SettingsControls(
             .takeIf { it.isNotBlank() && section.group !in GROUPS_WITH_A_HEAD_EDITOR }
             ?.let { FootNote(it) }
         if (section.group == FLY_VIEW_GROUP) RcControlsEditor()
-        if (section.group == VIEWER_3D_GROUP) OsmFilePicker(onWrite)
+        MODULES.mapNotNull { it.sections[section.group] }.map { it(onWrite) }
         if (section.group == OFFLINE_MAPS_GROUP) OfflineMapsSection()
         if (section.group == MAVLINK_GROUP) LinkStatusSection()
         if (section.group == MAVLINK_ACTIONS_GROUP) MavlinkActionsSection(onWrite)

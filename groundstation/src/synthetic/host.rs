@@ -56,7 +56,7 @@ pub trait Feed: Send + Sync {
     fn overlays(&self) -> Option<serde_json::Value>;
     fn token(&self) -> String;
     fn sticks(&self) -> Vec<crate::virtualjoystick::StickSample>;
-    fn orbit(&self) -> crate::map3d::Orbit;
+    fn orbit(&self) -> crate::orbitcamera::Orbit;
     fn report(&self, draw: Draw);
     fn software(&self, software: bool);
     fn ground(&self, above_home: Option<f64>);
@@ -617,7 +617,7 @@ struct Summary {
     frame_ms: Vec<u64>,
     paint_ms: Vec<u64>,
     holes: Vec<u64>,
-    orbit: Option<crate::map3d::Orbit>,
+    orbit: Option<crate::orbitcamera::Orbit>,
     resting: bool,
 }
 

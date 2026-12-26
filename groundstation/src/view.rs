@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use crate::actuators;
-use crate::adsb;
 use crate::aircastlink;
 use crate::altitude;
 use crate::altitudemodes;
@@ -41,21 +40,17 @@ use crate::flowimage;
 use crate::flystate;
 use crate::followme;
 use crate::frame;
-use crate::gcsbattery;
 use crate::gcsposition;
 use crate::geo;
-use crate::geotag;
 use crate::gimbal;
 use crate::gimbalgeo;
 use crate::gimbalindicator;
-use crate::gpsresilience;
 use crate::gpsrtk;
 use crate::gpstarget;
 use crate::gpsview;
 use crate::guided;
 use crate::hostnoticeview;
 use crate::hub;
-use crate::inspector;
 use crate::instrumentgroups;
 use crate::instruments;
 use crate::itemcamera;
@@ -87,7 +82,6 @@ use crate::obstacle;
 use crate::offlinemaps;
 use crate::operatorcontrol;
 use crate::orbit;
-use crate::packetradio;
 use crate::paramtools;
 use crate::plan;
 use crate::planfile;
@@ -125,7 +119,6 @@ use crate::vehicles;
 use crate::vibration;
 use crate::video;
 use crate::videostate;
-use crate::viewer3d;
 use crate::virtualjoystick;
 use crate::warnings;
 use crate::waypoints;
@@ -133,7 +126,7 @@ use crate::waypoints;
 pub struct View {
     pub path: &'static str,
     pub deps: &'static [&'static str],
-    compute: fn(&dyn Backend, &[String]) -> Value,
+    pub compute: fn(&dyn Backend, &[String]) -> Value,
 }
 
 pub const ARGUMENT_MODES: &[(&str, &str)] = &[
@@ -145,8 +138,6 @@ pub const ARGUMENT_MODES: &[(&str, &str)] = &[
     ("view.apmSubFrameImage", "<FRAME_CONFIG value>"),
     ("view.patternPresets", "<complexItemType>"),
     ("view.debugApi", "<method>,<path>[,<query>]"),
-    ("view.geoTag", "<file path>[,<tolerance seconds>]"),
-    ("view.packetRadio", "<status>[,<adapter>[,<stats>]]"),
     ("view.gpsRtkBase", "<gps type>"),
     (
         "view.videoSource",
@@ -227,7 +218,6 @@ pub const ARGUMENT_MODES: &[(&str, &str)] = &[
     ("view.geoToUtm", "<latitude>,<longitude>"),
     ("view.utmToGeo", "<easting>,<northing>,<zone>[,<southern>]"),
     ("view.positionForms", "<latitude>,<longitude>"),
-    ("view.gcsBattery", "<percent>,<charging>"),
     ("view.appLog", "<level>,<category>,<text>,<regex>,<after>"),
     ("view.speech", "<after>"),
     ("view.powerCalc", "<measure>,<batteryIndex>,<param>"),
@@ -329,11 +319,6 @@ pub const VIEWS: &[View] = &[
         compute: crate::synthview::synthetic_view,
     },
     View {
-        path: "view.map3d",
-        deps: crate::map3d::DEPS,
-        compute: crate::map3d::map3d_view,
-    },
-    View {
         path: "view.syntheticOverlays",
         deps: crate::synthview::OVERLAY_DEPS,
         compute: crate::synthview::overlays_view,
@@ -392,16 +377,6 @@ pub const VIEWS: &[View] = &[
         path: "view.advancedUi",
         deps: &[],
         compute: crate::advancedui::advanced_ui_view,
-    },
-    View {
-        path: "view.gpsResilience",
-        deps: gpsresilience::DEPS,
-        compute: gpsresilience::resilience_view,
-    },
-    View {
-        path: "view.gcsBattery",
-        deps: &[],
-        compute: gcsbattery::gcs_battery_view,
     },
     View {
         path: "view.appLog",
@@ -669,16 +644,6 @@ pub const VIEWS: &[View] = &[
         compute: logs::logs_view,
     },
     View {
-        path: "view.inspector",
-        deps: inspector::DEPS,
-        compute: inspector::inspector_view,
-    },
-    View {
-        path: "view.inspectorCharts",
-        deps: &[],
-        compute: crate::inspectorchart::charts_view,
-    },
-    View {
         path: "view.linkStatus",
         deps: crate::linkcount::DEPS,
         compute: crate::linkcount::link_status_view,
@@ -814,11 +779,6 @@ pub const VIEWS: &[View] = &[
         compute: orbit::orbit_view,
     },
     View {
-        path: "view.routeRecorder",
-        deps: crate::routerec::DEPS,
-        compute: crate::routerec::route_recorder_view,
-    },
-    View {
         path: "view.vehicleLinks",
         deps: vehiclelinks::DEPS,
         compute: vehiclelinks::vehicle_links_view,
@@ -872,11 +832,6 @@ pub const VIEWS: &[View] = &[
         path: "view.lens",
         deps: crate::lens::DEPS,
         compute: crate::lens::lens_view,
-    },
-    View {
-        path: "view.adsbTraffic",
-        deps: adsb::DEPS,
-        compute: adsb::adsb_traffic_view,
     },
     View {
         path: "view.cameraDefinition",
@@ -954,16 +909,6 @@ pub const VIEWS: &[View] = &[
         compute: debugapi::debug_api_view,
     },
     View {
-        path: "view.geoTag",
-        deps: geotag::DEPS,
-        compute: geotag::geotag_view,
-    },
-    View {
-        path: "view.packetRadio",
-        deps: &[],
-        compute: packetradio::packet_radio_view,
-    },
-    View {
         path: "view.appUpdate",
         deps: crate::appupdate::DEPS,
         compute: crate::appupdate::view,
@@ -977,26 +922,6 @@ pub const VIEWS: &[View] = &[
         path: "view.firmwarePorts",
         deps: &[],
         compute: crate::firmwareflash::ports_view,
-    },
-    View {
-        path: "view.flasher",
-        deps: crate::flasher::DEPS,
-        compute: crate::flasher::view,
-    },
-    View {
-        path: "view.viewer3d",
-        deps: viewer3d::DEPS,
-        compute: viewer3d::viewer3d_view,
-    },
-    View {
-        path: "view.viewer3dPath",
-        deps: viewer3d::PATH_DEPS,
-        compute: viewer3d::path_view,
-    },
-    View {
-        path: "view.viewer3dVehicle",
-        deps: viewer3d::VEHICLE_DEPS,
-        compute: viewer3d::vehicle_view,
     },
     View {
         path: "view.mavlinkConsole",
@@ -1190,6 +1115,14 @@ pub const VIEWS: &[View] = &[
     },
 ];
 
+pub fn all() -> impl Iterator<Item = &'static View> {
+    VIEWS.iter().chain(
+        crate::modules::INSTALLED
+            .iter()
+            .flat_map(|module| module.views),
+    )
+}
+
 pub fn owns(path: &str) -> bool {
     path.split(['.', '[']).next() == Some("view")
 }
@@ -1209,13 +1142,12 @@ pub fn moves(path: &str) -> bool {
 
 pub fn lookup(path: &str) -> Option<&'static View> {
     let (base, _) = split(path);
-    VIEWS.iter().find(|view| view.path == base)
+    all().find(|view| view.path == base)
 }
 
 pub fn unknown(path: &str) -> Value {
     let (base, _) = split(path);
-    let near: Vec<&str> = VIEWS
-        .iter()
+    let near: Vec<&str> = all()
         .map(|view| view.path)
         .filter(|known| known.starts_with(base) || base.starts_with(known))
         .collect();
@@ -1263,8 +1195,7 @@ pub fn split(path: &str) -> (&str, Vec<String>) {
     if inner.trim().is_empty() {
         return (base, Vec::new());
     }
-    if ARGUMENT_MODES
-        .iter()
+    if argument_modes()
         .any(|(view, mode)| *view == base && matches!(*mode, "<file path>" | "<url>"))
     {
         return (base, vec![inner.to_string()]);
@@ -1311,11 +1242,11 @@ impl View {
             "view.vehicles" => vehicles::deps(),
             "view.followMe" => followme::deps(),
             "view.closeChecks" => closechecks::deps(),
-            "view.viewer3dVehicle" => viewer3d::vehicle_deps(),
             "view.syntheticOverlays" => crate::synthview::overlay_deps(),
             "view.videoAr" => crate::videoar::deps(),
             "view.autoPursuit" => autopursuit::deps(),
-            _ => self.deps.iter().map(|d| d.to_string()).collect(),
+            _ => crate::modules::deps(self.path)
+                .unwrap_or_else(|| self.deps.iter().map(|d| d.to_string()).collect()),
         }
     }
 
@@ -1356,13 +1287,21 @@ impl View {
 
 pub const ORDER: &str = "oldestFirst";
 
+fn argument_modes() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+    ARGUMENT_MODES.iter().chain(
+        crate::modules::INSTALLED
+            .iter()
+            .flat_map(|module| module.argument_modes),
+    )
+}
+
 fn dependencies_view(_backend: &dyn Backend, _args: &[String]) -> Value {
     json!({
         "kind": "object",
         "class": "ViewDependencies",
-        "count": VIEWS.len(),
-        "views": VIEWS.iter().map(|view| json!({ "path": view.path, "deps": view.deps_for(&[]) })).collect::<Vec<_>>(),
-        "argumentModes": ARGUMENT_MODES.iter().map(|(path, shape)| json!({ "path": path, "arguments": shape })).collect::<Vec<_>>(),
+        "count": all().count(),
+        "views": all().map(|view| json!({ "path": view.path, "deps": view.deps_for(&[]) })).collect::<Vec<_>>(),
+        "argumentModes": argument_modes().map(|(path, shape)| json!({ "path": path, "arguments": shape })).collect::<Vec<_>>(),
     })
 }
 
@@ -1407,7 +1346,6 @@ mod deps_cover_reads {
 
     const MODULES: &[(&str, &str)] = &[
         ("actions", include_str!("actions.rs")),
-        ("adsb", include_str!("adsb.rs")),
         ("altitude", include_str!("altitude.rs")),
         ("altitudeedit", include_str!("altitudeedit.rs")),
         ("altitudemodes", include_str!("altitudemodes.rs")),
@@ -1446,7 +1384,6 @@ mod deps_cover_reads {
         ("payloadfall", include_str!("payloadfall.rs")),
         ("payloadrail", include_str!("payloadrail.rs")),
         ("connectnotices", include_str!("connectnotices.rs")),
-        ("inspectorchart", include_str!("inspectorchart.rs")),
         ("rccal", include_str!("rccal.rs")),
         ("cmdinfo", include_str!("cmdinfo.rs")),
         ("compinfo", include_str!("compinfo.rs")),
@@ -1461,6 +1398,7 @@ mod deps_cover_reads {
         ("detections", include_str!("detections.rs")),
         ("devicetrack", include_str!("devicetrack.rs")),
         ("lens", include_str!("lens.rs")),
+        ("modules", include_str!("modules/mod.rs")),
         ("factmeta", include_str!("factmeta.rs")),
         ("factwrite", include_str!("factwrite.rs")),
         ("fenceedit", include_str!("fenceedit.rs")),
@@ -1475,9 +1413,6 @@ mod deps_cover_reads {
         ("ftp", include_str!("ftp.rs")),
         ("gcsposition", include_str!("gcsposition.rs")),
         ("geo", include_str!("geo.rs")),
-        ("geotag", include_str!("geotag.rs")),
-        ("geotagcontroller", include_str!("geotagcontroller.rs")),
-        ("geotagjob", include_str!("geotagjob.rs")),
         ("gimbal", include_str!("gimbal.rs")),
         ("gimbalgeo", include_str!("gimbalgeo.rs")),
         ("gpsfacts", include_str!("gpsfacts.rs")),
@@ -1490,7 +1425,6 @@ mod deps_cover_reads {
         ("hostnotice", include_str!("hostnotice.rs")),
         ("hostnoticeview", include_str!("hostnoticeview.rs")),
         ("hub", include_str!("hub.rs")),
-        ("inspector", include_str!("inspector.rs")),
         ("itemshape", include_str!("itemshape.rs")),
         ("itemposition", include_str!("itemposition.rs")),
         ("instrumentgroups", include_str!("instrumentgroups.rs")),
@@ -1506,7 +1440,6 @@ mod deps_cover_reads {
         ("sensorsettings", include_str!("sensorsettings.rs")),
         ("kml", include_str!("kml.rs")),
         ("kmlmission", include_str!("kmlmission.rs")),
-        ("routerec", include_str!("routerec.rs")),
         ("label", include_str!("label.rs")),
         ("landing", include_str!("landing.rs")),
         ("linkconfig", include_str!("linkconfig.rs")),
@@ -1517,20 +1450,16 @@ mod deps_cover_reads {
         ("landingpattern", include_str!("landingpattern.rs")),
         ("vehiclefacade", include_str!("vehiclefacade.rs")),
         ("units", include_str!("units.rs")),
-        ("usbfs", include_str!("usbfs.rs")),
-        ("usbmsc", include_str!("usbmsc.rs")),
         ("usbradio", include_str!("usbradio.rs")),
         ("vehiclefact", include_str!("vehiclefact.rs")),
         ("linkremove", include_str!("linkremove.rs")),
-        ("map3d", include_str!("map3d.rs")),
         ("mapclick", include_str!("mapclick.rs")),
         ("missioncomplete", include_str!("missioncomplete.rs")),
+        ("orbitcamera", include_str!("orbitcamera.rs")),
         ("paramtools", include_str!("paramtools.rs")),
         ("paramfile", include_str!("paramfile.rs")),
         ("gimbalindicator", include_str!("gimbalindicator.rs")),
         ("escview", include_str!("escview.rs")),
-        ("gcsbattery", include_str!("gcsbattery.rs")),
-        ("gpsresilience", include_str!("gpsresilience.rs")),
         ("ubxbase", include_str!("ubxbase.rs")),
         ("rtkbase", include_str!("rtkbase.rs")),
         ("sbfbase", include_str!("sbfbase.rs")),
@@ -1596,9 +1525,7 @@ mod deps_cover_reads {
         ("actuatortest", include_str!("actuatortest.rs")),
         ("motorassignment", include_str!("motorassignment.rs")),
         ("commandtree", include_str!("commandtree.rs")),
-        ("account", include_str!("account.rs")),
         ("cloudlink", include_str!("cloudlink.rs")),
-        ("cloudvideo", include_str!("cloudvideo.rs")),
         ("components", include_str!("components.rs")),
         ("flowimage", include_str!("flowimage.rs")),
         ("maptypes", include_str!("maptypes.rs")),
@@ -1628,7 +1555,6 @@ mod deps_cover_reads {
         ("operatorcontrol", include_str!("operatorcontrol.rs")),
         ("operatorrequest", include_str!("operatorrequest.rs")),
         ("orbit", include_str!("orbit.rs")),
-        ("packetradio", include_str!("packetradio.rs")),
         ("params", include_str!("params.rs")),
         ("plan", include_str!("plan.rs")),
         ("planfile", include_str!("planfile.rs")),
@@ -1641,17 +1567,11 @@ mod deps_cover_reads {
         ("platformbluetooth", include_str!("platformbluetooth.rs")),
         ("paramremap", include_str!("paramremap.rs")),
         ("libevents", include_str!("libevents.rs")),
-        ("wfbhost", include_str!("wfbhost.rs")),
         ("bootloader", include_str!("bootloader.rs")),
         ("latestfirmware", include_str!("latestfirmware.rs")),
-        ("viewer3d", include_str!("viewer3d.rs")),
         ("firmwareflash", include_str!("firmwareflash.rs")),
-        ("flasher", include_str!("flasher.rs")),
-        ("flasherform", include_str!("flasherform.rs")),
         ("firmwarecatalog", include_str!("firmwarecatalog.rs")),
         ("settingsorder", include_str!("settingsorder.rs")),
-        ("platformdisk", include_str!("platformdisk.rs")),
-        ("windisk", include_str!("windisk.rs")),
         ("platformserial", include_str!("platformserial.rs")),
         ("device", include_str!("device.rs")),
         ("devicefind", include_str!("devicefind.rs")),
@@ -1727,8 +1647,6 @@ mod deps_cover_reads {
         ("vibration", include_str!("vibration.rs")),
         ("video", include_str!("video.rs")),
         ("cardimage", include_str!("cardimage.rs")),
-        ("cardprovision", include_str!("cardprovision.rs")),
-        ("cardwrite", include_str!("cardwrite.rs")),
         ("cameras", include_str!("cameras.rs")),
         ("videohost", include_str!("videohost.rs")),
         ("videosource", include_str!("videosource.rs")),
@@ -1737,6 +1655,12 @@ mod deps_cover_reads {
         ("warnings", include_str!("warnings.rs")),
         ("waypoints", include_str!("waypoints.rs")),
     ];
+
+    fn modules() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
+        MODULES
+            .iter()
+            .chain(crate::modules::SOURCES.iter().copied().flatten())
+    }
 
     const UNWATCHED_BECAUSE_CONSTANT: &[&str] = &[
         "video.gstreamerEnabled",
@@ -1844,8 +1768,7 @@ mod deps_cover_reads {
             "vehicle.healthAndArmingCheckReport.supported",
         )];
 
-        let seen: usize = MODULES
-            .iter()
+        let seen: usize = modules()
             .filter_map(|(_, source)| Some(whole_reads(source.split("#[cfg(test)]").next()?).len()))
             .sum();
         assert!(
@@ -1853,8 +1776,7 @@ mod deps_cover_reads {
             "the parser found only {seen} whole-path reads, so a clean result would mean nothing"
         );
 
-        let unwatched: Vec<String> = MODULES
-            .iter()
+        let unwatched: Vec<String> = modules()
             .filter_map(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next()?;
                 let deps = deps_of(body)?;
@@ -1901,8 +1823,7 @@ mod deps_cover_reads {
             ("Unit::speed(", "settings.unitsSettings.speedUnits"),
         ];
 
-        let unwatched: Vec<String> = MODULES
-            .iter()
+        let unwatched: Vec<String> = modules()
             .filter_map(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next()?;
                 let deps = deps_of(body)?;
@@ -1920,9 +1841,7 @@ mod deps_cover_reads {
 
     #[test]
     fn every_field_a_view_reads_is_one_it_watches() {
-        let modules = MODULES;
-        let unwatched: Vec<String> = modules
-            .iter()
+        let unwatched: Vec<String> = modules()
             .filter_map(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next()?;
                 let deps = deps_of(body)?;
@@ -1955,8 +1874,7 @@ mod deps_cover_reads {
             .skip(1)
             .filter_map(|tail| tail.split("::").next())
             .collect();
-        let silent: Vec<&str> = MODULES
-            .iter()
+        let silent: Vec<&str> = modules()
             .filter(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next().unwrap_or("");
                 backing.contains(name)
@@ -1996,8 +1914,7 @@ mod deps_cover_reads {
             })
         };
 
-        let frozen: Vec<&str> = MODULES
-            .iter()
+        let frozen: Vec<&str> = modules()
             .filter(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next().unwrap_or("");
                 deps_of(body).is_some_and(|deps| !deps.iter().any(|dep| dep.contains('@')))
@@ -2091,8 +2008,7 @@ mod deps_cover_reads {
             "a guard dropped before the call is the fix, and flagging it would make the rule unfollowable"
         );
 
-        let offenders: Vec<String> = MODULES
-            .iter()
+        let offenders: Vec<String> = modules()
             .filter_map(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next()?;
                 let lines = held_across_a_backend_call(body);
@@ -2141,8 +2057,7 @@ mod deps_cover_reads {
             "a prefix that is entirely interpolated names no object, so there is nothing to check it against"
         );
 
-        let unwatched: Vec<String> = MODULES
-            .iter()
+        let unwatched: Vec<String> = modules()
             .filter_map(|(name, source)| {
                 let body = source.split("#[cfg(test)]").next()?;
                 let deps = deps_of(body)?;
@@ -2176,7 +2091,7 @@ mod deps_cover_reads {
 
     #[test]
     fn the_module_list_covers_every_module_that_declares_dependencies() {
-        let listed: BTreeSet<&str> = MODULES.iter().map(|(name, _)| *name).collect();
+        let listed: BTreeSet<&str> = modules().map(|(name, _)| *name).collect();
         let missing: Vec<&str> = include_str!("lib.rs")
             .lines()
             .filter_map(|line| {
@@ -2218,7 +2133,7 @@ mod argument_modes {
 
     #[test]
     fn every_view_a_message_names_is_one_that_exists() {
-        let registered: Vec<&str> = VIEWS.iter().map(|view| view.path).collect();
+        let registered: Vec<&str> = all().map(|view| view.path).collect();
         let quoted = |line: &str| -> Vec<String> {
             line.split('"')
                 .skip(1)

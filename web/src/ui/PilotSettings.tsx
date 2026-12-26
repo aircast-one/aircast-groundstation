@@ -1,3 +1,4 @@
+import { MODULES } from 'virtual:modules';
 import { Fragment, useContext, useMemo, useState } from 'react';
 import { type Fact, Qgc, makeFact } from '@/bridge/Qgc';
 import { useQgcBool, useQgcDerived, useQgcPath } from '@/bridge/QgcState';
@@ -468,9 +469,6 @@ const PILOT_LABELS: ReadonlyMap<string, string> = new Map([
   ['forwardFlightGoToLocationLoiterRad', 'Circle radius after fly-to (planes)'],
   ['goToLocationRequiresConfirmInGuided', 'Confirm fly-to first'],
   ['updateHomePosition', 'Home follows this device'],
-  ['adsbServerConnectEnabled', 'Show nearby aircraft (ADS-B)'],
-  ['adsbServerHostAddress', 'ADS-B server address'],
-  ['adsbServerPort', 'ADS-B server port'],
   ['displayPresetsTabFirst', 'Open Plan on templates'],
   ['useConditionGate', 'Use gate commands in survey patterns'],
   ['takeoffItemNotRequired', 'Missions can start without a takeoff'],
@@ -519,6 +517,6 @@ const PILOT_LABELS: ReadonlyMap<string, string> = new Map([
 ]);
 
 export const pilotWorded = (fact: Fact): Fact => {
-  const label = PILOT_LABELS.get(fact.name);
+  const label = [PILOT_LABELS, ...MODULES.map((module) => module.labels)].map((labels) => labels.get(fact.name)).find((it) => it !== undefined);
   return label === undefined ? fact : makeFact({ ...fact, shortLabel: label });
 };

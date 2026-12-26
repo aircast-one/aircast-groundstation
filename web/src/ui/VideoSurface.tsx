@@ -26,7 +26,6 @@ import { type FlyScreenState, LocalFlyScreenState } from '@/ui/FlyScreenState';
 import { Rect, activate, useElementSize } from '@/ui/FlyShell';
 import { useHasVehicle } from '@/ui/FlyState';
 import { GIMBAL_INDICATOR_PATH, GimbalScreenControl, onScreenGimbal } from '@/ui/GimbalIndicator';
-import { wheelScale } from '@/ui/Map3dView';
 import { LocalNoVideoSize, NoVideoPanel, NoVideoSize, deviceNeeds, openCameraSetup, useCameraMissing } from '@/ui/NoVideoPanel';
 import { DEVICE_TELEMETRY, OFFLINE_SHEET, OFFLINE_STATUS_VIEW, type OfflineStatus, offlineStatus, openAddLink, openDeviceTelemetry } from '@/ui/OfflineStatusSheet';
 import { OSD_SCRIM, osdShadow } from '@/ui/Osd';
@@ -36,7 +35,7 @@ import { ProximityRadarOverlay } from '@/ui/ProximityRadar';
 import { SYNTHETIC_SOURCE, SyntheticView, shownCameraStatus, useRememberSyntheticAvailable, useRememberSyntheticChosen, useSyntheticPage } from '@/ui/SyntheticView';
 import { TrackingBoxOverlay } from '@/ui/TrackingBoxOverlay';
 import { VideoArOverlay } from '@/ui/VideoAr';
-import { usePointerGestures } from '@/ui/VideoGestures';
+import { usePointerGestures, wheelScale } from '@/ui/VideoGestures';
 import { VideoStatsPill } from '@/ui/VideoStatsPill';
 import { BUFFERED_RECORDING_REFUSED, BUFFERED_VIDEO_NOTE, BUFFERED_VIDEO_SHORT, TRY_LOW_LATENCY, VIDEO_VIEW, type SourceSize, type VideoReading, hlsEndpoint, nativeRecordingFile, streamUri, videoReading, whepEndpoint, whepRestarts, whepToken } from '@/ui/VideoView';
 

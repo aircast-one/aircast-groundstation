@@ -37,12 +37,14 @@ on:
     paths:
       - 'web/**'
       - 'groundstation/**'
+      - 'modules.txt'
       - '.github/workflows/desktop.yml'
   push:
     branches: [master]
     paths:
       - 'web/**'
       - 'groundstation/**'
+      - 'modules.txt'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
     inputs:

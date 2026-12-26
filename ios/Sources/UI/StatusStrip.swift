@@ -125,12 +125,12 @@ struct StatusPill: View {
     @Environment(\.theme) private var theme
     @Environment(\.flyOsd) private var flyOsd
     @RtkStatusWatch private var rtk
-    @GcsBattery private var gcsBattery
+    @StateObject private var standalone = StandaloneIndicators()
     @HasVehicle private var hasVehicle
     @FlyIsPortrait private var portrait
 
     var body: some View {
-        if statusPillShown(hasVehicle, rtk != nil, gcsBattery != nil) {
+        if statusPillShown(hasVehicle, rtk != nil, standalone.shown) {
             Group {
                 if portrait {
                     readings(narrow: true)
@@ -147,7 +147,7 @@ struct StatusPill: View {
     }
 
     private func readings(narrow: Bool) -> some View {
-        StatusReadingsInline(rtk: rtk, gcsBattery: gcsBattery)
+        StatusReadingsInline(rtk: rtk)
             .padding(.trailing, stripGap(narrow))
             .padding(.vertical, 6)
             .environment(\.LocalCompactStatus, true)
@@ -164,24 +164,24 @@ private let NARROW_STATUS_CELLS = 1
 
 private func stripGap(_ narrow: Bool) -> CGFloat { narrow ? NARROW_STRIP_GAP : STRIP_GAP }
 
-private let STATUS_CELLS = ["battery", "flightTime", "gps", "rc", "rcOverride", "telemetry", "links", "aircastLink", "esc", "joystick", "usbRadio", "remoteId", "gpsResilience", "rtk", "gcsBattery", "gimbal", "supportForwarding"]
+private let STATUS_CELLS = ["battery", "flightTime", "gps", "rc", "rcOverride", "telemetry", "links", "aircastLink", "esc", "joystick", "usbRadio", "remoteId", "rtk", "gimbal", "supportForwarding"]
+    .flatMap { own in [own] + INDICATORS.filter { $0.after == own }.map(\.key) }
 
 func shownStatusCells(_ narrow: Bool) -> Int { narrow ? NARROW_STATUS_CELLS : COMPACT_STATUS_CELLS }
 
-func statusPillShown(_ vehicle: Bool, _ rtk: Bool, _ gcsBattery: Bool) -> Bool { vehicle || rtk || gcsBattery }
+func statusPillShown(_ vehicle: Bool, _ rtk: Bool, _ standalone: Bool) -> Bool { vehicle || rtk || standalone }
 
 struct StatusReadingsInline: View {
     let rtk: RtkStatus?
-    let gcsBattery: GcsBatteryReading?
     @HasVehicle private var available
 
     var body: some View {
         if available {
-            VehicleStatusReadings(rtk: rtk, gcsBattery: gcsBattery)
+            VehicleStatusReadings(rtk: rtk)
         } else {
             HStack(spacing: 0) {
                 RtkIndicatorCell(status: rtk).padding(.leading, STRIP_GAP)
-                GcsBatteryCell(reading: gcsBattery).padding(.leading, STRIP_GAP)
+                ForEach(INDICATORS.filter { $0.standalone != nil }, id: \.key) { $0.cell().padding(.leading, STRIP_GAP) }
             }
         }
     }
@@ -189,7 +189,6 @@ struct StatusReadingsInline: View {
 
 private struct VehicleStatusReadings: View {
     let rtk: RtkStatus?
-    let gcsBattery: GcsBatteryReading?
     @Environment(\.theme) private var theme
     @Environment(AppNavigationState.self) private var navigation
     @Environment(FlyScreenState.self) private var flyScreen
@@ -354,12 +353,10 @@ private struct VehicleStatusReadings: View {
         case "joystick": JoystickIndicatorCell()
         case "usbRadio": UsbRadioCell()
         case "remoteId": RemoteIdIndicatorCell()
-        case "gpsResilience": GpsResilienceCell()
         case "rtk": RtkIndicatorCell(status: rtk)
-        case "gcsBattery": GcsBatteryCell(reading: gcsBattery)
         case "gimbal": GimbalIndicatorCell()
         case "supportForwarding": SupportForwardingCell()
-        default: EmptyView()
+        default: ForEach(INDICATORS.filter { $0.key == key }, id: \.key) { $0.cell() }
         }
     }
 

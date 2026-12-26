@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseJson } from '@/bridge/Json';
-import { LOOKING_TITLE } from './ConnectingCard';
+import { LOOKING_TITLE } from './LookingTitle';
 import { NO_CAMERA_GUIDE, offlineGuide, offlineLinkAction, offlineStatus } from './OfflineStatusSheet';
 
 describe('OfflineStatusTest', () => {

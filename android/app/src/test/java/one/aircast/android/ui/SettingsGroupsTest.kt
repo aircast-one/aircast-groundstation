@@ -6,7 +6,7 @@ import org.junit.Test
 class SettingsGroupsTest {
     private fun page(title: String) = SettingsPageEntry(title, showsLinks = false, showsVideoSources = false, sectionCount = 0)
 
-    private val every = listOf(page("General"), page("Remote ID"), page("Fly View"), page("ADSB Server"), page("Video"), page("Connections"), page("Something new"))
+    private val every = listOf(page("General"), page("Remote ID"), page("Fly View"), page("Video"), page("Connections"), page("Something new"))
 
     @Test
     fun eachTabListsItsPagesInDesignOrderAndUnknownPagesLandInGeneral() {
@@ -17,7 +17,7 @@ class SettingsGroupsTest {
 
     @Test
     fun safetyOpensWithTheGuidedLimitsItBorrowsFromFlyView() =
-        assertEquals(listOf("Fly View", "ADSB Server", "Remote ID"), tabPages(SettingsGroup.Safety, every).map { it.title })
+        assertEquals(listOf("Fly View", "Remote ID"), tabPages(SettingsGroup.Safety, every).map { it.title })
 
     private fun block(title: String) = SettingsBlock(title, listOf(one.aircast.android.bridge.Fact(
         path = "settings.flyViewSettings.$title", name = title, description = "", units = "", valueString = "", value = 0,

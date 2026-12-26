@@ -1,5 +1,5 @@
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const EXCLUDED: [&str; 5] = ["AP_Periph-", "Blimp-", "Copter-3.", "Plane-3.", "Rover-3."];
 
@@ -25,9 +25,81 @@ fn hosted_serial() {
     }
 }
 
+fn module(root: &Path, line: &str) -> (String, PathBuf) {
+    let outside = root.join("..").join(line);
+    let (name, core) = match line.contains('/') {
+        true => (
+            outside
+                .file_name()
+                .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+            outside.join("core"),
+        ),
+        false => (line.to_string(), root.join("src/modules").join(line)),
+    };
+    assert!(
+        core.join("mod.rs").is_file(),
+        "modules.txt names {line}, but there is no {}",
+        core.join("mod.rs").display()
+    );
+    assert!(
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()),
+        "modules.txt names {line}: a module folder is named in lower-case letters and digits only"
+    );
+    println!("cargo:rerun-if-changed={}", core.display());
+    (name, core)
+}
+
+fn modules() {
+    let root = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets the crate root");
+    let root = Path::new(&root);
+    let list = root.join("../modules.txt");
+    println!("cargo:rerun-if-changed={}", list.display());
+    let installed: Vec<(String, PathBuf)> = std::fs::read_to_string(list)
+        .expect("modules.txt lists the modules to build in")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(|line| module(root, line))
+        .collect();
+    let each = |line: &dyn Fn(&str, &Path) -> String| -> String {
+        installed
+            .iter()
+            .map(|(name, core)| line(name, core))
+            .collect()
+    };
+    let generated = [
+        each(&|name, core| format!("#[path = {:?}]\npub mod {name};\n", core.join("mod.rs"))),
+        format!(
+            "pub const INSTALLED: &[&Module] = &[{}];\n",
+            each(&|name, _| format!("&{name}::MODULE, "))
+        ),
+        format!(
+            "#[cfg(test)]\npub const SOURCES: &[&[(&str, &str)]] = &[{}];\n",
+            each(&|name, _| format!("{name}::SOURCES, "))
+        ),
+        format!(
+            "#[cfg(test)]\npub const RECORDED_FACTS: &[&str] = &[{}];\n",
+            each(&|_, core| {
+                let facts = core.join("settings-facts-by-qgc.json");
+                facts
+                    .is_file()
+                    .then(|| format!("include_str!({facts:?}), "))
+                    .unwrap_or_default()
+            })
+        ),
+    ];
+    let out = std::env::var("OUT_DIR").expect("OUT_DIR");
+    std::fs::write(Path::new(&out).join("modules.rs"), generated.concat())
+        .expect("module list written");
+}
+
 fn main() {
     native_synthetic();
     hosted_serial();
+    modules();
     println!("cargo:rerun-if-env-changed=QGC_APM_PARAMS_DIR");
     let out = std::env::var("OUT_DIR").expect("OUT_DIR");
     let cache = concat!(env!("CARGO_MANIFEST_DIR"), "/../.cache/CPM/ardupilotparams");

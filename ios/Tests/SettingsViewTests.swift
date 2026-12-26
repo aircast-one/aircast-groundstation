@@ -168,7 +168,6 @@ final class SettingsViewTests: XCTestCase {
     func testTheConnectionsPageReadsAsLinksLikePenpot() {
         XCTAssertEqual(pageTitle(CONNECTIONS_PAGE), "Links")
         XCTAssertEqual(pageTitle("Fly View"), "Fly view")
-        XCTAssertEqual(pageTitle("ADSB Server"), "ADS-B server")
     }
 
     func testAGlanceJoinsTheSetValuesOnly() {

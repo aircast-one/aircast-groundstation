@@ -209,7 +209,9 @@ mod probing {
             return;
         }
         let drones = super::wanted(
-            crate::account::reachable_drones(),
+            crate::modules::clouds()
+                .flat_map(|cloud| (cloud.reachable_drones)())
+                .collect(),
             &crate::deviceviews::paired_host(),
             &offered(),
         );

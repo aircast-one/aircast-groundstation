@@ -36,13 +36,7 @@ const CAL_PRESSURE: &str = "sensorsCal.calibratePressure";
 const CAL_MOTOR: &str = "sensorsCal.calibrateMotorInterference";
 const CAL_AIRSPEED: &str = "sensorsCal.calibrateAirspeed";
 const CAL_COMPASS_NORTH: &str = "sensorsCal.calibrateCompassNorth";
-const GEOTAG_START: &str = "geoTag.startTagging";
-const GEOTAG_CANCEL: &str = "geoTag.cancelTagging";
-const GEOTAG_LOG: &str = "geoTag.logFile";
-const GEOTAG_IMAGES: &str = "geoTag.imageDirectory";
-const GEOTAG_SAVE: &str = "geoTag.saveDirectory";
 const MOTOR_TEST: &str = "vehicle.motorTest";
-const MESSAGE_INTERVAL: &str = "mavlinkInspector.setMessageInterval";
 const REMOVE_LINK: &str = "links.removeConfiguration";
 const REBOOT: &str = "vehicle.rebootVehicle";
 const EMERGENCY_STOP: &str = "vehicle.emergencyStop";
@@ -110,7 +104,6 @@ const POST_NOTICE: &str = "host.postNotice";
 const CLEAR_MESSAGES: &str = "vehicle.clearMessages";
 const SELECT_ITEM: &str = "plan.missionController.setCurrentPlanViewSeqNum";
 const UNDO_TRACKING: &str = "plan.undoTracking";
-const INSPECTOR_SELECTED: &str = "mavlinkInspector.activeSystem.selected";
 const REMOVE_ITEM: &str = "plan.missionController.removeVisualItem";
 const UNIT_SYSTEM: &str = "settings.unitsSettings.setUnitSystem";
 const CONSOLE_COMMAND: &str = "mavlinkConsole.sendCommand";
@@ -162,10 +155,7 @@ pub const OWNED: &[&str] = &[
     CAL_MOTOR,
     CAL_AIRSPEED,
     CAL_COMPASS_NORTH,
-    GEOTAG_START,
-    GEOTAG_CANCEL,
     MOTOR_TEST,
-    MESSAGE_INTERVAL,
     REMOVE_LINK,
     REBOOT,
     EMERGENCY_STOP,
@@ -255,7 +245,6 @@ pub fn owns(path: &str) -> bool {
         || [crate::lens::MEASURE, crate::lens::FORGET].contains(&path)
         || path == crate::firstrun::MARK_SHOWN
         || crate::diaglog::owns(path)
-        || crate::routerec::ROUTE_ACTIONS.contains(&path)
         || path == crate::device::PAIR
         || path == crate::deviceflights::FLIGHT_CHART
         || path == crate::deviceflights::FLIGHT_RENDER
@@ -273,9 +262,8 @@ pub fn owns(path: &str) -> bool {
         ]
         .contains(&path)
         || crate::offlinemaps::owns(path)
-        || crate::flasher::owns(path)
+        || crate::modules::acts(path).is_some()
         || crate::synthview::owns(path)
-        || crate::map3d::owns(path)
         || path == crate::virtualjoystick::JOYSTICK_VALUE
         || path == crate::auxswitch::AUX_SWITCH_SET
         || path == crate::plantemplates::CREATE_FROM_TEMPLATE
@@ -326,7 +314,6 @@ pub fn owns(path: &str) -> bool {
         || path == crate::powercalc::CALCULATE
         || crate::mavlinklog::owns(path)
         || crate::escal::owns(path)
-        || crate::inspectorchart::owns(path)
         || crate::itemshape::owns(path)
         || crate::itemshape::owns_split(path)
         || crate::vehicleselect::fleet_target(path).is_some()
@@ -338,9 +325,6 @@ pub const OWNED_WRITES: &[&str] = &[
     CURRENT_CAMERA,
     TRANSMITTER_MODE,
     CENTERED_THROTTLE,
-    GEOTAG_LOG,
-    GEOTAG_IMAGES,
-    GEOTAG_SAVE,
     BREACH_RETURN,
     FLIGHT_MODE,
     VTOL_FORWARD,
@@ -349,12 +333,12 @@ pub const OWNED_WRITES: &[&str] = &[
     THERMAL_OPACITY,
     TRACKING_ENABLED,
     UNDO_TRACKING,
-    INSPECTOR_SELECTED,
     BREACH_ALTITUDE,
 ];
 
 pub fn owns_write(path: &str) -> bool {
     OWNED_WRITES.contains(&path)
+        || crate::modules::writes(path).is_some()
         || crate::vehicles::fleet_mode_target(path).is_some()
         || crate::vehicleselect::fleet_arm_index(path).is_some()
         || crate::logs::selection_index(path).is_some()
@@ -371,7 +355,6 @@ pub fn write(backend: &dyn Backend, path: &str, value: &str) -> Value {
         TRANSMITTER_MODE => crate::radio::write_transmitter_mode(backend, path, value),
         CENTERED_THROTTLE => crate::radio::write_centered_throttle(backend, path, value),
         BREACH_ALTITUDE => crate::factwrite::write(backend, path, value),
-        INSPECTOR_SELECTED => crate::inspector::write_selected(backend, value),
         _ if crate::vehicleselect::fleet_arm_index(path).is_some() => {
             crate::vehicleselect::fleet_arm(backend, path, value)
         }
@@ -410,19 +393,12 @@ pub fn write(backend: &dyn Backend, path: &str, value: &str) -> Value {
         }
         VTOL_FORWARD => crate::guided::write_vtol(backend, path, value),
         BREACH_RETURN => crate::fenceedit::write_breach_return(backend, path, value),
-        GEOTAG_LOG => {
-            crate::geotagjob::write(backend, crate::geotagjob::Field::LogFile, path, value)
-        }
-        GEOTAG_IMAGES => crate::geotagjob::write(
-            backend,
-            crate::geotagjob::Field::ImageDirectory,
-            path,
-            value,
-        ),
-        GEOTAG_SAVE => {
-            crate::geotagjob::write(backend, crate::geotagjob::Field::SaveDirectory, path, value)
-        }
-        _ => json!({ "ok": false, "reason": format!("{path} is not a write the core performs") }),
+        _ => match crate::modules::writes(path) {
+            Some(module) => (module.commands.write)(backend, path, value),
+            None => {
+                json!({ "ok": false, "reason": format!("{path} is not a write the core performs") })
+            }
+        },
     }
 }
 
@@ -462,6 +438,9 @@ fn zoom(backend: &dyn Backend, value: &str) -> Value {
 }
 
 pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
+    if let Some(module) = crate::modules::acts(path) {
+        return (module.commands.run)(backend, path, args);
+    }
     match path {
         INSERT => insert(backend, args),
         REMOVE => remove(backend, args),
@@ -482,7 +461,6 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         crate::firstrun::MARK_SHOWN => crate::firstrun::mark_shown(backend),
         crate::diaglog::ACCEPT_OFFER => crate::diaglog::accept(backend),
         crate::diaglog::DISMISS_OFFER => crate::diaglog::dismiss(backend),
-        _ if crate::routerec::ROUTE_ACTIONS.contains(&path) => crate::routerec::run(path, args),
         crate::device::PAIR => crate::deviceviews::pair(args),
         crate::deviceflights::FLIGHT_CHART => crate::deviceflights::chart(backend, args),
         crate::deviceflights::FLIGHT_RENDER => crate::deviceflights::request_render(args),
@@ -496,15 +474,10 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         crate::advancedui::SET_ADVANCED_UI => crate::advancedui::set(args),
         crate::applog::LOG_CLEAR => crate::applog::clear(backend),
         _ if crate::offlinemaps::owns(path) => crate::offlinemaps::run(path, args),
-        _ if crate::flasher::owns(path) => crate::flasher::run(path, args),
         _ if crate::synthview::owns(path) => crate::synthview::run(path, args),
-        _ if crate::map3d::owns(path) => {
-            crate::map3d::run(path, args, crate::map3d::aircraft(backend))
-        }
         crate::virtualjoystick::JOYSTICK_VALUE => crate::virtualjoystick::send(backend, args),
         crate::plantemplates::CREATE_FROM_TEMPLATE => crate::plantemplates::create(backend, args),
         _ if crate::plantransform::owns(path) => crate::plantransform::run(backend, path, args),
-        _ if crate::inspectorchart::owns(path) => crate::inspectorchart::run(path, args),
         _ if crate::apmfollow::owns(path) => crate::apmfollow::run(backend, path, args),
         _ if crate::apmsubframe::owns(path) => crate::apmsubframe::run(backend, path, args),
         _ if crate::apmairframe::owns(path) => crate::apmairframe::run(backend, path, args),
@@ -597,7 +570,6 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         RADIO_NEXT => crate::radio::act(backend, crate::radio::Action::Next, path),
         RADIO_CANCEL => crate::radio::act(backend, crate::radio::Action::Cancel, path),
         RADIO_SKIP => crate::radio::act(backend, crate::radio::Action::Skip, path),
-        MESSAGE_INTERVAL => crate::inspector::set_message_interval(backend, path, args),
         INSERT_PATTERN => insert_pattern(backend, path, args, false),
         INSERT_PATTERN_FILE => insert_pattern(backend, path, args, true),
         UNIT_SYSTEM => set_unit_system(backend, path, args),
@@ -758,8 +730,6 @@ pub fn run(backend: &dyn Backend, path: &str, args: &str) -> Value {
         REBOOT => crate::flystate::reboot(backend, path),
         REMOVE_LINK => crate::linkremove::remove_configuration(backend, path, args),
         MOTOR_TEST => crate::frame::motor_test(backend, path, args),
-        GEOTAG_START => crate::geotagjob::act(backend, crate::geotagjob::Action::Start, path),
-        GEOTAG_CANCEL => crate::geotagjob::act(backend, crate::geotagjob::Action::Cancel, path),
         SENSOR_NEXT => {
             crate::calibration::act(backend, crate::calibration::Action::Next, path, args)
         }
@@ -1564,9 +1534,11 @@ mod tests {
             false => run(&Nothing, path, "[]"),
         };
 
+        let extended = || crate::modules::INSTALLED.iter();
         let silent: Vec<&&str> = OWNED
             .iter()
             .chain(OWNED_WRITES.iter())
+            .chain(extended().flat_map(|module| module.commands.writes))
             .filter(|path| {
                 let given = answer(path);
                 given.get("ok").and_then(Value::as_bool) != Some(false)
@@ -1583,6 +1555,7 @@ mod tests {
 
         let shapeless: Vec<&&str> = OWNED_WRITES
             .iter()
+            .chain(extended().flat_map(|module| module.commands.writes))
             .filter(|path| answer(path).get("result").is_none())
             .collect();
         assert!(

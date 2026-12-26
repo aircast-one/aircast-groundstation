@@ -14,60 +14,30 @@ enum AnalyzeSection: CaseIterable {
 
 private let FIRMWARE_DESCRIPTION = "Latest releases; iOS cannot flash a board over USB"
 
-enum AnalyzePage: CaseIterable, Hashable {
-    case LogDownload, GeoTag, Vibration, Inspector, Console, Messages, Firmware
+struct AnalyzePage: Hashable {
+    let name: String
+    let label: String
+    let description: String
+    let section: AnalyzeSection
+    let icon: Icon
+    var requiresVehicle = false
+    let screen: () -> AnyView
 
-    var label: String {
-        switch self {
-        case .LogDownload: "Flight logs"
-        case .GeoTag: "Geotag images"
-        case .Vibration: "Vibration"
-        case .Inspector: "MAVLink inspector"
-        case .Console: "Console"
-        case .Messages: "Messages"
-        case .Firmware: "Firmware"
-        }
-    }
+    static func == (one: AnalyzePage, other: AnalyzePage) -> Bool { one.name == other.name }
 
-    var description: String {
-        switch self {
-        case .LogDownload: "Download flight logs from the vehicle"
-        case .GeoTag: "Match photos to the flight log"
-        case .Vibration: "Accelerometer vibration levels and clipping"
-        case .Inspector: "Live message rates and field values"
-        case .Console: "Vehicle shell over MAVLink"
-        case .Messages: "What the vehicle has said since it connected"
-        case .Firmware: FIRMWARE_DESCRIPTION
-        }
-    }
+    func hash(into hasher: inout Hasher) { hasher.combine(name) }
 
-    var section: AnalyzeSection {
-        switch self {
-        case .LogDownload, .GeoTag: .FlightData
-        case .Vibration, .Inspector, .Console, .Messages: .Live
-        case .Firmware: .Vehicle
-        }
-    }
-
-    var icon: Icon {
-        switch self {
-        case .LogDownload: .download
-        case .GeoTag: .photoCamera
-        case .Vibration: .vibration
-        case .Inspector: .analytics
-        case .Console: .terminal
-        case .Messages: .description
-        case .Firmware: .developerBoard
-        }
-    }
-
-    var requiresVehicle: Bool {
-        switch self {
-        case .LogDownload, .Vibration, .Inspector, .Console: true
-        case .GeoTag, .Messages, .Firmware: false
-        }
-    }
+    static let LogDownload = AnalyzePage(name: "LogDownload", label: "Flight logs", description: "Download flight logs from the vehicle", section: .FlightData, icon: .download, requiresVehicle: true) { AnyView(LogDownloadScreen()) }
+    static let Vibration = AnalyzePage(name: "Vibration", label: "Vibration", description: "Accelerometer vibration levels and clipping", section: .Live, icon: .vibration, requiresVehicle: true) { AnyView(VibrationScreen()) }
+    static let Console = AnalyzePage(name: "Console", label: "Console", description: "Vehicle shell over MAVLink", section: .Live, icon: .terminal, requiresVehicle: true) { AnyView(ConsoleScreen()) }
+    static let Messages = AnalyzePage(name: "Messages", label: "Messages", description: "What the vehicle has said since it connected", section: .Live, icon: .description) { AnyView(VehicleMessagesPage()) }
+    static let Firmware = AnalyzePage(name: "Firmware", label: "Firmware", description: FIRMWARE_DESCRIPTION, section: .Vehicle, icon: .developerBoard) { AnyView(FirmwareScreen()) }
+    static let allCases = [LogDownload, Vibration, Console, Messages, Firmware]
 }
+
+private let ANALYZE_TOOLS = MODULES.flatMap(\.tools)
+
+let ANALYZE_PAGES = AnalyzePage.allCases.flatMap { page in [page] + ANALYZE_TOOLS.filter { $0.after == page }.map(\.page) }
 
 func analyzeStatus(_ page: AnalyzePage, _ unread: Int, _ vibration: String?) -> (String, SetupState) {
     if page == .Messages && unread > 0 { return ("\(unread)", .NeedsAttention) }
@@ -76,9 +46,8 @@ func analyzeStatus(_ page: AnalyzePage, _ unread: Int, _ vibration: String?) -> 
     return ("", .Neutral)
 }
 
-func analyzeSubtitle(_ page: AnalyzePage, _ messages: [VehicleMessage], vibration: VibrationReading? = nil, rate: String? = nil) -> String {
+func analyzeSubtitle(_ page: AnalyzePage, _ messages: [VehicleMessage], vibration: VibrationReading? = nil) -> String {
     switch page {
-    case .Inspector: rate ?? page.description
     case .Messages where !messages.isEmpty: severitySummary(messages)
     case .Vibration: vibration.flatMap(vibrationGlance) ?? page.description
     default: page.description
@@ -95,18 +64,30 @@ func analyzeNote(_ page: AnalyzePage, _ connected: Bool, _ vibration: String?) -
     connected && page == .Vibration ? vibration : nil
 }
 
+private struct ToolRowLabel: View {
+    let tool: AnalyzeTool
+    @QgcPath private var live: JSON?
+
+    init(tool: AnalyzeTool) {
+        self.tool = tool
+        _live = QgcPath(tool.livePath)
+    }
+
+    var body: some View {
+        NativeRowLabel(title: tool.page.label, subtitle: Text(tool.liveText(live) ?? tool.page.description), icon: tool.page.icon, chevron: false)
+    }
+}
+
 private struct AnalyzePageList: View {
     @Binding var selection: AnalyzePage?
     @Environment(\.theme) private var theme
     @HasVehicle private var connected
     @QgcPath(VIBRATION_VIEW) private var vibrationJson
     @QgcPath(MESSAGES) private var messagesJson
-    @QgcPath(INSPECTOR_VIEW) private var inspectorJson
 
     var body: some View {
         let caveat = vibrationCaveat(vibrationJson)
         let vibration = vibrationReading(vibrationJson)
-        let rate = inspectorRateText(inspectorJson)
         let vibrationLevel = vibration.flatMap(worstSeverity)
         let unread = unreadCount(messagesJson)
         let messages = vehicleMessages(messagesJson)
@@ -115,23 +96,27 @@ private struct AnalyzePageList: View {
                 .font(.subheadline)
                 .foregroundStyle(Color.secondary)
                 .listRowBackground(Color.clear)
-            ForEach(AnalyzeSection.allCases.filter { section in AnalyzePage.allCases.contains { $0.section == section } }, id: \.self) { section in
+            ForEach(AnalyzeSection.allCases.filter { section in ANALYZE_PAGES.contains { $0.section == section } }, id: \.self) { section in
                 Section {
-                    ForEach(AnalyzePage.allCases.filter { $0.section == section }, id: \.self) { page in
+                    ForEach(ANALYZE_PAGES.filter { $0.section == section }, id: \.self) { page in
                         let (status, state) = analyzeStatus(page, unread, vibrationLevel)
-                        let subtitle = [analyzeSubtitle(page, messages, vibration: vibration, rate: rate), analyzeNote(page, connected, caveat)]
+                        let subtitle = [analyzeSubtitle(page, messages, vibration: vibration), analyzeNote(page, connected, caveat)]
                             .compactMap { $0 }
                             .joined(separator: "\n")
                         NavigationLink(value: page) {
-                            NativeRowLabel(
-                                title: page.label,
-                                subtitle: subtitle.isBlank ? nil : Text(subtitle),
-                                status: status,
-                                statusColor: state == .Neutral ? nil : setupStateColor(state, theme),
-                                icon: page.icon,
-                                iconTint: state == .NeedsAttention ? theme.aircast.warning : nil,
-                                chevron: false
-                            )
+                            if let tool = ANALYZE_TOOLS.first(where: { $0.page == page }) {
+                                ToolRowLabel(tool: tool)
+                            } else {
+                                NativeRowLabel(
+                                    title: page.label,
+                                    subtitle: subtitle.isBlank ? nil : Text(subtitle),
+                                    status: status,
+                                    statusColor: state == .Neutral ? nil : setupStateColor(state, theme),
+                                    icon: page.icon,
+                                    iconTint: state == .NeedsAttention ? theme.aircast.warning : nil,
+                                    chevron: false
+                                )
+                            }
                         }
                     }
                 } header: {
@@ -210,22 +195,10 @@ private struct AnalyzePageBody: View {
             if let gate {
                 EmptyState(icon: page.icon, title: gate, text: "")
             } else {
-                shown.id(reloadKey)
+                page.screen().id(reloadKey)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(theme.colors.surface)
-    }
-
-    @ViewBuilder private var shown: some View {
-        switch page {
-        case .LogDownload: LogDownloadScreen()
-        case .Console: ConsoleScreen()
-        case .Inspector: InspectorScreen()
-        case .Vibration: VibrationScreen()
-        case .GeoTag: GeoTagScreen()
-        case .Messages: VehicleMessagesPage()
-        case .Firmware: FirmwareScreen()
-        }
     }
 }

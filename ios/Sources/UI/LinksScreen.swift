@@ -753,22 +753,29 @@ private struct EditLinkPage: View {
     }
 }
 
-struct LinkKind: Equatable {
+struct LinkKind: Hashable {
     let type: LinkType
     let title: String
     let detail: String
     let about: String
+    var service = ""
 }
 
 let PILOT_LINK_ORDER: [LinkType] = [.Udp, .Serial, .Bluetooth, .AircastCloud, .Tcp]
 let TOOL_LINK_ORDER: [LinkType] = [.LogReplay, .Mock]
+
+func linkKinds(_ type: LinkType, _ clouds: [String]) -> [LinkKind] {
+    type == .AircastCloud
+        ? clouds.compactMap(cloudLink).map { LinkKind(type: type, title: $0.title, detail: $0.detail, about: $0.about, service: $0.service) }
+        : [linkKind(type)]
+}
 
 func linkKind(_ type: LinkType) -> LinkKind {
     switch type {
     case .Udp: LinkKind(type: type, title: "Wi-Fi or network", detail: "Wi-Fi or Ethernet (UDP)", about: "Listens on a port for telemetry from the aircraft or its radio.")
     case .Serial: LinkKind(type: type, title: "USB telemetry radio", detail: "MAVLink radio on USB", about: "A telemetry radio or flight controller plugged into this device over USB.")
     case .Bluetooth: LinkKind(type: type, title: "Bluetooth radio", detail: "Paired telemetry radio", about: "A radio paired with or near this device over Bluetooth.")
-    case .AircastCloud: LinkKind(type: type, title: "Aircast Cloud", detail: "Backup link via your account", about: "A backup link to the aircraft through your Aircast account.")
+    case .AircastCloud: LinkKind(type: type, title: "Cloud", detail: "Backup link via your account", about: "A backup link to the aircraft through your account.")
     case .Tcp: LinkKind(type: type, title: "Network server (TCP)", detail: "A listening ground station", about: "Calls out to a device that is listening, such as a ground station or bridge.")
     case .LogReplay: LinkKind(type: type, title: "Replay a flight log", detail: "Play back a saved log", about: "Plays back a saved telemetry log as if the vehicle were connected.")
     case .Mock: LinkKind(type: type, title: "Simulated vehicle", detail: "Try the app without hardware", about: "A simulated vehicle for trying the app without hardware. It is not saved, so it ends when the app restarts.")
@@ -799,6 +806,7 @@ struct LinkDraft: Equatable {
     var replayLog = ""
     var apiBase = ""
     var deviceId = ""
+    var service = ""
     var mock = MockLinkChoices()
 }
 
@@ -821,7 +829,7 @@ func suggestedLinkName(_ draft: LinkDraft, _ ports: [SerialPortChoice], _ udpDef
     switch draft.type {
     case .Serial: autoSerialName(portLabel(ports, draft.portName))
     case .LogReplay: REPLAY_LINK_NAME
-    case .AircastCloud: AIRCAST_CLOUD_NAME
+    case .AircastCloud: cloudLink(draft.service)?.name ?? ""
     case .Bluetooth: draft.device?.name ?? ""
     default: autoLinkName(draft.type, draft.host, draft.shownPort(udpDefault))
     }
@@ -830,7 +838,7 @@ func suggestedLinkName(_ draft: LinkDraft, _ ports: [SerialPortChoice], _ udpDef
 func draftError(_ draft: LinkDraft, _ udpDefault: String, _ taken: [String], _ anyPorts: Bool) -> String? {
     switch draft.type {
     case .Mock: nil
-    case .AircastCloud: cloudApiBaseValid(draft.apiBase) && cloudDeviceValid(draft.deviceId) ? nil : ""
+    case .AircastCloud: cloudLink(draft.service)?.valid(draft.apiBase, draft.deviceId) == true ? nil : ""
     case .Bluetooth: draft.device == nil ? "Pick a Bluetooth device." : nil
     case .LogReplay: draft.replayLog.isBlank ? "Choose a log file to replay." : nil
     case .Serial: serialFormError(draft.portName, draft.baud, taken, draft.name, anyPorts)
@@ -853,17 +861,12 @@ func addFailure(_ type: LinkType) -> String {
 private func createLink(_ draft: LinkDraft, _ name: String, _ port: Int, _ staged: String?) -> Bool {
     switch draft.type {
     case .Mock: LinkCommands.startMock(mockLinkArguments(draft.mock))
-    case .AircastCloud: createCloudLink(draft, name)
+    case .AircastCloud: cloudLink(draft.service)?.create(name, draft.apiBase, draft.deviceId) ?? false
     case .LogReplay: staged.map { LinkCommands.createLogReplay(name, log: $0) && connectNamed(name) } ?? false
     case .Bluetooth: draft.device.map { LinkCommands.createBluetooth(name, deviceName: $0.name, address: $0.address) } ?? false
     case .Serial: LinkCommands.createSerial(name, port: draft.portName, baud: draft.baud) && writeNewLinkFraming(name, draft.framing) && connectNamed(name)
     default: Qgc.invokeResult("links.createAndConnectLink", draft.type.id, name, draft.type == .Udp ? "" : draft.host, port) == .bool(true)
     }
-}
-
-private func createCloudLink(_ draft: LinkDraft, _ name: String) -> Bool {
-    AccountCommands.setApiBase(draft.apiBase)
-    return LinkCommands.createAircastCloud(name, apiBase: draft.apiBase, deviceId: draft.deviceId)
 }
 
 private func addLink(_ draft: LinkDraft, _ name: String, _ udpDefault: String, _ pickedLog: URL?) -> AddOutcome {
@@ -882,13 +885,13 @@ private func addLink(_ draft: LinkDraft, _ name: String, _ udpDefault: String, _
 private struct AddLinkSheet: View {
     let onDismiss: () -> Void
     let onAdded: () -> Void
-    @State private var type: LinkType?
+    @State private var picked: LinkKind?
     @State private var picks = 0
-    @State private var cloudOffered = false
+    @State private var clouds: [String] = []
     @QgcPath(LINKS_VIEW) private var linksJson
 
     private var choices: [LinkType] {
-        (addableLinkTypes(linksJson) + [LinkType.AircastCloud].filter { cloudOffered && linkTypeIds(linksJson).contains($0) })
+        (addableLinkTypes(linksJson) + [LinkType.AircastCloud].filter { !clouds.isEmpty && linkTypeIds(linksJson).contains($0) })
             .filter { !HOST_CANNOT_OPEN.contains($0) }
     }
 
@@ -898,36 +901,36 @@ private struct AddLinkSheet: View {
                 .navigationTitle("Add link")
                 .navigationBarTitleDisplayMode(.inline)
                 .pageCancelAction(action: onDismiss)
-                .navigationDestination(item: $type) { chosen in
+                .navigationDestination(item: $picked) { chosen in
                     AddLinkDetails(
-                        type: chosen,
-                        choices: choices,
+                        kind: chosen,
+                        choices: choices.flatMap { linkKinds($0, clouds) },
                         mock: preferredMockChoices(linksJson),
                         onCancel: onDismiss,
-                        onType: { next in
+                        onKind: { next in
                             picks += 1
-                            type = next
+                            picked = next
                         },
-                        onAdded: { if type == chosen { onAdded() } }
+                        onAdded: { if picked == chosen { onAdded() } }
                     )
-                    .id("\(picks):\(chosen.id)")
+                    .id("\(picks):\(chosen.type.id)\(chosen.service)")
                 }
         }
         .presentationDetents([.large])
-        .task { cloudOffered = await offMain { accountState(AccountCommands.state()) != nil } }
+        .task { clouds = await offMain { CLOUD_LINKS.filter { $0.offered() }.map(\.service) } }
     }
 
     private var picker: some View {
         NativeForm {
             Section {
-                ForEach(pilotLinkKinds(choices, !serialPortChoices(linksJson).isEmpty).map(linkKind), id: \.type) { row($0) }
+                ForEach(pilotLinkKinds(choices, !serialPortChoices(linksJson).isEmpty).flatMap { linkKinds($0, clouds) }, id: \.self) { row($0) }
             } header: {
                 SectionHeader(text: "Connect over")
             }
             let tools = toolLinkKinds(choices)
             if !tools.isEmpty {
                 Section {
-                    ForEach(tools.map(linkKind), id: \.type) { row($0) }
+                    ForEach(tools.flatMap { linkKinds($0, clouds) }, id: \.self) { row($0) }
                 } header: {
                     SectionHeader(text: "Other")
                 }
@@ -936,7 +939,7 @@ private struct AddLinkSheet: View {
     }
 
     private func row(_ kind: LinkKind) -> some View {
-        SetupRow(title: kind.title, onClick: { picks += 1; type = kind.type }, icon: linkIcon(kind.type), subtitle: kind.detail)
+        SetupRow(title: kind.title, onClick: { picks += 1; picked = kind }, icon: linkIcon(kind.type), subtitle: kind.detail)
     }
 }
 
@@ -960,12 +963,12 @@ private struct NewLinkFields: View {
             }
         case .AircastCloud:
             Section {
-                AircastCloudFields(
-                    apiBase: draft.apiBase,
-                    deviceId: draft.deviceId,
-                    showErrors: cloudErrors,
-                    onApiBase: { base in onDraft(withChanges(draft) { $0.apiBase = base }) },
-                    onDeviceId: { device in onDraft(withChanges(draft) { $0.deviceId = device }) }
+                cloudLink(draft.service)?.fields(
+                    draft.apiBase,
+                    draft.deviceId,
+                    cloudErrors,
+                    { base in onDraft(withChanges(draft) { $0.apiBase = base }) },
+                    { device in onDraft(withChanges(draft) { $0.deviceId = device }) }
                 )
             }
         case .Serial, .Bluetooth:
@@ -1022,10 +1025,10 @@ private struct NewLinkAdvanced: View {
 }
 
 private struct AddLinkDetails: View {
-    let type: LinkType
-    let choices: [LinkType]
+    let kind: LinkKind
+    let choices: [LinkKind]
     let onCancel: () -> Void
-    let onType: (LinkType) -> Void
+    let onKind: (LinkKind) -> Void
     let onAdded: () -> Void
     @State private var typed: LinkDraft
     @State private var pickedLog: URL?
@@ -1038,15 +1041,16 @@ private struct AddLinkDetails: View {
     @QgcValue(UDP_LISTEN_PORT) private var udpListen
     @Environment(\.theme) private var theme
 
-    init(type: LinkType, choices: [LinkType], mock: MockLinkChoices, onCancel: @escaping () -> Void, onType: @escaping (LinkType) -> Void, onAdded: @escaping () -> Void) {
-        self.type = type
+    init(kind: LinkKind, choices: [LinkKind], mock: MockLinkChoices, onCancel: @escaping () -> Void, onKind: @escaping (LinkKind) -> Void, onAdded: @escaping () -> Void) {
+        self.kind = kind
         self.choices = choices
         self.onCancel = onCancel
-        self.onType = onType
+        self.onKind = onKind
         self.onAdded = onAdded
-        _typed = State(initialValue: LinkDraft(type: type, port: portFor(type, DEFAULT_PORT), mock: mock))
+        _typed = State(initialValue: LinkDraft(type: kind.type, port: portFor(kind.type, DEFAULT_PORT), service: kind.service, mock: mock))
     }
 
+    private var type: LinkType { kind.type }
     private var ports: [SerialPortChoice] { serialPortChoices(linksJson) }
     private var taken: [String] { linkRows(linksJson).map(\.name) }
     private var udpDefault: String { udpPortOrDefault(udpListen) }
@@ -1063,13 +1067,13 @@ private struct AddLinkDetails: View {
     var body: some View {
         NativeForm {
             Section {
-                Picker("Connect over", selection: Binding(get: { type }, set: { next in if next != type { onType(next) } })) {
-                    ForEach(choices.contains(type) ? choices : [type] + choices, id: \.self) { kind in
-                        Text(linkKind(kind).title).tag(kind)
+                Picker("Connect over", selection: Binding(get: { kind }, set: { next in if next != kind { onKind(next) } })) {
+                    ForEach(choices.contains(kind) ? choices : [kind] + choices, id: \.self) { choice in
+                        Text(choice.title).tag(choice)
                     }
                 }
             } footer: {
-                Text(linkKind(type).about)
+                Text(kind.about)
             }
             NewLinkFields(
                 draft: draft,
@@ -1093,7 +1097,7 @@ private struct AddLinkDetails: View {
                 FormNote(text: error, color: theme.colors.error)
             }
         }
-        .navigationTitle(linkKind(type).title)
+        .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
         .pageCancelAction(action: onCancel)
         .pagePrimaryAction(busy ? "Connecting\u{2026}" : type == .Mock ? "Start" : "Connect", enabled: !busy, action: connect)

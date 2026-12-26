@@ -1,4 +1,5 @@
-import { type CSSProperties, type DependencyList, Fragment, type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { MODULES } from 'virtual:modules';
+import { type CSSProperties, type ComponentType, type DependencyList, Fragment, type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type Fact, type FactSlider, Qgc } from '@/bridge/Qgc';
 import { requestSerialPort, webSerialAvailable } from '@/core/client';
 import { settingControl, useQgcPath } from '@/bridge/QgcState';
@@ -21,7 +22,6 @@ import { DeviceTab } from '@/ui/DeviceScreen';
 import { DETAIL_PANE_MAX_WIDTH, SETTINGS_PANE_MAX_WIDTH, useDesktopLayout } from '@/ui/DesktopLayout';
 import { DEVICE_PAGE } from '@/ui/DevicePage';
 import { type DevicePage, devicePageIcon, deviceRequested, useDeviceStatus } from '@/ui/DeviceStatus';
-import { FLASHER_PAGE, FlasherScreen } from '@/ui/FlasherScreen';
 import { useHasVehicle } from '@/ui/FlyState';
 import { GCS_LOCATION_BLOCK, GcsPositionStatus, REMOTE_ID_GROUP } from '@/ui/GcsPositionStatus';
 import { LinkStatusSection } from '@/ui/LinkStatusSection';
@@ -29,8 +29,6 @@ import { LinksScreen } from '@/ui/LinksScreen';
 import { MAVLINK_ACTIONS_GROUP, MavlinkActionsSection } from '@/ui/MavlinkActions';
 import { NtripMountpointBrowser, NtripStatusSection } from '@/ui/NtripStatusSection';
 import { OFFLINE_MAPS_GROUP, OfflineMapsSection } from '@/ui/OfflineMaps';
-import { OsmFilePicker } from '@/ui/OsmFilePicker';
-import { PacketRadioSection } from '@/ui/PacketRadioSection';
 import { SixPosSection } from '@/ui/SixPosSection';
 import { paletteNamed } from '@/ui/Palette';
 import { type ParameterRows, bitmaskRaw, bitmaskSummary, controlIsUnderstood, factFromControl, sliderSnapped, sliderValue } from '@/ui/ParameterForm';
@@ -56,7 +54,6 @@ const SEARCH_SETTLE_MS = 250;
 
 export const UNITS_GROUP = 'unitsSettings';
 export const FLY_VIEW_GROUP = 'flyViewSettings';
-export const VIEWER_3D_GROUP = 'viewer3DSettings';
 
 export const GROUPS_WITH_A_HEAD_EDITOR: ReadonlySet<string> = new Set([FLY_VIEW_GROUP]);
 
@@ -112,13 +109,18 @@ const usePageGlance = (title: string): string => {
   return PAGE_GLANCES.has(title) ? glanceText(served.map((json) => optText(json, 'display'))) : '';
 };
 
+const modulePages = () => MODULES.flatMap((module) => module.pages);
+
+const moduleScreens = () => MODULES.flatMap((module) => module.screens);
+
+const moduleSections = () => MODULES.flatMap((module) => [...module.sections]);
+
 const PAGE_TITLES: ReadonlyMap<string, string> = new Map([
   [CONNECTIONS_PAGE, 'Links'],
   ['Console', 'App log'],
-  ['ADSB Server', 'ADS-B server'],
 ]);
 
-export const pageTitle = (title: string): string => PAGE_TITLES.get(title) ?? sentenceCase(title);
+export const pageTitle = (title: string): string => PAGE_TITLES.get(title) ?? modulePages().find((it) => it.page === title)?.title ?? sentenceCase(title);
 
 const linksOf = (view: Json | null): Json[] => jsonObjects(optJSONArray(view, 'links'));
 
@@ -149,30 +151,34 @@ export const SettingsGroupEntries: readonly SettingsGroup[] = [SettingsGroup.Gen
 export type PageLook = { group: SettingsGroup; icon: DrawableName; inline: boolean; tabHome: boolean };
 export const PageLook = (fields: { group: SettingsGroup; icon: DrawableName; inline?: boolean; tabHome?: boolean }): PageLook => ({ inline: false, tabHome: false, ...fields });
 
-export const PAGE_LOOKS: ReadonlyMap<string, PageLook> = new Map<string, PageLook>([
-  ['ADSB Server', PageLook({ group: SettingsGroup.Safety, icon: 'ic_navigation', inline: true })],
+const PAGE_LOOKS: ReadonlyMap<string, PageLook> = new Map<string, PageLook>([
   ['Remote ID', PageLook({ group: SettingsGroup.Safety, icon: 'ic_shield' })],
   ['Fly View', PageLook({ group: SettingsGroup.Control, icon: 'ic_flight', inline: true })],
   ['Flight Modes', PageLook({ group: SettingsGroup.Control, icon: 'ic_toggle_on' })],
   ['Plan View', PageLook({ group: SettingsGroup.Control, icon: 'ic_route', inline: true })],
   ['Maps', PageLook({ group: SettingsGroup.General, icon: 'ic_map' })],
-  ['3D Viewer', PageLook({ group: SettingsGroup.Control, icon: 'ic_explore' })],
   ['Video', PageLook({ group: SettingsGroup.Camera, icon: 'ic_videocam', inline: true })],
   ['Connections', PageLook({ group: SettingsGroup.Transmission, icon: 'ic_link' })],
   [VIDEO_SOURCES_PAGE, PageLook({ group: SettingsGroup.Camera, icon: 'ic_videocam' })],
   ['MAVLink', PageLook({ group: SettingsGroup.Transmission, icon: 'ic_swap_horiz' })],
-  ['Packet Radio', PageLook({ group: SettingsGroup.Transmission, icon: 'ic_wifi' })],
   ['RTK GPS', PageLook({ group: SettingsGroup.Transmission, icon: 'ic_satellite_alt' })],
   ['NTRIP / RTK', PageLook({ group: SettingsGroup.Transmission, icon: 'ic_satellite_alt' })],
   ['General', PageLook({ group: SettingsGroup.General, icon: 'ic_tune', inline: true, tabHome: true })],
   ['PX4 Log Transfer', PageLook({ group: SettingsGroup.General, icon: 'ic_download' })],
   ['Firmware Upgrade', PageLook({ group: SettingsGroup.General, icon: 'ic_developer_board' })],
-  [FLASHER_PAGE, PageLook({ group: SettingsGroup.General, icon: 'ic_usb' })],
   ['App Logging', PageLook({ group: SettingsGroup.General, icon: 'ic_description' })],
   ['Console', PageLook({ group: SettingsGroup.General, icon: 'ic_terminal' })],
   ['About', PageLook({ group: SettingsGroup.General, icon: 'ic_help' })],
   [DEVICE_PAGE, PageLook({ group: SettingsGroup.Device, icon: 'ic_developer_board', inline: true, tabHome: true })],
 ]);
+
+const moduleLooks = (after: string | null): readonly (readonly [string, PageLook])[] =>
+  modulePages()
+    .filter((it) => it.after === after)
+    .map(({ page, group, icon, inline }) => [page, PageLook({ group: SettingsGroup[group], icon, inline })]);
+
+export const pageLooks = (): ReadonlyMap<string, PageLook> =>
+  new Map([...moduleLooks(null), ...[...PAGE_LOOKS].flatMap((entry) => [entry, ...moduleLooks(entry[0])])]);
 
 export const RADIO_ON_USB_BLOCK = 'Radio on USB (EdgeTX script)';
 
@@ -181,14 +187,14 @@ export const BLOCK_HOMES: ReadonlyArray<readonly [readonly [string, string], Set
   [['Connections', RADIO_ON_USB_BLOCK], SettingsGroup.Control],
 ];
 
-export const pageLook = (title: string): PageLook => PAGE_LOOKS.get(title) ?? PageLook({ group: SettingsGroup.General, icon: 'ic_settings' });
+export const pageLook = (title: string): PageLook => pageLooks().get(title) ?? PageLook({ group: SettingsGroup.General, icon: 'ic_settings' });
 
 export const blockGroup = (page: string, block: SettingsBlock): SettingsGroup =>
   BLOCK_HOMES.find(([[home, title]]) => home === page && title === block.title)?.[1] ?? pageLook(page).group;
 
 export const tabPages = (group: SettingsGroup, pages: readonly SettingsPageEntry[]): readonly SettingsPageEntry[] => {
   const lends = BLOCK_HOMES.filter(([, home]) => home === group).map(([[page]]) => page);
-  const order = [...PAGE_LOOKS.keys()];
+  const order = [...pageLooks().keys()];
   const rank = (title: string) => (order.indexOf(title) >= 0 ? order.indexOf(title) : Number.MAX_SAFE_INTEGER);
   const own = pages.filter((page) => pageLook(page.title).group === group).toSorted((a, b) => rank(a.title) - rank(b.title));
   return [...pages.filter((page) => lends.includes(page.title) && pageLook(page.title).group !== group), ...own];
@@ -208,8 +214,7 @@ export type SettingsPageEntry = {
   showsConsole: boolean;
   showsNtrip: boolean;
   showsPx4Logs: boolean;
-  showsPacketRadio: boolean;
-  showsFlasher: boolean;
+  Screen: ComponentType<{ className?: string }> | null;
   helpLinks: readonly HelpLink[];
   keywords: string;
 };
@@ -220,8 +225,7 @@ export const SettingsPageEntry = (
   showsConsole: false,
   showsNtrip: false,
   showsPx4Logs: false,
-  showsPacketRadio: false,
-  showsFlasher: false,
+  Screen: null,
   helpLinks: [],
   keywords: '',
   ...fields,
@@ -234,9 +238,10 @@ export type SettingsSectionRows = { title: string; group: string; note: string; 
 export const settingsPagePath = (title: string): string => `${SETTINGS_VIEW}(${title})`;
 
 export const useRememberSettingsPages = (): readonly SettingsPageEntry[] =>
-  useProduceState<readonly SettingsPageEntry[]>([], [], async (set) => set([...settingsPages(await Qgc.get(SETTINGS_VIEW)), FLASHER_SETTINGS_PAGE]));
+  useProduceState<readonly SettingsPageEntry[]>([], [], async (set) => set([...settingsPages(await Qgc.get(SETTINGS_VIEW)), ...moduleScreenPages()]));
 
-export const FLASHER_SETTINGS_PAGE = SettingsPageEntry({ title: FLASHER_PAGE, showsLinks: false, showsVideoSources: false, sectionCount: 0, showsFlasher: true, keywords: 'sd card, image, flash, aircast os, wifi, hostname, ssh, tailscale' });
+export const moduleScreenPages = (): readonly SettingsPageEntry[] =>
+  moduleScreens().map(({ page, keywords, Screen }) => SettingsPageEntry({ title: page, showsLinks: false, showsVideoSources: false, sectionCount: 0, Screen, keywords }));
 
 export const editOnDesktop = (fact: Fact): boolean => !controlIsUnderstood(fact.controlKind);
 
@@ -254,7 +259,6 @@ export const settingsPages = (view: Json | null): readonly SettingsPageEntry[] =
         showsConsole: optBoolean(page, 'showsConsole'),
         showsNtrip: optBoolean(page, 'showsNtrip'),
         showsPx4Logs: optBoolean(page, 'showsPx4Logs'),
-        showsPacketRadio: optBoolean(page, 'showsPacketRadio'),
         keywords: optText(page, 'keywords'),
         helpLinks: jsonObjects(optJSONArray(page, 'helpLinks')).map((link) => ({ name: optText(link, 'name'), url: optText(link, 'url'), host: optText(link, 'host') })),
       }),
@@ -477,7 +481,7 @@ const SettingsTab = ({
   onOpen: (title: string) => void;
 }) => {
   const linksJson = useQgcPath('view.links');
-  const pages = useMemo(() => tabPages(group, everyPage).filter((it) => !it.showsFlasher), [group, everyPage]);
+  const pages = useMemo(() => tabPages(group, everyPage).filter((it) => it.Screen === null), [group, everyPage]);
   const [advancedOpen, setAdvancedOpen] = useKeyedState([group], () => false);
   const foldsInline = group === SettingsGroup.Safety;
   const drawnInline = (page: SettingsPageEntry): boolean => pageLook(page.title).inline || pageLook(page.title).group !== group;
@@ -486,14 +490,17 @@ const SettingsTab = ({
   const folded = pages.filter(drawnInline);
   const shown = pages.filter((page) => !drawnInline(page));
   const groundStationLinks = useDeviceStatus()?.pages.find((page) => page.href === GROUND_STATION_LINKS) ?? null;
+  const screens = moduleScreens().filter(({ page }) => pageLook(page).group === group);
   const linksRow = groundStationLinks !== null && SHOWS_GROUND_STATION_LINKS.includes(group);
   return (
     <div className={`overflow-y-auto ${className}`}>
       <PaneColumn>
-        {linksRow || group === SettingsGroup.General ? (
+        {linksRow || screens.length > 0 ? (
           <SettingsCard>
             {linksRow ? <DevicePageRow page={groundStationLinks} /> : null}
-            {group === SettingsGroup.General ? <SetupRow title={FLASHER_PAGE} status="Set up an SD card for a new drone" icon="ic_usb" onClick={() => onOpen(FLASHER_PAGE)} /> : null}
+            {screens.map(({ page, summary }) => (
+              <SetupRow key={page} title={page} status={summary} icon={pageLook(page).icon} onClick={() => onOpen(page)} />
+            ))}
           </SettingsCard>
         ) : null}
         <PilotSettings group={group} />
@@ -710,7 +717,7 @@ const SettingsPageBody = ({ page, className }: { page: SettingsPageEntry; classN
   );
   if (page.showsLinks) return spanning(<LinksScreen className={className} footer={<SettingsControls page={page} sections={own} onWrite={reload} />} />);
   if (page.showsAbout) return column(<AboutPage links={page.helpLinks} className={className} />);
-  if (page.showsFlasher) return column(<FlasherScreen className={className} />);
+  if (page.Screen !== null) return column(<page.Screen className={className} />);
   if (page.showsConsole) return <AppLogPage className={className} />;
   if (page.showsPx4Logs) return spanning(<Px4LogTransferPage className={className} />);
   if (page.showsVideoSources) return spanning(<CamerasEditor className={className} />);
@@ -741,7 +748,12 @@ const SettingsControls = ({
 }) => (
   <>
     {home && page.showsNtrip ? <NtripStatusSection onWrite={onWrite} /> : null}
-    {home && page.showsPacketRadio ? <PacketRadioSection onWrite={onWrite} /> : null}
+    {home
+      ? MODULES.map(({ name, headers }) => {
+          const Header = headers.get(page.title);
+          return Header === undefined ? null : <Header key={name} onWrite={onWrite} />;
+        })
+      : null}
     {sections.map((section, at) =>
       section.group === UNITS_GROUP ? (
         <Fragment key={`${section.group}#${at}`}>
@@ -786,7 +798,11 @@ const SettingsControls = ({
             <>
               {notBlank(section.note) && !GROUPS_WITH_A_HEAD_EDITOR.has(section.group) ? <FootNote text={section.note} /> : null}
               {section.group === FLY_VIEW_GROUP ? <RcControlsEditor /> : null}
-              {section.group === VIEWER_3D_GROUP ? <OsmFilePicker onWrite={onWrite} /> : null}
+              {moduleSections()
+                .filter(([owner]) => owner === section.group)
+                .map(([owner, Section]) => (
+                  <Section key={owner} onWrite={onWrite} />
+                ))}
               {section.group === OFFLINE_MAPS_GROUP ? <OfflineMapsSection /> : null}
               {section.group === MAVLINK_GROUP ? <LinkStatusSection /> : null}
               {section.group === MAVLINK_ACTIONS_GROUP ? <MavlinkActionsSection onWrite={onWrite} /> : null}

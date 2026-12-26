@@ -7,7 +7,7 @@ final class SettingsGroupsTests: XCTestCase {
     }
 
     private var every: [SettingsPageEntry] {
-        ["General", "Remote ID", "Fly View", "ADSB Server", "Video", "Connections", "Something new"].map(page)
+        ["General", "Remote ID", "Fly View", "Video", "Connections", "Something new"].map(page)
     }
 
     func testEachTabListsItsPagesInDesignOrderAndUnknownPagesLandInGeneral() {
@@ -17,7 +17,7 @@ final class SettingsGroupsTests: XCTestCase {
     }
 
     func testSafetyOpensWithTheGuidedLimitsItBorrowsFromFlyView() {
-        XCTAssertEqual(tabPages(.Safety, every).map(\.title), ["Fly View", "ADSB Server", "Remote ID"])
+        XCTAssertEqual(tabPages(.Safety, every).map(\.title), ["Fly View", "Remote ID"])
     }
 
     private func block(_ title: String) -> SettingsBlock {

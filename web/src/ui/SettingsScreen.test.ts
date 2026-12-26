@@ -4,7 +4,8 @@ import { OPEN_OVER_HTTPS } from './UsbAccess';
 import { makeFact } from '@/bridge/Qgc';
 import type { Json } from '@/bridge/Json';
 import { PRIVACY_POLICY_LINK, aboutLinks } from '@/ui/AboutPage';
-import { LOOKING_HINT, LOOKING_TITLE } from '@/ui/ConnectingCard';
+import { LOOKING_HINT } from '@/ui/ConnectingCard';
+import { LOOKING_TITLE } from '@/ui/LookingTitle';
 import { factFromControl } from '@/ui/ParameterForm';
 import { FLIGHT_MODES_PAGE, SAFETY_SETUP_PAGE, SENSORS } from '@/ui/SetupPages';
 import { SetupComponent, setupFound } from '@/ui/SetupScreen';
@@ -31,7 +32,7 @@ import {
   FLY_VIEW_GROUP,
   GROUPS_WITH_A_HEAD_EDITOR,
   PAGES_WITHOUT_A_SCREEN,
-  PAGE_LOOKS,
+  pageLooks,
   SettingsGroup,
   SettingsPageEntry,
   type SettingsSectionRows,
@@ -66,7 +67,7 @@ import {
 const page = (title: string) => SettingsPageEntry({ title, showsLinks: false, showsVideoSources: false, sectionCount: 0 });
 
 describe('SettingsGroupsTest', () => {
-  const every = [page('General'), page('Remote ID'), page('Fly View'), page('ADSB Server'), page('Video'), page('Connections'), page('Something new')];
+  const every = [page('General'), page('Remote ID'), page('Fly View'), page('Video'), page('Connections'), page('Something new')];
 
   it('eachTabListsItsPagesInDesignOrderAndUnknownPagesLandInGeneral', () => {
     expect(tabPages(SettingsGroup.Control, every).map((it) => it.title)).toEqual(['Connections', 'Fly View']);
@@ -80,7 +81,7 @@ describe('SettingsGroupsTest', () => {
   });
 
   it('safetyOpensWithTheGuidedLimitsItBorrowsFromFlyView', () => {
-    expect(tabPages(SettingsGroup.Safety, every).map((it) => it.title)).toEqual(['Fly View', 'ADSB Server', 'Remote ID']);
+    expect(tabPages(SettingsGroup.Safety, every).map((it) => it.title)).toEqual(['Fly View', 'Remote ID']);
   });
 
   const block = (title: string) => ({
@@ -118,7 +119,7 @@ describe('SettingsGroupsTest', () => {
   });
 
   it('everyKnownPageCarriesItsOwnIconAndUnknownPagesFallBackToSettings', () => {
-    expect([...PAGE_LOOKS.values()].filter((it) => it.icon.length > 0).length).toBe(PAGE_LOOKS.size);
+    expect([...pageLooks().values()].every((it) => it.icon.length > 0)).toBe(true);
     expect(pageLook('Something new').icon).toBe('ic_settings');
   });
 });
@@ -356,7 +357,6 @@ describe('SettingsViewTest', () => {
   it('theConnectionsPageReadsAsLinksLikePenpot', () => {
     expect(pageTitle(CONNECTIONS_PAGE)).toBe('Links');
     expect(pageTitle('Fly View')).toBe('Fly view');
-    expect(pageTitle('ADSB Server')).toBe('ADS-B server');
   });
 
   it('aGlanceJoinsTheSetValuesOnly', () => {

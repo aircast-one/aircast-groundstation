@@ -139,11 +139,6 @@ func flyViewAllowed(_ viewer3dEnabled: Bool?, _ current: FlyView) -> FlyView {
     current == .ThreeD && viewer3dEnabled == false ? .Map : current
 }
 
-func viewer3dEnabled(_ view: JSON?) -> Bool? {
-    guard let view, view.has("enabled") else { return nil }
-    return view["enabled"].bool
-}
-
 func flyViewShown(_ chosen: FlyView, _ armed: Bool, _ noVideoSource: Bool) -> FlyView {
     chosen == .Video && armed && noVideoSource ? .Map : chosen
 }
@@ -250,8 +245,8 @@ struct FlyScreen: View {
         let videoTarget = pipNow ? pipFrame : CGRect(origin: .zero, size: box)
         let panes = FlyPanes(box: box, safe: safe, cutout: cutout, mapIsPip: mapIsPip, videoIsPip: videoIsPip, videoShown: videoShown)
         ZStack(alignment: .topLeading) {
-            if view == .ThreeD {
-                Viewer3DPane().frame(width: box.width, height: box.height)
+            if view == .ThreeD, let viewer = VIEW_3D {
+                viewer.pane().frame(width: box.width, height: box.height)
             }
             if mapShown {
                 map()
@@ -498,26 +493,26 @@ struct FlyScreen: View {
         let videoMessage = panes.videoShown && !videoIsPip && videoReading(videoJson)?.decoding != true
         let videoPipOpen = hasVideo && pipExpanded
         let layersBottom = PIP_TOGGLE_SIZE + Space.s3 * 2
-        let toggle3d = nativeChosen(syntheticJson)
+        let mapViews = offeredMapViews(syntheticJson)
         let railFloor = mapIsPip ? miniSide.height + Space.s3 + Space.s2
             : !videoIsPip ? 0
             : videoPipOpen ? pipSide.height + Space.s3 + Space.s2
-            : layersBottom + (MAP_LAYERS_BUTTON + Space.s2) * (toggle3d ? 2 : 1)
+            : layersBottom + (MAP_LAYERS_BUTTON + Space.s2) * CGFloat(mapViews.count + 1)
         ZStack(alignment: .topLeading) {
             if view == .Map {
                 LayoutWidget(key: "mapLayers", hideable: false) {
                     VStack(spacing: Space.s2) {
-                        if toggle3d {
-                            let shown = Map3d.shared.shown
-                            Button { Map3d.shared.show(!shown) } label: {
-                                Text(map3dToggleText(shown))
+                        ForEach(mapViews, id: \.action) { mapView in
+                            let shown = mapView.shown()
+                            Button { showMapView(mapView, !shown) } label: {
+                                Text(mapView.toggleText(shown))
                                     .font(.labelLarge)
                                     .foregroundStyle(theme.colors.onSurface)
                                     .frame(width: MAP_LAYERS_BUTTON, height: MAP_LAYERS_BUTTON)
                                     .background(theme.colors.surfaceContainerHigh, in: Circle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(map3dToggleLabel(shown))
+                            .accessibilityLabel(mapView.toggleLabel(shown))
                         }
                         Button { layers = true } label: {
                             Image(.layers)
@@ -543,12 +538,12 @@ struct FlyScreen: View {
                             LayoutWidget(key: HEADING_TAPE_KEY, resizable: true) { HeadingTape() }
                                 .frame(maxWidth: .infinity)
                             LayoutWidget(key: BATTERY_BAR_KEY, movable: false, badged: false) { BatteryReturnBar() }
-                            TrafficBanner()
+                            ModuleBanners()
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: Space.s2) { keyRow() }
                             }
                         }
-                        .background(TrafficSheetHost())
+                        .background(ModuleSheetHosts())
                         .padding(.top, panes.safe.top)
                         .padding(.horizontal, Space.s3)
                         .padding(.vertical, Space.s2)

@@ -15,6 +15,7 @@ import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.activity.compose.BackHandler
+import one.aircast.android.modules.MAP_OVERLAYS
 import one.aircast.android.ui.ConnectionLocks
 import one.aircast.android.ui.DeviceCameraHost
 import one.aircast.android.ui.videoReading
@@ -168,7 +169,6 @@ class MainActivity : ComponentActivity(), QGCBridge.Host {
 
         QGCBridge.setHost(this)
         Qgc.start()
-        one.aircast.map.Map3d.load(this)
 
         acquireMulticastLock()
 
@@ -366,9 +366,8 @@ fun AircastShell(hostView: android.view.View?) {
             val ownsInsets = shown == one.aircast.android.ui.FlyView.Map || flyIsPortrait()
             val bottomInset = if (ownsInsets) flyScreen.mapInsets.bottom else 0
             val logoEndInset = with(androidx.compose.ui.platform.LocalDensity.current) { (flyScreen.mapOrnamentEnd ?: one.aircast.android.ui.MAP_LAYERS_CLEARANCE).roundToPx() }.takeIf { ownsInsets }
-            if (one.aircast.map.Map3d.isShown && nativeRenderer && !pip) {
-                one.aircast.android.ui.Map3dView(mod, bottomInsetPx = bottomInset, logoEndInsetPx = logoEndInset)
-            } else FlyMap(
+            val mapView = one.aircast.android.modules.MAP_VIEWS.find { it.shown() && nativeRenderer && !pip }
+            if (mapView != null) mapView.pane(mod, bottomInset, logoEndInset) else FlyMap(
                 modifier = mod,
                 cameraBottomPx = 0,
                 topInsetPx = if (ownsInsets) flyScreen.mapInsets.top else 0,
@@ -382,7 +381,8 @@ fun AircastShell(hostView: android.view.View?) {
                 onPlainTap = { if (mapHoldHint == MapHoldHint.Unseen) mapHoldHint = MapHoldHint.Due },
                 onMissionItemClick = { waypointTapped = it },
                 onRoiClick = { roiTapped = it },
-                onTrafficClick = { flyScreen.requestedSheet = one.aircast.android.ui.TRAFFIC_SHEET },
+                overlays = MAP_OVERLAYS,
+                onOverlayClick = { flyScreen.requestedSheet = it },
                 clickMarker = mapClickAt?.let { TrackPoint(it.latitude, it.longitude) },
             )
         }
@@ -637,7 +637,7 @@ fun AircastShell(hostView: android.view.View?) {
                         LayoutWidget("missionProgress") { one.aircast.android.ui.MissionProgressCard() }
                         LayoutWidget("obstacleReadout") { ObstacleReadout() }
                         LayoutWidget("terrainData") { TerrainDataWarning() }
-                        LayoutWidget("routeRecording", hideable = false) { one.aircast.android.ui.RouteRecordingPill() }
+                        one.aircast.android.modules.MODULES.mapNotNull { it.widget }.forEach { LayoutWidget(it.key, hideable = false) { it.body() } }
                         flyOrbitReadout()
                         flyFollowMeReadout()
                         flyRcControlsLayer()
@@ -688,7 +688,7 @@ fun AircastShell(hostView: android.view.View?) {
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = FLY_NOTICE_TOP)
                 }
                 if (onFly) Column(noticePlace.widthIn(max = FLY_NOTICE_MAX_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
-                    one.aircast.android.ui.RouteSavedNotice(onOpenedInPlan = { selectTab(Tab.Plan) })
+                    one.aircast.android.modules.MODULES.forEach { it.notice { selectTab(Tab.Plan) } }
                     SnackbarHost(snackbars) { one.aircast.android.ui.AppSnackbar(it) }
                 }
 

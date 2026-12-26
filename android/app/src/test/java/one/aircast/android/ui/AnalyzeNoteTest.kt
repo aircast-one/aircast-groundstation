@@ -53,7 +53,7 @@ class AnalyzeNoteTest {
 
     @Test
     fun `the rows this head cannot answer for carry nothing`() {
-        listOf(AnalyzePage.LogDownload, AnalyzePage.Inspector, AnalyzePage.GeoTag).forEach { page ->
+        listOf(AnalyzePage.LogDownload, AnalyzePage.Firmware).forEach { page ->
             assertNull(analyzeNote(page, connected = true, vibration = NONE))
         }
     }
@@ -85,17 +85,9 @@ class AnalyzeNoteTest {
     }
 
     @Test
-    fun `the inspector row reads the total message rate`() {
-        val view = JSONObject("""{"available":true,"messages":[{"rateHz":5.0},{"rateHz":10.4},{"rateHz":0}]}""")
-        assertEquals("15 messages/s", inspectorRateText(view))
-        assertNull(inspectorRateText(JSONObject("""{"available":true,"messages":[]}""")))
-        assertEquals(AnalyzePage.Inspector.description, analyzeSubtitle(AnalyzePage.Inspector, emptyList(), null, null))
-    }
-
-    @Test
     fun `the pages QGCCorePlugin marks requiresVehicle say so with no vehicle, like AnalyzeView`() {
         assertEquals(
-            setOf(AnalyzePage.LogDownload, AnalyzePage.Vibration, AnalyzePage.Inspector, AnalyzePage.Console),
+            setOf(AnalyzePage.LogDownload, AnalyzePage.Vibration, AnalyzePage.Console),
             AnalyzePage.entries.filter { analyzeGate(it, connected = false) != null }.toSet(),
         )
         assertEquals("Requires a connected vehicle", analyzeGate(AnalyzePage.Console, connected = false))

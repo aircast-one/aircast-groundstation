@@ -25,7 +25,7 @@ are expected and are not gaps: `QgcCalls.kt` (Kotlin's off-main helpers, which i
 | Device tab: cameras, camera setup and wizards, kit camera | `DeviceCamera*.kt`, `CameraWizard.kt`, `DeviceKitCamera.kt` | same names |
 | Press and hold the video to look at or fly to a spot | `PictureHold.kt` | `PictureHold.swift` |
 | Heading tape | `HeadingTape.kt` | `HeadingTape.swift` |
-| Route recording | `RouteRecording.kt` | `RouteRecording.swift` |
+| Route recording | `modules/routerecorder` | `Modules/routerecorder` |
 | Lens measurement | `Lens.kt` | `Lens.swift` |
 | Gimbal video mode (drag / point / hold) | `GimbalIndicator.kt`, `RcCameraControls.kt` | same names |
 | Synthetic view steers a gimbal | `SyntheticView.kt` | same name |
@@ -41,7 +41,7 @@ are expected and are not gaps: `QgcCalls.kt` (Kotlin's off-main helpers, which i
 | `FlasherScreen.kt` (write an image to an SD card) | iOS gives apps no raw disk access. |
 | `PhoneNetwork.kt` (phone Wi-Fi SSID) | Only the flasher uses it. |
 | `firmware.flash` / `view.firmwarePorts` (USB firmware upload) | iOS has no USB serial access for apps. |
-| `PacketRadioSection.kt` (wfb-ng over a USB Wi-Fi adapter) | iOS cannot drive a USB Wi-Fi adapter. |
+| `modules/packetradio` (wfb-ng over a USB Wi-Fi adapter) | iOS cannot drive a USB Wi-Fi adapter. |
 | `HostDevice.kt`, `joystick.builtInSticks` (RadioMaster built-in radio) | Android-only handheld hardware. |
 | `CloseGuard.kt` (warn before closing the app) | iOS apps are not closed by the user from inside the app. |
 | `VehicleLinkService.kt` (foreground service holding the link and Wi-Fi lock) | Keeping the link in the background needs iOS background modes. That is a separate design, not a port. |

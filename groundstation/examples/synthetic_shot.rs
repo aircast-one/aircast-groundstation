@@ -49,10 +49,10 @@ fn main() {
         aircraft: true,
         unsure: std::env::args().any(|arg| arg == "--unsure"),
     };
-    let orbit = arg("--orbit-range").map(|_| groundstation::map3d::Orbit {
+    let orbit = arg("--orbit-range").map(|_| groundstation::orbitcamera::Orbit {
         heading: number("--orbit-heading", 0.0),
-        tilt: number("--orbit-tilt", groundstation::map3d::START.tilt),
-        range: number("--orbit-range", groundstation::map3d::START.range),
+        tilt: number("--orbit-tilt", groundstation::orbitcamera::START.tilt),
+        range: number("--orbit-range", groundstation::orbitcamera::START.range),
         focus: None,
         resting: false,
         framed: false,

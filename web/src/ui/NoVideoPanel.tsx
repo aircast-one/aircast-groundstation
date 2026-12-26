@@ -10,7 +10,7 @@ import { md } from '@/theme/Colors';
 import { type AppNavigationState, LocalAppNavigation } from '@/ui/AppNavigation';
 import { pageLook, pageTitle } from '@/ui/SettingsScreen';
 import { VIDEO_SOURCES_PAGE } from '@/ui/Cameras';
-import { LOOKING_TITLE } from '@/ui/ConnectingCard';
+import { LOOKING_TITLE } from '@/ui/LookingTitle';
 import { DeviceLevel } from '@/ui/DeviceLevel';
 import { type DeviceStatus, deviceRequested, useDeviceStatus } from '@/ui/DeviceStatus';
 import { FLY_STATE, flyState, useHasVehicle } from '@/ui/FlyState';

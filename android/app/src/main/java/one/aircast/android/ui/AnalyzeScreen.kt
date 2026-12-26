@@ -28,64 +28,65 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import one.aircast.android.bridge.qgcPath
+import one.aircast.android.modules.MODULES
 
 enum class AnalyzeSection(val title: String) { FlightData("Flight data"), Live("Live"), Vehicle("Vehicle") }
 
-enum class AnalyzePage(
+class AnalyzePage(
+    val name: String,
     val label: String,
     val description: String,
     val section: AnalyzeSection,
     @DrawableRes val icon: Int,
     val requiresVehicle: Boolean = false,
+    val body: @Composable () -> Unit,
 ) {
-    LogDownload(
-        "Flight logs",
-        "Download flight logs from the vehicle",
-        AnalyzeSection.FlightData,
-        R.drawable.ic_download,
-        requiresVehicle = true,
-    ),
-    GeoTag(
-        "Geotag images",
-        "Match photos to the flight log",
-        AnalyzeSection.FlightData,
-        R.drawable.ic_photo_camera,
-    ),
-    Vibration(
-        "Vibration",
-        "Accelerometer vibration levels and clipping",
-        AnalyzeSection.Live,
-        R.drawable.ic_vibration,
-        requiresVehicle = true,
-    ),
-    Inspector(
-        "MAVLink inspector",
-        "Live message rates and field values",
-        AnalyzeSection.Live,
-        R.drawable.ic_analytics,
-        requiresVehicle = true,
-    ),
-    Console(
-        "Console",
-        "Vehicle shell over MAVLink",
-        AnalyzeSection.Live,
-        R.drawable.ic_terminal,
-        requiresVehicle = true,
-    ),
-    Messages(
-        "Messages",
-        "What the vehicle has said since it connected",
-        AnalyzeSection.Live,
-        R.drawable.ic_description,
-    ),
-    Firmware(
-        "Firmware",
-        "Flash a board through its bootloader over USB",
-        AnalyzeSection.Vehicle,
-        R.drawable.ic_developer_board,
-    ),
-    ;
+    companion object {
+        val LogDownload = AnalyzePage(
+            "LogDownload",
+            "Flight logs",
+            "Download flight logs from the vehicle",
+            AnalyzeSection.FlightData,
+            R.drawable.ic_download,
+            requiresVehicle = true,
+        ) { LogDownloadScreen() }
+        val Vibration = AnalyzePage(
+            "Vibration",
+            "Vibration",
+            "Accelerometer vibration levels and clipping",
+            AnalyzeSection.Live,
+            R.drawable.ic_vibration,
+            requiresVehicle = true,
+        ) { VibrationScreen() }
+        val Console = AnalyzePage(
+            "Console",
+            "Console",
+            "Vehicle shell over MAVLink",
+            AnalyzeSection.Live,
+            R.drawable.ic_terminal,
+            requiresVehicle = true,
+        ) { ConsoleScreen() }
+        val Messages = AnalyzePage(
+            "Messages",
+            "Messages",
+            "What the vehicle has said since it connected",
+            AnalyzeSection.Live,
+            R.drawable.ic_description,
+        ) { VehicleMessagesPage() }
+        val Firmware = AnalyzePage(
+            "Firmware",
+            "Firmware",
+            "Flash a board through its bootloader over USB",
+            AnalyzeSection.Vehicle,
+            R.drawable.ic_developer_board,
+        ) { FirmwareScreen() }
+        val entries = listOf(LogDownload, Vibration, Console, Messages, Firmware)
+    }
 }
+
+private val ANALYZE_TOOLS = MODULES.flatMap { it.tools }
+
+internal val ANALYZE_PAGES = AnalyzePage.entries.flatMap { page -> listOf(page) + ANALYZE_TOOLS.filter { it.after == page }.map { it.page } }
 
 internal fun analyzeStatus(page: AnalyzePage, unread: Int, vibration: String?): Pair<String, SetupState> = when {
     page == AnalyzePage.Messages && unread > 0 -> "$unread" to SetupState.NeedsAttention
@@ -94,8 +95,7 @@ internal fun analyzeStatus(page: AnalyzePage, unread: Int, vibration: String?): 
     else -> "" to SetupState.Neutral
 }
 
-internal fun analyzeSubtitle(page: AnalyzePage, messages: List<VehicleMessage>, vibration: VibrationReading? = null, rate: String? = null): String = when {
-    page == AnalyzePage.Inspector -> rate ?: page.description
+internal fun analyzeSubtitle(page: AnalyzePage, messages: List<VehicleMessage>, vibration: VibrationReading? = null): String = when {
     page == AnalyzePage.Messages && messages.isNotEmpty() -> severitySummary(messages)
     page == AnalyzePage.Vibration -> vibration?.let(::vibrationGlance) ?: page.description
     else -> page.description
@@ -123,8 +123,6 @@ private fun AnalyzePageList(onSelect: (AnalyzePage) -> Unit, modifier: Modifier 
     val caveat = remember(vibrationJson) { vibrationCaveat(vibrationJson) }
     val messagesJson by qgcPath(MESSAGES)
     val vibration = remember(vibrationJson) { vibrationReading(vibrationJson) }
-    val inspectorJson by qgcPath(INSPECTOR_VIEW)
-    val rate = remember(inspectorJson) { inspectorRateText(inspectorJson) }
     val vibrationLevel = vibration?.let(::worstSeverity)
     val unread = remember(messagesJson) { unreadCount(messagesJson) }
     val messages = remember(messagesJson) { vehicleMessages(messagesJson) }
@@ -140,15 +138,16 @@ private fun AnalyzePageList(onSelect: (AnalyzePage) -> Unit, modifier: Modifier 
                 )
             }
         }
-        AnalyzePage.entries.groupBy { it.section }.forEach { (section, pages) ->
+        ANALYZE_PAGES.groupBy { it.section }.forEach { (section, pages) ->
             item(key = section.name) { SectionHeader(section.title) }
             items(pages, key = { it.name }) { page ->
+                val live = ANALYZE_TOOLS.firstOrNull { it.page == page }?.liveText?.invoke()
                 val (status, state) = analyzeStatus(page, unread, vibrationLevel)
                 SetupRow(
                     title = page.label,
                     status = status,
                     state = state,
-                    subtitle = listOfNotNull(analyzeSubtitle(page, messages, vibration, rate), analyzeNote(page, connected, caveat)).joinToString("\n"),
+                    subtitle = listOfNotNull(live ?: analyzeSubtitle(page, messages, vibration), analyzeNote(page, connected, caveat)).joinToString("\n"),
                     onClick = { onSelect(page) },
                     icon = page.icon,
                     selected = page == selected,
@@ -205,15 +204,7 @@ private fun AnalyzePageBody(page: AnalyzePage, leave: () -> Unit, modifier: Modi
             when {
                 gate != null -> EmptyState(page.icon, gate, "")
                 else -> androidx.compose.runtime.key(reloadKey) {
-                    when (page) {
-                        AnalyzePage.LogDownload -> LogDownloadScreen()
-                        AnalyzePage.Console -> ConsoleScreen()
-                        AnalyzePage.Inspector -> InspectorScreen()
-                        AnalyzePage.Vibration -> VibrationScreen()
-                        AnalyzePage.GeoTag -> GeoTagScreen()
-                        AnalyzePage.Firmware -> FirmwareScreen()
-                        AnalyzePage.Messages -> VehicleMessagesPage()
-                    }
+                    page.body()
                 }
             }
         }

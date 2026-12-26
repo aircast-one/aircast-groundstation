@@ -5,6 +5,8 @@ on:
     paths:
       - 'web/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - 'android/app/src/main/res/**'
       - '.github/workflows/web.yml'
       - '.github/workflows/aircast-release.yml'
@@ -15,6 +17,8 @@ on:
     paths:
       - 'web/**'
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - 'android/app/src/main/res/**'
       - '.github/workflows/web.yml'
       - '.github/workflows/aircast-release.yml'
@@ -101,6 +105,21 @@ jobs:
       - name: Build
         run: npx vite build
 
+      - name: Check without modules
+        run: |
+          : > ../modules.txt
+          npm run typecheck
+          npm test
+          npx vite build
+
+      - name: Check with a module from another folder
+        run: |
+          echo examples/hello > ../modules.txt
+          npx tsc --noEmit -p ../examples/hello/web
+          npx vite build
+          grep -q view.hello dist/assets/*.js
+          grep -qF 'p-\[13px\]' dist/assets/*.css
+
   e2e:
     needs: core
     runs-on: ubuntu-24.04-arm
@@ -149,6 +168,12 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: npx playwright test --shard="${SHARD}/${SHARDS}" --workers=1 --reporter=list,github
+
+      - name: Open the app without modules
+        if: matrix.shard == 1
+        run: |
+          : > ../modules.txt
+          npx playwright test shell -g "first run sets units" --workers=1 --reporter=list,github
 
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -416,13 +416,14 @@ fn goto_location(backend: &dyn Backend) -> Option<Value> {
     })
 }
 
-struct Offer {
-    id: &'static str,
-    path: &'static str,
-    label: &'static str,
-    title: &'static str,
-    message: &'static str,
-    confirm: bool,
+#[derive(Clone, Copy)]
+pub struct Offer {
+    pub id: &'static str,
+    pub path: &'static str,
+    pub label: &'static str,
+    pub title: &'static str,
+    pub message: &'static str,
+    pub confirm: bool,
 }
 
 fn offers(backend: &dyn Backend) -> Vec<Offer> {
@@ -459,15 +460,22 @@ fn offers(backend: &dyn Backend) -> Vec<Offer> {
         (orbit, Offer { id: "Orbit", path: "guided.orbit", label: "Orbit at location", title: "Orbit", message: "Orbit the vehicle around the specified location", confirm: true }),
         (flying && flag(&supports, "roiMode"), Offer { id: "Roi", path: "vehicle.guidedModeROI", label: "Look at this point", title: "Look at", message: "Point the camera at the specified location", confirm: false }),
         (flying && flag(&supports, "roiMode") && flag(&vehicle, "isROIEnabled"), Offer { id: "StopLooking", path: "vehicle.stopGuidedModeROI", label: "Stop looking", title: "Stop looking", message: "Stop pointing the camera at the location it is looking at", confirm: false }),
-        (crate::synthview::native(), Offer { id: "Look3d", path: crate::map3d::MAP3D_LOOK, label: "Look here in 3D", title: "Look here in 3D", message: "Show this spot on the 3D map", confirm: false }),
+    ]
+    .into_iter()
+    .chain(
+        crate::modules::INSTALLED
+            .iter()
+            .flat_map(|module| (module.map.offers)())
+            .map(|offer| (true, *offer)),
+    )
+    .chain([
         (true, Offer { id: "SetHome", path: "vehicle.doSetHome", label: "Set home here", title: "Set Home", message: "Set vehicle home as the specified location. This will affect Return to Home position", confirm: true }),
         (flying, Offer { id: "Heading", path: "vehicle.guidedModeChangeHeading", label: "Set Heading", title: "Change Heading", message: "Set the vehicle heading towards the specified location", confirm: true }),
         (!gps, Offer { id: "EstimatorOrigin", path: "vehicle.setEstimatorOrigin", label: "Set Estimator Origin", title: "Set Estimator Origin", message: "Make the specified location the estimator origin", confirm: true }),
         (targeting, Offer { id: "MarkTarget", path: "vehicle.markTarget", label: "Mark as target", title: "Mark Target", message: "Mark the specified location as the manual target for Auto Intercept", confirm: false }),
         (targeting, Offer { id: "DropZoneCorner", path: crate::dropzone::ADD_CORNER, label: "Add drop zone corner", title: "Drop Zone", message: "Add this point as a corner of the area Auto Intercept may drop into", confirm: false }),
         (targeting && !crate::dropzone::corners().is_empty(), Offer { id: "DropZoneClear", path: crate::dropzone::CLEAR, label: "Clear drop zone", title: "Clear Drop Zone", message: "Remove every corner of the drop zone", confirm: true }),
-    ]
-    .into_iter()
+    ])
     .filter_map(|(shown, offer)| shown.then_some(offer))
     .collect()
 }

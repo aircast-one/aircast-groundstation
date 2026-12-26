@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/workflows/groundstation.yml'
       - '.github/actions/rust-toolchain/**'
   push:
@@ -12,6 +14,8 @@ on:
       - 'Stable*'
     paths:
       - 'groundstation/**'
+      - 'modules.txt'
+      - 'examples/**'
       - '.github/workflows/groundstation.yml'
       - '.github/actions/rust-toolchain/**'
   merge_group:
@@ -55,7 +59,9 @@ jobs:
 
       - name: Format
         working-directory: groundstation
-        run: cargo fmt --check
+        run: |
+          cargo fmt --check
+          rustfmt --edition 2024 --check src/modules/*/mod.rs ../examples/*/core/mod.rs
 
       - name: Test
         working-directory: groundstation
@@ -68,3 +74,15 @@ jobs:
       - name: Check the browser build
         working-directory: groundstation
         run: cargo check --locked --lib --target wasm32-unknown-unknown
+
+      - name: Test without modules
+        working-directory: groundstation
+        run: |
+          : > ../modules.txt
+          cargo test --locked
+
+      - name: Check with a module from another folder
+        working-directory: groundstation
+        run: |
+          echo examples/hello > ../modules.txt
+          cargo check --locked --tests

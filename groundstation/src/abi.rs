@@ -192,10 +192,9 @@ pub unsafe extern "C" fn qgc_core_set_event_handler(handler: EventFn) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = handler
         .map(|_| std::sync::Arc::new(announce_plan) as std::sync::Arc<dyn Fn() + Send + Sync>);
-    *crate::adsb::ON_CHANGE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = handler
-        .map(|_| std::sync::Arc::new(announce_adsb) as std::sync::Arc<dyn Fn() + Send + Sync>);
+    crate::modules::INSTALLED
+        .iter()
+        .for_each(|module| (module.events.connect)(handler.map(|_| announce as _)));
 }
 
 #[unsafe(no_mangle)]
@@ -410,7 +409,6 @@ pub(crate) fn pump_once() {
             crate::forwarding::maintain();
             crate::ntrip::sync();
             crate::joystickhost::tick(crate::hub::now_ms(), &CORE.watched());
-            crate::wfbhost::tick(crate::hub::now_ms());
             crate::camsettings::tick(crate::hub::now_ms());
             crate::followme::tick(
                 &crate::settingsstore::Owner(crate::vehiclefacade::Facade(Hostless)),
@@ -438,18 +436,8 @@ pub(crate) fn pump_once() {
                     .iter()
                     .for_each(|(path, json)| announce(path, json));
             }
-            if crate::mavinspect::lock().tick(crate::hub::now_ms()) {
-                CORE.on_event(crate::mavinspect::INSPECTOR_CHANGED, "null")
-                    .iter()
-                    .for_each(|(path, json)| announce(path, json));
-            }
         }
         announce_guided();
-        if crate::viewer3d::take_parsed() {
-            CORE.on_event(crate::viewer3d::VIEWER3D_CHANGED, "null")
-                .iter()
-                .for_each(|(path, json)| announce(path, json));
-        }
         crate::devicefind::tick(crate::hub::now_ms());
         if crate::deeplinksetup::take_changed() {
             CORE.on_event(crate::deeplinksetup::SETUP_CHANGED, "null")
@@ -479,11 +467,6 @@ pub(crate) fn pump_once() {
                 .iter()
                 .for_each(|(path, json)| announce(path, json));
         }
-        if crate::map3d::take_changed() {
-            CORE.on_event(crate::map3d::MAP3D_CHANGED, "null")
-                .iter()
-                .for_each(|(path, json)| announce(path, json));
-        }
         if crate::lens::take_changed() {
             CORE.on_event(crate::lens::LENS_CHANGED, "null")
                 .iter()
@@ -494,13 +477,14 @@ pub(crate) fn pump_once() {
                 .iter()
                 .for_each(|(path, json)| announce(path, json));
         }
-        crate::routerec::tick(crate::hub::now_ms());
-        if crate::routerec::take_changed() {
-            CORE.on_event(crate::routerec::ROUTE_CHANGED, "null")
-                .iter()
-                .for_each(|(path, json)| announce(path, json));
-        }
-        crate::adsb::pump(crate::hub::now_ms());
+        crate::modules::INSTALLED
+            .iter()
+            .for_each(|module| (module.events.pump)(crate::hub::now_ms()));
+        crate::modules::INSTALLED
+            .iter()
+            .filter_map(|module| (module.events.changed)(crate::hub::now_ms()))
+            .flat_map(|event| CORE.on_event(event, "null"))
+            .for_each(|(path, json)| announce(&path, &json));
         let changed = if poll_due() {
             CORE.poll()
         } else {
@@ -599,7 +583,9 @@ fn install_hub_sink() {
                         let hub = crate::hub::lock();
                         (hub.vehicle_ids(), hub.active_id())
                     };
-                    crate::mavinspect::lock().observe(frame, &vehicles, active);
+                    crate::modules::INSTALLED
+                        .iter()
+                        .for_each(|module| (module.events.on_frame)(frame, &vehicles, active));
                 }
             });
         crate::linkhost::TRANSPORTS
@@ -622,7 +608,9 @@ fn install_hub_sink() {
                         let hub = crate::hub::lock();
                         (hub.vehicle_ids(), hub.active_id())
                     };
-                    crate::mavinspect::lock().observe_extra(extra, &vehicles, active);
+                    crate::modules::INSTALLED
+                        .iter()
+                        .for_each(|module| (module.events.on_extra)(extra, &vehicles, active));
                 }
             });
         crate::linkhost::TRANSPORTS
@@ -668,13 +656,6 @@ fn announce_detections() {
         .snapshot(crate::hub::now_ms())
         .to_string();
     announce("view.detections", &snapshot);
-}
-
-fn announce_adsb() {
-    let snapshot = crate::adsb::lock()
-        .announced(crate::hub::now_ms())
-        .to_string();
-    announce("view.adsbTraffic", &snapshot);
 }
 
 #[unsafe(no_mangle)]
@@ -735,4 +716,43 @@ pub unsafe extern "C" fn qgc_core_set_map_cache_path(path: *const c_char) {
     crate::terrainservice::set_cache_path(
         (!path.is_empty()).then(|| std::path::PathBuf::from(path)),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_on_change_hook_has_an_installer() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+        let abi = std::fs::read_to_string(format!("{dir}/abi.rs")).unwrap();
+
+        let declaring: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|e| e == "rs"))
+            .filter_map(|path| {
+                let source = std::fs::read_to_string(&path).ok()?;
+                let module = path.file_stem()?.to_string_lossy().to_string();
+                source
+                    .split("#[cfg(test)]")
+                    .next()?
+                    .contains("pub static ON_CHANGE")
+                    .then_some(module)
+            })
+            .collect();
+
+        assert!(
+            declaring.len() >= 2,
+            "only {declaring:?} declare a change hook, so a clean result would mean nothing"
+        );
+
+        let uninstalled: Vec<&String> = declaring
+            .iter()
+            .filter(|module| !abi.contains(&format!("crate::{module}::ON_CHANGE")))
+            .collect();
+        assert!(
+            uninstalled.is_empty(),
+            "a producer calls changed() and the hook it reaches for is None, so the event is built and dropped: nothing errors, nothing logs, and the view only moves when something polls it. {uninstalled:?} declare a hook that qgc_core_set_event_handler never installs"
+        );
+    }
 }
