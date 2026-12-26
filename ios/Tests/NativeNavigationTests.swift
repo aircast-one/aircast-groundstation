@@ -16,22 +16,6 @@ final class NativeNavigationTests: XCTestCase {
         XCTAssertTrue(setupShowing([.Page("Maps"), .Setup]))
     }
 
-    func testTheDeviceTabOpensDevicePagesAndTheOtherTabsSettingsPages() {
-        XCTAssertEqual(tabRoute(.Device, "/flights"), .Device("/flights"))
-        XCTAssertEqual(tabRoute(.Transmission, "Connections"), .Page("Connections"))
-    }
-
-    func testTheDeviceStackIsTheDevicePagesInTheStackInOrder() {
-        XCTAssertEqual(deviceHrefs([.Device("/connect"), .Device("/streaming")]), ["/connect", "/streaming"])
-        XCTAssertEqual(deviceHrefs([.Page("Maps"), .Setup]), [])
-    }
-
-    func testOpeningADevicePageFromAnotherReplacesTheTopAndReturnsThere() {
-        let path: [SettingsRoute] = [.Device("/connect"), .Device("/streaming")]
-        let opened = withDeviceHrefs(path, deviceRoutesOpenedFrom(deviceHrefs(path), "/settings/camera?camera=cam", "/streaming?camera=cam"))
-        XCTAssertEqual(opened, [.Device("/connect"), .Device("/streaming?camera=cam"), .Device("/settings/camera?camera=cam")])
-    }
-
     func testABlockedPageRefusesBackBeforeItsOwnStepBack() {
         XCTAssertEqual(pageBack(nil, false), .System)
         XCTAssertEqual(pageBack(nil, true), .Step)

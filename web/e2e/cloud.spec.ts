@@ -7,7 +7,7 @@ const cloudForm = async (app: Page) => {
   await app.getByRole('button', { name: /How to connect/ }).click();
   await app.getByRole('button', { name: 'Add a link' }).click();
   await app.getByRole('button', { name: /^Aircast Cloud/ }).click();
-  const form = app.locator('div').filter({ hasText: 'A backup link to the aircraft through your Aircast account.' }).filter({ hasNotText: 'Connect to an Aircast device' }).filter({ has: app.getByRole('button', { name: 'Connect', exact: true }) }).last();
+  const form = app.locator('div').filter({ hasText: 'A backup link to the aircraft through your Aircast account.' }).filter({ has: app.getByRole('button', { name: 'Connect', exact: true }) }).last();
   await form.getByRole('textbox', { name: 'Account server' }).fill(RELAY);
   await form.getByRole('textbox', { name: 'Device', exact: true }).fill('e2e-drone');
   return form;
@@ -40,7 +40,7 @@ test('an Aircast Cloud link is edited in place, without deleting and adding it a
   await app.getByRole('button', { name: /How to connect/ }).click();
   await app.getByRole('button', { name: 'Add a link' }).click();
   await app.getByRole('button', { name: /^Aircast Cloud/ }).click();
-  const form = app.locator('div').filter({ hasText: 'A backup link to the aircraft through your Aircast account.' }).filter({ hasNotText: 'Connect to an Aircast device' }).filter({ has: app.getByRole('button', { name: 'Connect', exact: true }) }).last();
+  const form = app.locator('div').filter({ hasText: 'A backup link to the aircraft through your Aircast account.' }).filter({ has: app.getByRole('button', { name: 'Connect', exact: true }) }).last();
   await form.getByRole('textbox', { name: 'Account server' }).fill(RELAY);
   await form.getByRole('textbox', { name: 'Device', exact: true }).fill('first-drone');
   await form.getByRole('button', { name: 'Sign in' }).click();

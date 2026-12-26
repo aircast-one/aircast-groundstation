@@ -83,7 +83,7 @@ func activeLinksGlance(_ view: JSON?) -> String {
 func activeLinksText(_ count: Int) -> String { count > 0 ? "\(count) active" : "" }
 
 enum SettingsGroup: String, CaseIterable {
-    case General, Safety, Control, Camera, Transmission, Device
+    case General, Safety, Control, Camera, Transmission
 
     var title: String { rawValue }
 }
@@ -120,7 +120,6 @@ private let PAGE_LOOK_ORDER: [(String, PageLook)] = [
     ("App Logging", PageLook(group: .General, icon: .description)),
     ("Console", PageLook(group: .General, icon: .terminal)),
     ("About", PageLook(group: .General, icon: .help)),
-    (DEVICE_PAGE, PageLook(group: .Device, icon: .developerBoard, inline: true, tabHome: true)),
 ]
 
 let PAGE_LOOKS: [String: PageLook] = Dictionary(PAGE_LOOK_ORDER, uniquingKeysWith: { first, _ in first })
@@ -338,16 +337,10 @@ struct SettingsScreen: View {
     var onOpenSetup: (String?) -> Void = { _ in }
 
     var body: some View {
-        Group {
-            if group == .Device {
-                DeviceHomeScreen(onOpen: onOpen)
-            } else {
-                SettingsTab(group: group, everyPage: everyPage, onOpenSetup: onOpenSetup, onOpen: onOpen)
-                    .id(group)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.LocalSettingsList, true)
+        SettingsTab(group: group, everyPage: everyPage, onOpenSetup: onOpenSetup, onOpen: onOpen)
+            .id(group)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .environment(\.LocalSettingsList, true)
     }
 }
 

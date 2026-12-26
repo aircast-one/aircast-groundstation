@@ -11,7 +11,8 @@ import { sentenceCase } from '@/map/SentenceCase';
 import { Drawable } from '@/res/Icon';
 import { md } from '@/theme/Colors';
 import { type AppNavigationState, LocalAppNavigation } from './AppNavigation';
-import { deviceRequested, useDeviceStatus } from './DeviceStatus';
+import { useDeviceStatus } from './DeviceStatus';
+import { openDevicePage } from './DeviceView';
 import { LOOKING_TITLE, useRememberLookingHint } from './ConnectingCard';
 import { FLASHER_PAGE } from './FlasherScreen';
 import { openCameraSetup, useCameraMissing } from './NoVideoPanel';
@@ -53,9 +54,7 @@ export const CHECK_DEVICE = 'Check device';
 
 export const DEVICE_TELEMETRY = '/telemetry';
 
-export const openDeviceTelemetry = (): void => {
-  deviceRequested.value = DEVICE_TELEMETRY;
-};
+export const openDeviceTelemetry = (): void => openDevicePage(DEVICE_TELEMETRY);
 
 export const openAddLink = (navigation: AppNavigationState): void => {
   navigation.addLinkRequested.value = true;

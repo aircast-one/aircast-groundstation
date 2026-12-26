@@ -11,6 +11,7 @@ use crate::router::Backend;
 pub const TRACK_CHANGED: &str = "core.deviceTrack@changed";
 const CAMERA: &str = "vehicle.cameraManager.currentCameraInstance";
 const TRACK_TIMEOUT: Duration = Duration::from_secs(3);
+const NO_GIMBAL: &str = "No running gimbal extension is on this camera.";
 const TAP_REACH: f64 = 0.15;
 const JSON: [(&str, &str); 2] = [
     ("Content-Type", "application/json"),
@@ -192,18 +193,24 @@ pub fn stop(source: &Source) -> Value {
     )
 }
 
+fn steer(source: &Source, method: &str) -> Value {
+    match source.pursue_url() {
+        None => {
+            json!({ "ok": false, "result": Value::Null, "refusal": Value::Null, "reason": NO_GIMBAL })
+        }
+        Some(url) => answer(
+            crate::http::send(method, &url, &JSON, None, TRACK_TIMEOUT),
+            |_| None,
+        ),
+    }
+}
+
 pub fn pursue(source: &Source) -> Value {
-    answer(
-        crate::http::send("PUT", &source.pursue_url(), &JSON, None, TRACK_TIMEOUT),
-        |_| None,
-    )
+    steer(source, "PUT")
 }
 
 pub fn stop_pursue(source: &Source) -> Value {
-    answer(
-        crate::http::send("DELETE", &source.pursue_url(), &JSON, None, TRACK_TIMEOUT),
-        |_| None,
-    )
+    steer(source, "DELETE")
 }
 
 pub fn write(value: &str) -> Value {
@@ -230,6 +237,8 @@ mod tests {
             host: "falcon.local".into(),
             camera: "gimbal".into(),
             port: None,
+            detector: "acme-detector".into(),
+            gimbal: "acme-gimbal".into(),
         }
     }
 
@@ -310,7 +319,7 @@ mod tests {
     fn a_point_locks_on_a_detection_and_a_rectangle_starts_the_visual_tracker() {
         assert_eq!(
             source().track_url(),
-            "http://falcon.local/api/v1/cameras/gimbal/track"
+            "http://falcon.local/api/v1/extensions/acme-detector/cameras/gimbal/track"
         );
         let refused = answer(
             Ok((

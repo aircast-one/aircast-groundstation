@@ -20,9 +20,7 @@ are expected and are not gaps: `QgcCalls.kt` (Kotlin's off-main helpers, which i
 
 | Area | Android source | iOS |
 |---|---|---|
-| Device tab: home, connect, telemetry, ground station links, flight log, device, engineering, video engine, detection, recordings, setup, status chip | `Device*.kt` | `Device*.swift`, Settings → Device |
-| Device tab: connection and Wi-Fi wizard | `DeviceNetwork*.kt`, `DeviceWifiWizard.kt` | same names |
-| Device tab: cameras, camera setup and wizards, kit camera | `DeviceCamera*.kt`, `CameraWizard.kt`, `DeviceKitCamera.kt` | same names |
+| Device status chip in the Fly view | `DeviceStatusChip.kt` | same name |
 | Press and hold the video to look at or fly to a spot | `PictureHold.kt` | `PictureHold.swift` |
 | Heading tape | `HeadingTape.kt` | `HeadingTape.swift` |
 | Route recording | `RouteRecording.kt` | `RouteRecording.swift` |

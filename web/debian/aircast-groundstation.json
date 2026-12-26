@@ -1,0 +1,18 @@
+{
+  "name": "Ground station",
+  "summary": "Fly the drone from a browser, with nothing to install.",
+  "category": "Flight",
+  "does": [
+    "Opens from the Extensions page",
+    "Works without internet",
+    "Shows video, the map and flight controls",
+    "Keeps the app's settings, plans and logs on the drone"
+  ],
+  "provides": ["ground-station"],
+  "worksWith": [
+    "Any modern browser"
+  ],
+  "without": "The app no longer opens from this device, and the desktop app and fly.aircast.one get no telemetry or cameras from this device. The phone apps still work.",
+  "install": "Press Install on the drone's Extensions page.",
+  "icon": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m3 11 19-9-9 19-2-8-8-2z'/></svg>"
+}

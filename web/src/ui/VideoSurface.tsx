@@ -419,11 +419,13 @@ export const BACKUP_VIDEO_SETTING = 'settings.videoSettings.backupVideo';
 
 type BackupVideoUse = { camera: CameraEntry | null; standingIn: boolean; mainFrames: (frames: number) => void; backupFrames: (frames: number) => void };
 
+export const backupCamera = (cameras: readonly CameraEntry[], slot: number | null): CameraEntry | null => cameras.find((it) => it.slot === slot && it.source !== SYNTHETIC_SOURCE) ?? null;
+
 const useBackupVideo = (allowed: boolean): BackupVideoUse => {
   const wanted = useQgcBool(settingControl(BACKUP_VIDEO_SETTING));
   const cameras = useCamerasReading();
   const slot = allowed && wanted ? (cameras?.pip.slot ?? null) : null;
-  const camera = slot === null ? null : (cameras?.cameras.find((it) => it.slot === slot) ?? null);
+  const camera = backupCamera(cameras?.cameras ?? [], slot);
   const playing = camera !== null;
   const counted = useRef({ main: 0, backup: 0 });
   const [standingIn, setStandingIn] = useState(false);
