@@ -305,6 +305,14 @@ enum VideoGimbalMode: CaseIterable, Equatable {
         }
     }
 
+    var shortLabel: String {
+        switch self {
+        case .Drag: "Drag"
+        case .Point: "Tap"
+        case .Hold: "Hold"
+        }
+    }
+
     var icon: Icon {
         switch self {
         case .Drag: .swapHoriz
@@ -368,12 +376,15 @@ struct GimbalVideoMode: View {
 
 struct VideoGimbalModePill: View {
     let mode: VideoGimbalMode
+    var short = false
 
     var body: some View {
         HStack(spacing: 6) {
             Image(mode.icon).font(.system(size: MODE_SWITCH_GLYPH))
-            Text(mode.label).font(.labelMedium)
+            Text(short ? mode.shortLabel : mode.label).font(.labelMedium)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(mode.label)
         .foregroundStyle(Color.white)
         .padding(.leading, Space.s2)
         .padding(.trailing, Space.s3)
@@ -384,13 +395,14 @@ struct VideoGimbalModePill: View {
 }
 
 struct GimbalModeSwitch: View {
+    var short = false
     @QgcPath(GIMBAL_INDICATOR_PATH) private var view
 
     var body: some View {
         if let control = onScreenGimbal(view) {
             let current = videoGimbalMode(control)
             let next = nextVideoGimbalMode(current)
-            Button { chooseVideoGimbalMode(next) } label: { VideoGimbalModePill(mode: current) }
+            Button { chooseVideoGimbalMode(next) } label: { VideoGimbalModePill(mode: current, short: short) }
             .buttonStyle(.plain)
             .minimumTouchTarget()
             .accessibilityLabel("Video gimbal mode, \(current.label)")

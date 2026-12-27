@@ -142,9 +142,8 @@ struct VehicleStateChip: View {
         let statusBar = !portrait
         let title = lost ? signalLostTitle(silentFor, failsafe: failsafe, compact: !statusBar) : activeVehicleTitle(choices, subtitle)
         return HStack(spacing: 6) {
-            Image(.flight).font(.system(size: 18)).frame(width: 24, height: 24)
-            Text(statusBar ? osdModeText(title) : title)
-                .font(statusBar ? .titleMedium : .labelLarge)
+            if !statusBar { planeIcon }
+            chipText(title, statusBar)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .layoutPriority(-1)
@@ -213,6 +212,34 @@ struct VehicleStateChip: View {
             }
         } message: {
             Text([lossFailsafeLine(silentFor, failsafe), LOST_LINK_HINT].compactMap { $0 }.joined(separator: "\n\n"))
+        }
+    }
+
+    private var planeIcon: some View {
+        Image(.flight).font(.system(size: 18)).frame(width: 24, height: 24)
+    }
+
+    @ViewBuilder
+    private func chipText(_ title: String, _ statusBar: Bool) -> some View {
+        if statusBar {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    planeIcon
+                    Text(osdModeText(title))
+                }
+                Text(osdModeText(title))
+            }
+            .font(.titleMedium)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(osdModeText(title))
+                    if let note = osdStatusNote(title) { Text(note) }
+                }
+                .padding(.vertical, Space.s1)
+            }
+            .font(.labelLarge)
         }
     }
 
