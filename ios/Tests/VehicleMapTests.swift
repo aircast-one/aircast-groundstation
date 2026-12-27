@@ -22,8 +22,8 @@ final class VehicleMapTests: XCTestCase, MLNMapViewDelegate {
         let style = try XCTUnwrap(style)
         VehicleMapModel().mapView(map, didFinishLoading: style)
         let sources = style.sources
-        [MISSION_DOT_LAYER, MISSION_PATH_LAYER, FENCE_FILL_LAYER, RALLY_LAYER, GCS_LAYER, BREACH_LAYER, FENCE_HANDLE_LAYER, MIDPOINT_LAYER,
-         SURVEY_AREA_LAYER, LANDING_AREA_LAYER, EDGE_LABEL_LAYER, SHOT_LAYER, TRAFFIC_LAYER, ROI_LAYER].forEach {
+        ([MISSION_DOT_LAYER, MISSION_PATH_LAYER, FENCE_FILL_LAYER, RALLY_LAYER, GCS_LAYER, BREACH_LAYER, FENCE_HANDLE_LAYER, MIDPOINT_LAYER,
+         SURVEY_AREA_LAYER, LANDING_AREA_LAYER, EDGE_LABEL_LAYER, SHOT_LAYER, ROI_LAYER] + MAP_OVERLAYS.map(\.layer)).forEach {
             XCTAssertNotNil(style.layer(withIdentifier: $0), $0)
         }
         let at = TrackPoint(latitude: 47, longitude: 8)
@@ -49,13 +49,13 @@ final class VehicleMapTests: XCTestCase, MLNMapViewDelegate {
         renderClickMarker(style, at)
         renderGimbals(style, 47, 8, [GimbalAzimuth(yaw: 20, active: true)])
         renderProximityRadars(style, [PlacedRadar(at: at, heading: 0, reading: RadarReading(maxMeters: 40, sectors: [(0, 10)]))])
-        style.setGeoJson(TRAFFIC_SOURCE, trafficFeatures([TrafficMark(latitude: 47, longitude: 8, heading: 90, alert: true, label: "x")]))
+        MAP_OVERLAYS.forEach { style.setGeoJson($0.source, shotFeatures([at])) }
         style.setGeoJson(SHOT_SOURCE, shotFeatures([at]))
         [MISSION_DOT_LAYER, MISSION_PATH_LAYER, FENCE_FILL_LAYER, RALLY_LAYER, GCS_LAYER, BREACH_LAYER, MIDPOINT_LAYER, SURVEY_AREA_LAYER,
          SURVEY_TRANSECT_LAYER, SHOT_LAYER, ROI_LAYER].forEach {
             XCTAssertGreaterThan(drawnFeatures(style, $0), 0, $0)
         }
-        XCTAssertEqual(drawnFeatures(style, TRAFFIC_LAYER), 1)
+        MAP_OVERLAYS.forEach { XCTAssertEqual(drawnFeatures(style, $0.layer), 1, $0.layer) }
         XCTAssertEqual(drawnFeatures(style, ORBIT_RING_LAYER), 1)
         XCTAssertEqual(drawnFeatures(style, GIMBAL_LAYER), 1)
         withExtendedLifetime(sources) {}

@@ -55,7 +55,7 @@ struct FlownPlan {
     var `operator`: TrackPoint? = nil
     var operatorHeading = Double.nan
     var shots: [TrackPoint] = []
-    var traffic: [TrafficMark] = []
+    var overlays: [FeatureCollection] = []
     var gimbals: [GimbalAzimuth] = []
     var roi: TrackPoint? = nil
     var goto: GotoLocation? = nil
@@ -127,7 +127,7 @@ private func flownPlan() -> FlownPlan {
         operator: operatorPoint(gcs),
         operatorHeading: operatorHeading(gcs),
         shots: shotPoints(VideoBridge.read()),
-        traffic: TrafficBridge.read(),
+        overlays: MAP_OVERLAYS.map { $0.read() },
         gimbals: GimbalBridge.read(),
         roi: RoiBridge.read(),
         goto: GotoBridge.read(),
@@ -184,7 +184,7 @@ struct FlyMap: View {
     var onMapClick: ((Double, Double) -> Void)? = nil
     var onMissionItemClick: ((Int) -> Void)? = nil
     var onRoiClick: ((TrackPoint) -> Void)? = nil
-    var onTrafficClick: (() -> Void)? = nil
+    var onOverlayClick: ((String) -> Void)? = nil
     var clickMarker: TrackPoint? = nil
 
     @Environment(\.theme) private var theme
@@ -229,8 +229,8 @@ struct FlyMap: View {
                 centreZoom: state.camera.centreZoom.map { pipZoom($0, pip) ?? $0 },
                 onMapClick: onMapClick,
                 onMissionItemClick: onMissionItemClick,
-                traffic: plan.traffic,
-                onTrafficClick: onTrafficClick,
+                overlayFeatures: plan.overlays,
+                onOverlayClick: onOverlayClick,
                 gimbals: plan.gimbals,
                 showsCameraBeam: true,
                 breachReturn: plan.breachReturn,

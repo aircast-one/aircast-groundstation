@@ -12,7 +12,6 @@ use tungstenite::client::IntoClientRequest;
 #[cfg(not(target_family = "wasm"))]
 use tungstenite::stream::MaybeTlsStream;
 
-pub const ACCOUNT_GROUP: &str = "AircastAccount";
 const CONTROL_PREFIX: u8 = 0x00;
 const INITIAL_BACKOFF_MS: u64 = 2000;
 const MAX_BACKOFF_MS: u64 = 60_000;
@@ -31,27 +30,6 @@ const NO_BROWSER_SOCKET: &str = "This browser could not open the WebSocket link.
 #[cfg(target_family = "wasm")]
 const BAD_RELAY_ADDRESS: &str = "The Aircast relay address is not valid.";
 
-pub fn relay_url(api_base: &str, device_id: &str) -> Option<String> {
-    let parsed = url::Url::parse(api_base.trim())
-        .ok()
-        .filter(|u| u.host_str().is_some_and(|h| !h.is_empty()))?;
-    let device = device_id.trim();
-    if device.is_empty() {
-        return None;
-    }
-    let scheme = if parsed.scheme() == "http" {
-        "ws"
-    } else {
-        "wss"
-    };
-    let host = parsed.host_str()?;
-    let port = parsed.port().map(|p| format!(":{p}")).unwrap_or_default();
-    let path = parsed.path().trim_end_matches('/');
-    Some(format!(
-        "{scheme}://{host}{port}{path}/v1/mavlink/web/{device}/ws"
-    ))
-}
-
 pub fn webtransport_urls(relay_url: &str) -> Option<(String, String)> {
     let parsed = url::Url::parse(relay_url).ok()?;
     let (prefix, rest) = parsed.path().split_once("/v1/mavlink/web/")?;
@@ -69,14 +47,6 @@ pub fn webtransport_urls(relay_url: &str) -> Option<(String, String)> {
         format!("{scheme}://{host}{port}{prefix}/v1/user/devices/{device}/webtransport-token"),
         format!("https://{host}{port}{prefix}/v1/mavlink/device/{device}/webtransport"),
     ))
-}
-
-pub fn token_key(api_base: &str) -> Option<String> {
-    let host = url::Url::parse(api_base.trim())
-        .ok()?
-        .host_str()?
-        .to_string();
-    Some(format!("{ACCOUNT_GROUP}/tokens/{host}"))
 }
 
 pub fn backoff_ms(failures: u32) -> u64 {
@@ -442,21 +412,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_relay_url_follows_aircast_cloud_configuration() {
-        assert_eq!(
-            relay_url("https://api.aircast.one", "d-1").as_deref(),
-            Some("wss://api.aircast.one/v1/mavlink/web/d-1/ws")
-        );
-        assert_eq!(
-            relay_url("http://10.0.0.5:8080/base/", " d-2 ").as_deref(),
-            Some("ws://10.0.0.5:8080/base/v1/mavlink/web/d-2/ws")
-        );
-        assert_eq!(relay_url("https://api.aircast.one", ""), None);
-        assert_eq!(relay_url("not a url", "d"), None);
-        assert_eq!(
-            token_key("https://api.aircast.one/").as_deref(),
-            Some("AircastAccount/tokens/api.aircast.one")
-        );
+    fn each_failed_reconnect_waits_twice_as_long_up_to_a_minute() {
         assert_eq!(
             (backoff_ms(0), backoff_ms(4), backoff_ms(9)),
             (2000, 32_000, 60_000)

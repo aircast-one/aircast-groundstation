@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import one.aircast.android.modules.MAP_VIEWS
+import one.aircast.android.modules.showMapView
 import one.aircast.android.bridge.Qgc
 import one.aircast.android.bridge.qgcPath
 import one.aircast.map.LoiterEdit
@@ -56,7 +58,6 @@ internal data class MapPoint(val latitude: Double, val longitude: Double)
 internal const val ORBIT_ACTION = "Orbit"
 
 internal const val STOP_LOOKING_ACTION = "StopLooking"
-internal const val LOOK_3D_ACTION = "Look3d"
 
 internal const val RETURN_HOME_INSTEAD = "Return home instead"
 
@@ -202,7 +203,7 @@ internal fun MapClickMenu(point: MapPoint, only: List<String>? = null, warning: 
     fun run(action: MapClickAction) {
         scope.launch {
             val refused = withContext(Dispatchers.Default) { send(action, point, null) }
-            if (refused == null && action.id == LOOK_3D_ACTION) one.aircast.map.Map3d.show(context, true)
+            if (refused == null) MAP_VIEWS.find { it.action == action.id }?.let { showMapView(context, it, true) }
             if (refused == null) onDismiss() else refusal = refused
         }
     }

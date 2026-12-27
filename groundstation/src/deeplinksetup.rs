@@ -106,10 +106,11 @@ pub fn setup_from_device(host: &str) {
     else {
         return;
     };
-    if let Some((api_base, link)) = crate::devicesetup::cloud_link(host, &telemetry) {
-        crate::account::set_api_base(&api_base);
-        crate::corelinks::replace_and_connect(link);
-    }
+    crate::modules::clouds()
+        .filter_map(|cloud| (cloud.backup_link)(host, &telemetry))
+        .for_each(|link| {
+            crate::corelinks::replace_and_connect(link);
+        });
     if let Some(link) = crate::devicesetup::telemetry_link(host, &telemetry) {
         crate::corelinks::replace_and_connect(link);
     }

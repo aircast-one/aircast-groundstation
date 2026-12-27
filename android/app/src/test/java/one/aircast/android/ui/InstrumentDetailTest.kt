@@ -201,9 +201,9 @@ class InstrumentDetailTest {
 
     @Test
     fun `the status pill hides only when nothing would draw in it`() {
-        assertFalse(statusPillShown(vehicle = false, rtk = false, gcsBattery = false))
-        assertTrue(statusPillShown(vehicle = false, rtk = false, gcsBattery = true))
-        assertTrue(statusPillShown(vehicle = true, rtk = false, gcsBattery = false))
+        assertFalse(statusPillShown(vehicle = false, rtk = false, standalone = false))
+        assertTrue(statusPillShown(vehicle = false, rtk = false, standalone = true))
+        assertTrue(statusPillShown(vehicle = true, rtk = false, standalone = false))
     }
 
     @Test

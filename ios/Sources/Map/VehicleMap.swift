@@ -278,8 +278,8 @@ struct VehicleMap: View {
     var gestures: Bool = true
     var onMapClick: ((Double, Double) -> Void)? = nil
     var onMissionItemClick: ((Int) -> Void)? = nil
-    var traffic: [TrafficMark] = []
-    var onTrafficClick: (() -> Void)? = nil
+    var overlayFeatures: [FeatureCollection] = []
+    var onOverlayClick: ((String) -> Void)? = nil
     var gimbals: [GimbalAzimuth] = []
     var showsCameraBeam: Bool = false
     var breachReturn: TrackPoint? = nil
@@ -400,7 +400,7 @@ private struct VehicleMapScene {
             onMapClick: map.onMapClick,
             onMissionItemClick: map.onMissionItemClick,
             onRoiClick: map.onRoiClick,
-            onTrafficClick: map.onTrafficClick,
+            onOverlayClick: map.onOverlayClick,
             onAdd: map.onAdd,
             onBlankTap: map.onBlankTap,
             onMove: map.onMove,
@@ -436,8 +436,8 @@ private struct VehicleMapOverlays: ViewModifier {
                     })
                 )
             }
-            .onChange(of: Keys(generation, map.traffic), initial: true) {
-                style?.setGeoJson(TRAFFIC_SOURCE, trafficFeatures(map.traffic))
+            .onChange(of: Keys(generation, map.overlayFeatures), initial: true) {
+                zip(MAP_OVERLAYS, map.overlayFeatures).forEach { style?.setGeoJson($0.source, $1) }
             }
             .onChange(of: Keys(generation, scene.radars), initial: true) {
                 if let style { renderProximityRadars(style, scene.radars) }
@@ -608,7 +608,7 @@ struct VehicleMapInputs {
     var onMapClick: ((Double, Double) -> Void)?
     var onMissionItemClick: ((Int) -> Void)?
     var onRoiClick: ((TrackPoint) -> Void)?
-    var onTrafficClick: (() -> Void)?
+    var onOverlayClick: ((String) -> Void)?
     var onAdd: (Double, Double) -> Void = { _, _ in }
     var onBlankTap: ((Double, Double) -> Void)?
     var onMove: (MapHit, Double, Double) -> Void = { _, _, _ in }
@@ -683,7 +683,7 @@ final class VehicleMapModel: NSObject, ObservableObject, MLNMapViewDelegate {
         installTraceLayer(style)
         installFenceHandleLayer(style)
         installVehicleLayer(style)
-        installTrafficLayer(style)
+        MAP_OVERLAYS.forEach { $0.install(style) }
         installRoiLayer(style)
         installGotoLayer(style)
         installClickMarker(style)
@@ -773,8 +773,8 @@ final class VehicleMapModel: NSObject, ObservableObject, MLNMapViewDelegate {
         guard tap.state == .ended, let mapView else { return }
         let screen = mapView.screenLocation(tap)
         let near = CGRect(x: screen.x - TAP_SLOP_DP, y: screen.y - TAP_SLOP_DP, width: TAP_SLOP_DP * 2, height: TAP_SLOP_DP * 2)
-        if let trafficClick = inputs.onTrafficClick, !mapView.screenFeatures(near, [TRAFFIC_LAYER]).isEmpty {
-            return trafficClick()
+        if let overlayClick = inputs.onOverlayClick, let overlay = MAP_OVERLAYS.first(where: { !mapView.screenFeatures(near, [$0.layer]).isEmpty }) {
+            return overlayClick(overlay.sheet)
         }
         if let roi = inputs.roi, let roiClick = inputs.onRoiClick, !mapView.screenFeatures(near, [ROI_LAYER]).isEmpty {
             return roiClick(roi)
@@ -972,7 +972,6 @@ private func installLayers(_ style: MLNStyle) {
 }
 
 let PIP_ICON_SCALE: CGFloat = 1.0 / 3.0
-let PIP_TRAFFIC_SCALE: CGFloat = 1.0 / 2.5
 
 private func applyPip(_ style: MLNStyle, _ pip: Bool) {
     style.layer(withIdentifier: TRAIL_LAYER)?.isVisible = !pip
@@ -982,10 +981,7 @@ private func applyPip(_ style: MLNStyle, _ pip: Bool) {
         vehicle.circleStrokeWidth = styleConstant(2 * scale)
     }
     (style.layer(withIdentifier: VEHICLE_HEADING_LAYER) as? MLNSymbolStyleLayer)?.iconScale = styleConstant(scale)
-    if let aircraft = style.layer(withIdentifier: TRAFFIC_LAYER) as? MLNSymbolStyleLayer {
-        aircraft.iconScale = styleConstant(pip ? PIP_TRAFFIC_SCALE : 1)
-        aircraft.textFontSize = styleConstant(pip ? 11 * PIP_TRAFFIC_SCALE : 11)
-    }
+    MAP_OVERLAYS.forEach { $0.scale(style, pip) }
 }
 
 private func installVehicleLayer(_ style: MLNStyle) {

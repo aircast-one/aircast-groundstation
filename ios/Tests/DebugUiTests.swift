@@ -24,7 +24,7 @@ final class DebugUiTests: XCTestCase {
         XCTAssertEqual(refusal(debugCommand("tab", "Home")), "tab must be one of Fly, Plan, Analyze")
         XCTAssertEqual(
             refusal(debugCommand("open", "")),
-            "open needs a sheet (more, readings, camera, gimbal, status, status-all, modes, traffic, settings) or a flight action id, e.g. takeoff, rtl, land"
+            "open needs a sheet (\((["more", "readings", "camera", "gimbal", "status", "status-all", "modes"] + MODULES.flatMap(\.sheets) + ["settings"]).joined(separator: ", "))) or a flight action id, e.g. takeoff, rtl, land"
         )
         XCTAssertEqual(refusal(debugCommand("settings-page", " ")), "settings-page needs a page title, e.g. Connections, Video sources, Flight Modes")
     }

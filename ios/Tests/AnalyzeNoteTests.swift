@@ -38,7 +38,7 @@ final class AnalyzeNoteTests: XCTestCase {
     }
 
     func testTheRowsThisHeadCannotAnswerForCarryNothing() {
-        [AnalyzePage.LogDownload, .Inspector, .GeoTag].forEach { page in
+        [AnalyzePage.LogDownload, .Firmware].forEach { page in
             XCTAssertNil(analyzeNote(page, true, NONE))
         }
     }
@@ -70,17 +70,10 @@ final class AnalyzeNoteTests: XCTestCase {
         XCTAssertEqual(analyzeSubtitle(.Vibration, [], vibration: nil), AnalyzePage.Vibration.description)
     }
 
-    func testTheInspectorRowReadsTheTotalMessageRate() {
-        let view = JSON.parse(#"{"available":true,"messages":[{"rateHz":5.0},{"rateHz":10.4},{"rateHz":0}]}"#)
-        XCTAssertEqual(inspectorRateText(view), "15 messages/s")
-        XCTAssertNil(inspectorRateText(JSON.parse(#"{"available":true,"messages":[]}"#)))
-        XCTAssertEqual(analyzeSubtitle(.Inspector, [], vibration: nil, rate: nil), AnalyzePage.Inspector.description)
-    }
-
     func testThePagesQGCCorePluginMarksRequiresVehicleSaySoWithNoVehicleLikeAnalyzeView() {
         XCTAssertEqual(
             Set(AnalyzePage.allCases.filter { analyzeGate($0, false) != nil }),
-            [.LogDownload, .Vibration, .Inspector, .Console]
+            [.LogDownload, .Vibration, .Console]
         )
         XCTAssertEqual(analyzeGate(.Console, false), "Requires a connected vehicle")
         AnalyzePage.allCases.forEach { XCTAssertNil(analyzeGate($0, true)) }

@@ -11,10 +11,6 @@ use jni::{JNIEnv, JavaVM};
 const BRIDGE_CLASS: &str = "org/mavlink/qgroundcontrol/QGCBridge";
 const USB_SERIAL_CLASS: &str = "org/mavlink/qgroundcontrol/QGCUsbSerialManager";
 const BLUETOOTH_CLASS: &str = "one/aircast/android/BluetoothLinks";
-const WFB_USB_CLASS: &str = "one/aircast/android/WfbUsb";
-const USB_DISKS_CLASS: &str = "one/aircast/android/UsbDisks";
-const WFB_LIBRARY: &CStr = c"libqgc_wfb.so";
-const RTLD_NOW: std::ffi::c_int = 2;
 const USB_WRITE_TIMEOUT_MS: i32 = 1000;
 const BAD_DEVICE_ID: i32 = 0;
 
@@ -22,14 +18,19 @@ static VM: OnceLock<JavaVM> = OnceLock::new();
 static BRIDGE: OnceLock<GlobalRef> = OnceLock::new();
 static USB_SERIAL: OnceLock<GlobalRef> = OnceLock::new();
 static BLUETOOTH: OnceLock<GlobalRef> = OnceLock::new();
-static WFB_USB: OnceLock<GlobalRef> = OnceLock::new();
-static USB_DISKS: OnceLock<GlobalRef> = OnceLock::new();
 
-unsafe extern "C" {
-    fn dlopen(name: *const c_char, flags: std::ffi::c_int) -> *mut c_void;
-    fn dlsym(handle: *mut c_void, name: *const c_char) -> *mut c_void;
-}
 static USB_DEVICES: Mutex<BTreeMap<u32, i32>> = Mutex::new(BTreeMap::new());
+
+pub fn class_named(env: &mut JNIEnv, name: &str) -> Option<GlobalRef> {
+    let found = env
+        .find_class(name)
+        .ok()
+        .and_then(|class| env.new_global_ref(class).ok());
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
+    found
+}
 
 fn text_of(env: &mut JNIEnv, value: &JString) -> CString {
     let read = match value.is_null() {
@@ -85,7 +86,7 @@ unsafe extern "C" fn relay(path: *const c_char, json: *const c_char) {
     }
 }
 
-enum Arg<'a> {
+pub enum Arg<'a> {
     Int(i32),
     Long(i64),
     Text(&'a str),
@@ -100,7 +101,7 @@ fn bluetooth_call(name: &str, signature: &str, arguments: &[Arg]) -> Option<JVal
     static_call(BLUETOOTH.get()?, name, signature, arguments)
 }
 
-fn static_call(
+pub fn static_call(
     class: &GlobalRef,
     name: &str,
     signature: &str,
@@ -260,14 +261,17 @@ fn bluetooth_scanning() -> bool {
 }
 
 fn bluetooth_devices() -> Vec<String> {
-    let (Some(vm), Some(class)) = (VM.get(), BLUETOOTH.get()) else {
+    let Some(class) = BLUETOOTH.get() else {
         return Vec::new();
     };
-    string_array(vm, class, "devicesInfo")
+    string_array(class, "devicesInfo")
 }
 
-fn string_array(vm: &JavaVM, class: &GlobalRef, method: &str) -> Vec<String> {
-    let Ok(mut env) = vm.attach_current_thread_as_daemon() else {
+pub fn string_array(class: &GlobalRef, method: &str) -> Vec<String> {
+    let Some(mut env) = VM
+        .get()
+        .and_then(|vm| vm.attach_current_thread_as_daemon().ok())
+    else {
         return Vec::new();
     };
     let lines = env
@@ -298,89 +302,11 @@ fn string_array(vm: &JavaVM, class: &GlobalRef, method: &str) -> Vec<String> {
     lines
 }
 
-fn wfb_devices() -> Vec<crate::wfbhost::UsbDevice> {
-    let (Some(vm), Some(class)) = (VM.get(), WFB_USB.get()) else {
-        return Vec::new();
-    };
-    string_array(vm, class, "devices")
-        .iter()
-        .filter_map(|line| {
-            let fields: Vec<&str> = line.split('\t').collect();
-            Some(crate::wfbhost::UsbDevice {
-                name: fields.first()?.to_string(),
-                vendor_id: fields.get(1)?.parse().ok()?,
-                product_id: fields.get(2)?.parse().ok()?,
-                product: fields.get(3).map(|p| p.to_string()).unwrap_or_default(),
-            })
-        })
-        .collect()
-}
-
-fn wfb_open(name: &str) -> i32 {
-    WFB_USB
-        .get()
-        .and_then(|class| static_call(class, "open", "(Ljava/lang/String;)I", &[Arg::Text(name)]))
-        .and_then(|value| value.i().ok())
-        .unwrap_or(-1)
-}
-
-fn wfb_close(name: &str) {
-    if let Some(class) = WFB_USB.get() {
-        static_call(class, "close", "(Ljava/lang/String;)V", &[Arg::Text(name)]);
-    }
-}
-
-fn wfb_symbol<T>(handle: *mut c_void, name: &CStr) -> Option<T> {
-    let found = unsafe { dlsym(handle, name.as_ptr()) };
-    (!found.is_null()).then(|| unsafe { std::mem::transmute_copy(&found) })
-}
-
-fn wfb_library() -> Option<crate::wfbhost::FdLibrary> {
-    let handle = unsafe { dlopen(WFB_LIBRARY.as_ptr(), RTLD_NOW) };
-    (!handle.is_null()).then_some(())?;
-    let table: unsafe extern "C" fn() -> *const crate::wfbhost::Native =
-        wfb_symbol(handle, c"qgc_wfb_native")?;
-    let native = unsafe { table().as_ref() }?;
-    Some(crate::wfbhost::FdLibrary {
-        native: crate::wfbhost::Native { ..*native },
-        start_fd: wfb_symbol(handle, c"qgc_wfb_start_fd")?,
-        adapter_name: wfb_symbol(handle, c"qgc_wfb_adapter_name")?,
-    })
-}
-
-fn disk_list() -> Vec<crate::platformdisk::Disk> {
-    let (Some(vm), Some(class)) = (VM.get(), USB_DISKS.get()) else {
-        return Vec::new();
-    };
-    string_array(vm, class, "devices")
-        .iter()
-        .filter_map(|line| line.split_once('\t'))
-        .map(|(id, name)| crate::platformdisk::Disk {
-            id: id.to_string(),
-            name: name.to_string(),
-        })
-        .collect()
-}
-
-fn disk_open(id: &str) -> i32 {
-    USB_DISKS
-        .get()
-        .and_then(|class| static_call(class, "open", "(Ljava/lang/String;)I", &[Arg::Text(id)]))
-        .and_then(|value| value.i().ok())
-        .unwrap_or(-1)
-}
-
-fn disk_close(id: &str) {
-    if let Some(class) = USB_DISKS.get() {
-        static_call(class, "close", "(Ljava/lang/String;)V", &[Arg::Text(id)]);
-    }
-}
-
 fn usb_ports() -> Vec<crate::boards::PortInfo> {
-    let (Some(vm), Some(class)) = (VM.get(), USB_SERIAL.get()) else {
+    let Some(class) = USB_SERIAL.get() else {
         return Vec::new();
     };
-    string_array(vm, class, "availableDevicesInfo")
+    string_array(class, "availableDevicesInfo")
         .iter()
         .filter_map(|line| crate::platformserial::port_from_info(line))
         .collect()
@@ -391,18 +317,10 @@ pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *mut c_void) -> jint {
     let Ok(mut env) = vm.get_env() else {
         return JNI_VERSION_1_6;
     };
-    if let Some(bridge) = env
-        .find_class(BRIDGE_CLASS)
-        .ok()
-        .and_then(|class| env.new_global_ref(class).ok())
-    {
+    if let Some(bridge) = class_named(&mut env, BRIDGE_CLASS) {
         let _ = BRIDGE.set(bridge);
     }
-    if let Some(serial) = env
-        .find_class(USB_SERIAL_CLASS)
-        .ok()
-        .and_then(|class| env.new_global_ref(class).ok())
-    {
+    if let Some(serial) = class_named(&mut env, USB_SERIAL_CLASS) {
         let _ = USB_SERIAL.set(serial);
         crate::platformserial::install(crate::platformserial::Hooks {
             open: usb_open,
@@ -411,11 +329,7 @@ pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *mut c_void) -> jint {
             ports: usb_ports,
         });
     }
-    if let Some(bluetooth) = env
-        .find_class(BLUETOOTH_CLASS)
-        .ok()
-        .and_then(|class| env.new_global_ref(class).ok())
-    {
+    if let Some(bluetooth) = class_named(&mut env, BLUETOOTH_CLASS) {
         let _ = BLUETOOTH.set(bluetooth);
         crate::platformbluetooth::install(crate::platformbluetooth::Hooks {
             open: bluetooth_open,
@@ -426,39 +340,9 @@ pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *mut c_void) -> jint {
             scanning: bluetooth_scanning,
         });
     }
-    if let Some(wfb) = env
-        .find_class(WFB_USB_CLASS)
-        .ok()
-        .and_then(|class| env.new_global_ref(class).ok())
-    {
-        let _ = WFB_USB.set(wfb);
-        if let Some(library) = wfb_library() {
-            crate::wfbhost::register_usb(crate::wfbhost::UsbRadio {
-                library,
-                usb: crate::wfbhost::UsbHooks {
-                    devices: wfb_devices,
-                    open: wfb_open,
-                    close: wfb_close,
-                },
-                opened: Mutex::new(None),
-            });
-        }
-    }
-    if env.exception_check().unwrap_or(false) {
-        let _ = env.exception_clear();
-    }
-    if let Some(disks) = env
-        .find_class(USB_DISKS_CLASS)
-        .ok()
-        .and_then(|class| env.new_global_ref(class).ok())
-    {
-        let _ = USB_DISKS.set(disks);
-        crate::platformdisk::install(crate::platformdisk::Hooks {
-            disks: disk_list,
-            open: disk_open,
-            close: disk_close,
-        });
-    }
+    crate::modules::INSTALLED
+        .iter()
+        .for_each(|module| (module.android)(&mut env));
     if env.exception_check().unwrap_or(false) {
         let _ = env.exception_clear();
     }

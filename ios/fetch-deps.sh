@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 
+"$(dirname "$0")/modules.sh"
+
 MAPLIBRE_VERSION=6.31.0
 MAPLIBRE_SHA256=de3aaa435dd86768b06d90245e630d068dd7eef1491afae7217d1654c52c462a
 CESIUM_VERSION=1.139.1

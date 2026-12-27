@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.maplibre.geojson.FeatureCollection
 import org.mavlink.qgroundcontrol.QGCBridge
 
 private const val FLY_POLL_MS = 2000L
@@ -75,7 +76,7 @@ private data class FlownPlan(
     val operator: TrackPoint? = null,
     val operatorHeading: Double = Double.NaN,
     val shots: List<TrackPoint> = emptyList(),
-    val traffic: List<TrafficMark> = emptyList(),
+    val overlays: List<FeatureCollection> = emptyList(),
     val gimbals: List<GimbalAzimuth> = emptyList(),
     val roi: TrackPoint? = null,
     val autodropTarget: TrackPoint? = null,
@@ -112,7 +113,8 @@ fun FlyMap(
     onPlainTap: (() -> Unit)? = null,
     onMissionItemClick: ((Int) -> Unit)? = null,
     onRoiClick: ((TrackPoint) -> Unit)? = null,
-    onTrafficClick: (() -> Unit)? = null,
+    overlays: List<MapOverlay> = emptyList(),
+    onOverlayClick: ((String) -> Unit)? = null,
     clickMarker: TrackPoint? = null,
 ) {
     val context = LocalContext.current
@@ -171,7 +173,7 @@ fun FlyMap(
                         operator = gcs.let(::operatorPoint),
                         operatorHeading = operatorHeading(gcs),
                         shots = shotPoints(VideoBridge.read()),
-                        traffic = TrafficBridge.read(),
+                        overlays = overlays.map { it.read() },
                         gimbals = GimbalBridge.read(),
                         roi = RoiBridge.read(),
                         autodropTarget = AutodropTargetBridge.read(),
@@ -230,8 +232,9 @@ fun FlyMap(
             operatorHeading = plan.operatorHeading,
             surveys = plan.surveys,
             shots = plan.shots,
-            traffic = plan.traffic,
-            onTrafficClick = onTrafficClick,
+            overlays = overlays,
+            overlayFeatures = plan.overlays,
+            onOverlayClick = onOverlayClick,
             editable = false,
             onMapClick = onMapClick,
             onMissionItemClick = onMissionItemClick,

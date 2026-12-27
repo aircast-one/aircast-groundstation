@@ -765,7 +765,7 @@ fn object(host: &Host) -> Value {
         "hlsEndpoints": (0..VIDEO_CHANNELS).map(|channel| hls_for(host, channel)).collect::<Vec<_>>(),
         "streamUris": (0..VIDEO_CHANNELS).map(|channel| stream_for(host, channel)).collect::<Vec<_>>(),
         "whepRestarts": host.channels.iter().map(|channel| channel.restarts).collect::<Vec<_>>(),
-        "whepTokens": (0..VIDEO_CHANNELS).map(|channel| whep_for(host, channel).and_then(|endpoint| crate::cloudvideo::token_for(&endpoint))).collect::<Vec<_>>(),
+        "whepTokens": (0..VIDEO_CHANNELS).map(|channel| whep_for(host, channel).and_then(|url| viewer_token(&url))).collect::<Vec<_>>(),
         "deviceCamera": crate::videostate::device_camera(&uri),
         "nativeRecording": host.recording_file,
         "nativeRecordingFormat": recording_format(),
@@ -925,6 +925,10 @@ fn channel_endpoint(channel: usize) -> Option<String> {
         .flatten()
 }
 
+fn viewer_token(endpoint: &str) -> Option<String> {
+    crate::modules::clouds().find_map(|cloud| (cloud.viewer_token)(endpoint))
+}
+
 fn with_token(pipeline: &str, token: Option<&str>) -> Option<String> {
     match token {
         None => Some(pipeline.to_string()),
@@ -938,8 +942,7 @@ fn with_token(pipeline: &str, token: Option<&str>) -> Option<String> {
 }
 
 pub fn authorized_pipeline(channel: usize, pipeline: &str) -> Option<String> {
-    let token =
-        channel_endpoint(channel).and_then(|endpoint| crate::cloudvideo::token_for(&endpoint));
+    let token = channel_endpoint(channel).and_then(|endpoint| viewer_token(&endpoint));
     with_token(pipeline, token.as_deref())
 }
 

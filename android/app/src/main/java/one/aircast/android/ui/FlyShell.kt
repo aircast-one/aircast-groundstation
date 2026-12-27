@@ -32,6 +32,10 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Layout
 
+import one.aircast.android.modules.MODULES
+import one.aircast.android.modules.offeredMapViews
+import one.aircast.android.modules.showMapView
+import one.aircast.android.modules.ModuleBanners
 import one.aircast.map.MapLayersSheet
 
 import androidx.compose.runtime.LaunchedEffect
@@ -131,15 +135,13 @@ enum class FlyView(val label: String, @DrawableRes val icon: Int) {
 
 internal fun flyViewNamed(name: String?): FlyView = FlyView.entries.firstOrNull { it.name == name } ?: FlyView.Video
 
-internal const val VIEWER3D_VIEW = "view.viewer3d"
+internal val VIEW_3D = MODULES.firstNotNullOfOrNull { it.view3d }
 
 internal fun flyViewsOffered(viewer3dEnabled: Boolean?, current: FlyView): List<FlyView> =
     FlyView.entries.filter { it != FlyView.ThreeD || viewer3dEnabled == true || (viewer3dEnabled == null && current == FlyView.ThreeD) }
 
 internal fun flyViewAllowed(viewer3dEnabled: Boolean?, current: FlyView): FlyView =
     if (current == FlyView.ThreeD && viewer3dEnabled == false) FlyView.Map else current
-
-internal fun viewer3dEnabled(view: org.json.JSONObject?): Boolean? = view?.takeIf { it.has("enabled") }?.optBoolean("enabled")
 
 internal fun flyViewShown(chosen: FlyView, armed: Boolean, noVideoSource: Boolean): FlyView =
     if (chosen == FlyView.Video && armed && noVideoSource) FlyView.Map else chosen
@@ -270,7 +272,7 @@ internal fun FlyScreen(
         val videoIsPip = view == FlyView.Map
         val videoShown = view != FlyView.ThreeD && (view != FlyView.Map || hasVideo)
         val thumbShown = mapIsPip || (videoIsPip && hasVideo)
-        if (view == FlyView.ThreeD) one.aircast.map.Viewer3DPane(Modifier.fillMaxSize())
+        if (view == FlyView.ThreeD) VIEW_3D?.pane?.invoke(Modifier.fillMaxSize())
         val minimapCollapsed = mapIsPip && MINIMAP_KEY in layout.hidden && !layout.editing
         val thumbShape = if (minimapCollapsed) CircleShape else MaterialTheme.shapes.medium
         val pipContext = LocalContext.current
@@ -398,21 +400,21 @@ internal fun FlyScreen(
         Box(Modifier.zIndex(1f).fillMaxSize().graphicsLayer { alpha = if (settingsOver) 0f else 1f }.windowInsetsPadding(WindowInsets.displayCutout)) {
         if (view == FlyView.Map) {
             var layers by remember { mutableStateOf(false) }
-            val syntheticJson by one.aircast.android.bridge.qgcPath(SYNTHETIC_VIEW)
+            val mapViews = offeredMapViews()
             val context = LocalContext.current
             Box(Modifier.align(Alignment.BottomEnd).padding(end = AircastSpace.s3, bottom = if (stickPad != null) AircastSpace.s3 else MAP_SCALE_CLEARANCE)) {
                 LayoutWidget("mapLayers", hideable = false) {
                     Column(verticalArrangement = Arrangement.spacedBy(AircastSpace.s2)) {
-                        if (nativeChosen(syntheticJson)) {
-                            val shown = one.aircast.map.Map3d.isShown
+                        mapViews.forEach { mapView ->
+                            val shown = mapView.shown()
                             Surface(
-                                onClick = { one.aircast.map.Map3d.show(context, !shown) },
-                                modifier = Modifier.size(MAP_LAYERS_SIZE).semantics { contentDescription = map3dToggleLabel(shown) },
+                                onClick = { showMapView(context, mapView, !shown) },
+                                modifier = Modifier.size(MAP_LAYERS_SIZE).semantics { contentDescription = mapView.toggleLabel(shown) },
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(map3dToggleText(shown), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+                                    Text(mapView.toggleText(shown), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -427,7 +429,7 @@ internal fun FlyScreen(
                     }
                 }
             }
-            if (layers) MapLayersSheet { layers = false }
+            if (layers) MapLayersSheet(mapViews.map { it.layer(context) }) { layers = false }
         }
 
         val flyScreen = LocalFlyScreenState.current
@@ -452,7 +454,7 @@ internal fun FlyScreen(
                                 )
                             }
                             LayoutWidget(HEADING_TAPE_KEY, Modifier.align(Alignment.CenterHorizontally), resizable = true) { HeadingTape() }
-                            TrafficBanner()
+                            ModuleBanners()
                             UpdateBanner()
                             Row(
                                 Modifier.horizontalScroll(rememberScrollState()),

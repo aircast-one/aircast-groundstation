@@ -1,9 +1,11 @@
+import { MODULES } from 'virtual:modules';
 import { type CSSProperties, Fragment, type HTMLAttributes, type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type Json, jsonObjects, jsonStrings, optBoolean, optInt, optJSONArray, optText } from '@/bridge/Json';
 import { Qgc } from '@/bridge/Qgc';
 import { useQgcPath } from '@/bridge/QgcState';
 import { VehicleCommands } from '@/bridge/VehicleCommands';
+import type { ModuleIndicator } from '@/modules/Module';
 import { useTicker } from '@/kotlin/Compose';
 import { useValue } from '@/kotlin/State';
 import { coerceIn, format, roundToInt } from '@/kotlin/Std';
@@ -20,9 +22,7 @@ import { EscIndicatorCell } from '@/ui/EscIndicator';
 import { LocalFlyScreenState, OpenOnRequest, STATUS_ALL_SHEET } from '@/ui/FlyScreenState';
 import { useFlyIsPortrait } from '@/ui/FlyShell';
 import { FLY_STATE, type FlyState, type TelemetryLink, flyState, useHasVehicle } from '@/ui/FlyState';
-import { GcsBatteryCell, type GcsBatteryReading, useRememberGcsBattery } from '@/ui/GcsBatteryIndicator';
 import { GimbalIndicatorCell } from '@/ui/GimbalIndicator';
-import { GpsResilienceCell } from '@/ui/GpsResilienceIndicator';
 import { GUIDED_ACTIONS, guidedOffers } from '@/ui/GuidedActions';
 import {
   BATTERY_VIEW,
@@ -148,7 +148,7 @@ const gpsColour = (fix: FixLevel): string | null => {
 
 export const StatusPill = ({ className }: { className?: string }) => {
   const rtk = useRememberRtkStatus();
-  const gcsBattery = useRememberGcsBattery();
+  const indicators = useModuleIndicators();
   const vehicle = useHasVehicle();
   const portrait = useFlyIsPortrait();
   const backdrop = useOsdBackdrop(withAlpha(Color.Black, 0.45));
@@ -163,7 +163,7 @@ export const StatusPill = ({ className }: { className?: string }) => {
     observer.observe(row);
     return () => observer.disconnect();
   }, []);
-  if (!statusPillShown(vehicle, rtk !== null, gcsBattery !== null)) return null;
+  if (!statusPillShown(vehicle, rtk !== null, indicators.some(({ standalone, cell }) => standalone && cell !== null))) return null;
   const narrow = portrait || maxWidth < NARROW_PILL_WIDTH;
   const wrapped = editing && portrait;
   return (
@@ -171,7 +171,7 @@ export const StatusPill = ({ className }: { className?: string }) => {
       <Surface shape={wrapped ? 'large' : 'full'} color={backdrop} contentColor={aircast('outdoorForeground')} className={`max-w-full ${editing ? 'overflow-visible' : 'overflow-hidden'}`}>
         <LocalCompactStatus.Provider value>
           <LocalNarrowStatus.Provider value={narrow}>
-            <StatusReadingsInline rtk={rtk} gcsBattery={gcsBattery} className={wrapped ? 'flex-wrap' : undefined} style={{ paddingInlineEnd: stripGap(narrow), paddingTop: 6, paddingBottom: 6, rowGap: wrapped ? WRAPPED_ROW_GAP : undefined }} />
+            <StatusReadingsInline rtk={rtk} indicators={indicators} className={wrapped ? 'flex-wrap' : undefined} style={{ paddingInlineEnd: stripGap(narrow), paddingTop: 6, paddingBottom: 6, rowGap: wrapped ? WRAPPED_ROW_GAP : undefined }} />
           </LocalNarrowStatus.Provider>
         </LocalCompactStatus.Provider>
       </Surface>
@@ -315,20 +315,28 @@ const LeadingGap = ({ gap, children }: { gap: number; children: ReactNode }) => 
   </div>
 );
 
-export const statusPillShown = (vehicle: boolean, rtk: boolean, gcsBattery: boolean): boolean => vehicle || rtk || gcsBattery;
+export const statusPillShown = (vehicle: boolean, rtk: boolean, standalone: boolean): boolean => vehicle || rtk || standalone;
 
-type ReadingsProps = { rtk: RtkStatus | null; gcsBattery: GcsBatteryReading | null; className?: string; style?: CSSProperties };
+type IndicatorCell = Omit<ModuleIndicator, 'useCell'> & { readonly cell: ReactNode };
+
+const useModuleIndicators = (): readonly IndicatorCell[] => MODULES.flatMap(({ indicators }) => indicators).map(({ useCell, ...indicator }) => ({ ...indicator, cell: useCell() }));
+
+type ReadingsProps = { rtk: RtkStatus | null; indicators: readonly IndicatorCell[]; className?: string; style?: CSSProperties };
 
 export const StatusReadingsInline = (props: ReadingsProps) => (useHasVehicle() ? <VehicleReadings {...props} /> : <NoVehicleReadings {...props} />);
 
-const NoVehicleReadings = ({ rtk, gcsBattery, className, style }: ReadingsProps) => (
+const NoVehicleReadings = ({ rtk, indicators, className, style }: ReadingsProps) => (
   <div className={`flex items-center ${className ?? ''}`} style={style}>
     <LeadingGap gap={STRIP_GAP}>
       <RtkIndicatorCell status={rtk} />
     </LeadingGap>
-    <LeadingGap gap={STRIP_GAP}>
-      <GcsBatteryCell reading={gcsBattery} />
-    </LeadingGap>
+    {indicators
+      .filter(({ standalone }) => standalone)
+      .map(({ key, cell }) => (
+        <LeadingGap key={key} gap={STRIP_GAP}>
+          {cell}
+        </LeadingGap>
+      ))}
   </div>
 );
 
@@ -398,7 +406,7 @@ const BatteryCells = ({
 
 const FlightTimeSlot = () => (useContext(LocalCompactStatus) ? <FlightTimeCell /> : null);
 
-const VehicleReadings = ({ rtk, gcsBattery, className, style }: ReadingsProps) => {
+const VehicleReadings = ({ rtk, indicators, className, style }: ReadingsProps) => {
   const navigation = useContext(LocalAppNavigation);
   const stateJson = useQgcPath(FLY_STATE);
   const state = useMemo(() => flyState(stateJson), [stateJson]);
@@ -448,7 +456,7 @@ const VehicleReadings = ({ rtk, gcsBattery, className, style }: ReadingsProps) =
     return line === null ? null : <InlineCell text={osdCellText(line)} colour={osdCellColour(line)} icon={line.icon} onClick={open(shows)} />;
   };
 
-  const cells: readonly (readonly [string, ReactNode])[] = [
+  const own: readonly (readonly [string, ReactNode])[] = [
     ['battery', <BatteryCells batteries={batteries} headline={headline} live={live} voltage={voltage} voltageWrong={voltageWrong} timeLeft={timeLeft} current={current} onOpen={open(StripDetail.Battery)} />],
     ['flightTime', <FlightTimeSlot />],
     ['gps', gps === null ? null : <InlineCell text={fix === null ? NO_COUNT : satsText(fix, satellites)} colour={fix === null ? null : gpsColour(fix)} icon="ic_satellite_alt" onClick={open(StripDetail.Gps)} />],
@@ -463,12 +471,11 @@ const VehicleReadings = ({ rtk, gcsBattery, className, style }: ReadingsProps) =
     ['joystick', <JoystickIndicatorCell />],
     ['usbRadio', <UsbRadioCell />],
     ['remoteId', <RemoteIdIndicatorCell />],
-    ['gpsResilience', <GpsResilienceCell />],
     ['rtk', <RtkIndicatorCell status={rtk} />],
-    ['gcsBattery', <GcsBatteryCell reading={gcsBattery} />],
     ['gimbal', <GimbalIndicatorCell />],
     ['supportForwarding', <SupportForwardingCell />],
   ];
+  const cells = own.flatMap((entry) => [entry, ...indicators.filter(({ after }) => after === entry[0]).map(({ key, cell }) => [key, cell] as const)]);
   const byKey = new Map<string, ReactNode>([...cells, ...docked.map((key): [string, ReactNode] => [key, <DockSlot name={key} />])]);
   const afloat = floatHost === null ? [] : floated.filter((key) => cells.some(([cell]) => cell === key));
   const ordered = orderedKeys(

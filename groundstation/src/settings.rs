@@ -15,16 +15,33 @@ pub const DEPS: &[&str] = &[
 ];
 const PERSISTENCE_OFF: &str = "settings.appSettings.disableAllPersistence";
 
-struct Page {
+pub struct Page {
     title: &'static str,
     sections: &'static [(&'static str, &'static str)],
     shows_links: bool,
     shows_about: bool,
     shows_video_sources: bool,
-    shows_packet_radio: bool,
     shows_console: bool,
     shows_ntrip: bool,
     shows_px4_logs: bool,
+}
+
+impl Page {
+    pub const fn of(
+        title: &'static str,
+        sections: &'static [(&'static str, &'static str)],
+    ) -> Page {
+        Page {
+            title,
+            sections,
+            shows_links: false,
+            shows_about: false,
+            shows_video_sources: false,
+            shows_console: false,
+            shows_ntrip: false,
+            shows_px4_logs: false,
+        }
+    }
 }
 
 const GIMBAL_CONTROLLER_PAGE: &str = "Gimbal Controller";
@@ -38,7 +55,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -53,7 +69,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -64,7 +79,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -75,7 +89,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -86,7 +99,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: true,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -102,7 +114,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -113,7 +124,6 @@ const PAGES: &[Page] = &[
         shows_links: true,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -127,7 +137,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -138,29 +147,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
-        shows_console: false,
-        shows_ntrip: false,
-        shows_px4_logs: false,
-    },
-    Page {
-        title: "ADSB Server",
-        sections: &[("ADSB Server", "adsbVehicleManagerSettings")],
-        shows_links: false,
-        shows_about: false,
-        shows_video_sources: false,
-        shows_packet_radio: false,
-        shows_console: false,
-        shows_ntrip: false,
-        shows_px4_logs: false,
-    },
-    Page {
-        title: "Packet Radio",
-        sections: &[("Packet Radio", "packetRadioSettings")],
-        shows_links: false,
-        shows_about: false,
-        shows_video_sources: false,
-        shows_packet_radio: true,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -171,7 +157,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -182,7 +167,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: true,
@@ -193,7 +177,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: true,
         shows_px4_logs: false,
@@ -204,7 +187,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -215,18 +197,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
-        shows_console: false,
-        shows_ntrip: false,
-        shows_px4_logs: false,
-    },
-    Page {
-        title: "3D Viewer",
-        sections: &[("3D Viewer", "viewer3DSettings")],
-        shows_links: false,
-        shows_about: false,
-        shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -237,7 +207,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: true,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -248,7 +217,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: true,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -263,7 +231,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -274,7 +241,6 @@ const PAGES: &[Page] = &[
         shows_links: false,
         shows_about: false,
         shows_video_sources: false,
-        shows_packet_radio: false,
         shows_console: false,
         shows_ntrip: false,
         shows_px4_logs: false,
@@ -285,7 +251,6 @@ const HIDDEN: &[&str] = &[
     "usbRadioSixPos",
     "virtualJoystickAutoCenterThrottle",
     "androidUsePosixSerial",
-    "keepSceneAlive",
     "qLocaleLanguage",
     "batteryPercentRemainingAnnounce",
     "loginAirLink",
@@ -350,7 +315,6 @@ const HIDDEN: &[&str] = &[
     "apmPinnedFlightModesAirship",
     "flightModeUse",
     "firstRunPromptIdsShown",
-    "deviceName",
     "ntripServerConnectEnabled",
     "flyViewActionsFile",
     "joystickActionsFile",
@@ -362,7 +326,7 @@ const HIDDEN: &[&str] = &[
     "showGimbalOnlyWhenSet",
 ];
 const DESKTOP_ONLY: &[(&str, &str)] = &[("rcControls", "on-screen RC controls")];
-const IOS: bool = cfg!(target_os = "ios");
+pub const IOS: bool = cfg!(target_os = "ios");
 const IOS_HIDDEN: &[&str] = &[
     "autoConnectPixhawk",
     "autoConnectSiKRadio",
@@ -389,7 +353,7 @@ const IOS_HIDDEN: &[&str] = &[
     "usbRadioStickChannel",
 ];
 
-const BROWSER: bool = cfg!(target_family = "wasm");
+pub const BROWSER: bool = cfg!(target_family = "wasm");
 const BROWSER_HIDDEN: &[&str] = &[
     "autoConnectUDP",
     "savePath",
@@ -400,6 +364,7 @@ const BROWSER_HIDDEN: &[&str] = &[
 
 fn user_visible(name: &str, ios: bool) -> bool {
     !HIDDEN.contains(&name)
+        && !crate::modules::settings().any(|settings| settings.hidden.contains(&name))
         && !DESKTOP_ONLY.iter().any(|(d, _)| *d == name)
         && !(MOBILE && name == "savePath")
         && !(ios && IOS_HIDDEN.contains(&name))
@@ -539,7 +504,6 @@ const FORWARDING_OFF: &str = "Has no effect while MAVLink forwarding is off.";
 const TELEMETRY_SAVE_OFF: &str = "Has no effect while saving telemetry logs is off.";
 const STORAGE_LIMIT_OFF: &str = "Has no effect while Delete old recordings automatically is off.";
 const STREAMS_FROM_VEHICLE: &str = "Stream rates are controlled by the vehicle.";
-const ADSB_SERVER_OFF: &str = "Has no effect while the ADS-B server connection is off.";
 const BASIC_ID_OFF: &str = "Has no effect while Basic ID broadcast is off.";
 const SELF_ID_OFF: &str = "Has no effect while Self ID broadcast is off.";
 
@@ -660,18 +624,6 @@ const GATED: &[(&str, &str, bool, &str)] = &[
         TELEMETRY_SAVE_OFF,
     ),
     (
-        "adsbServerHostAddress",
-        "adsbServerConnectEnabled",
-        true,
-        ADSB_SERVER_OFF,
-    ),
-    (
-        "adsbServerPort",
-        "adsbServerConnectEnabled",
-        true,
-        ADSB_SERVER_OFF,
-    ),
-    (
         "maxVideoSize",
         "enableStorageLimit",
         true,
@@ -785,14 +737,6 @@ const LABELS_BY_NAME: &[(&str, &str, &str)] = &[
         "cameraZoomChannel",
         "Camera zoom channel (aircraft receiver)",
     ),
-    ("viewer3DSettings", "enabled", "Enabled"),
-    ("viewer3DSettings", "osmFilePath", "3D Map File"),
-    (
-        "viewer3DSettings",
-        "buildingLevelHeight",
-        "Average Building Level Height",
-    ),
-    ("viewer3DSettings", "altitudeBias", "Vehicles Altitude Bias"),
     ("autoConnectSettings", "autoConnectPixhawk", "Pixhawk"),
     ("autoConnectSettings", "autoConnectSiKRadio", "SiK Radio"),
     ("autoConnectSettings", "autoConnectLibrePilot", "LibrePilot"),
@@ -944,11 +888,19 @@ fn relabelled(group: &str, control: Value) -> Value {
         .get("name")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    match LABELS_BY_NAME
+    let own = LABELS_BY_NAME
         .iter()
         .find(|(in_group, labelled, _)| *in_group == group && *labelled == name)
-    {
-        Some((_, _, label)) => {
+        .map(|(_, _, label)| *label);
+    let label = own.or_else(|| {
+        crate::modules::settings()
+            .filter(|settings| settings.object == group)
+            .flat_map(|settings| settings.labels)
+            .find(|(labelled, _)| *labelled == name)
+            .map(|(_, label)| *label)
+    });
+    match label {
+        Some(label) => {
             let mut control = control;
             control["label"] = json!(label);
             control["shortLabel"] = json!(label);
@@ -1026,18 +978,6 @@ const SHOWN_WHEN_VALUE: &[(&str, &str, i64, bool)] = &[
 
 const NMEA_SOURCE_UDP: i64 = 1;
 const NMEA_SOURCE_SERIAL: i64 = 2;
-const VIEWER_3D_OFF: &str = "Has no effect while the 3D view is off.";
-
-const GATED_IN_GROUP: &[(&str, &str, &str, &str)] = &[
-    ("viewer3DSettings", "osmFilePath", "enabled", VIEWER_3D_OFF),
-    (
-        "viewer3DSettings",
-        "buildingLevelHeight",
-        "enabled",
-        VIEWER_3D_OFF,
-    ),
-    ("viewer3DSettings", "altitudeBias", "enabled", VIEWER_3D_OFF),
-];
 
 const OPERATOR_ID_EU: &str = "The operator ID is always broadcast in the EU.";
 const LOCATION_NOT_FIXED: &str = "Has no effect unless the location type is Fixed.";
@@ -1409,16 +1349,6 @@ const SUBSECTIONS: &[(&str, &[(&str, &[&str])])] = &[
         ],
     ),
     (
-        "viewer3DSettings",
-        &[
-            ("General", &["enabled", "mapProvider"]),
-            (
-                "Data",
-                &["osmFilePath", "buildingLevelHeight", "altitudeBias"],
-            ),
-        ],
-    ),
-    (
         "flyViewSettings",
         &[
             (
@@ -1533,10 +1463,9 @@ pub fn page_keywords(title: &str) -> String {
         .to_lowercase()
 }
 
-const SETTINGS_UI_PAGES: [&str; 3] = [
+const SETTINGS_UI_PAGES: [&str; 2] = [
     include_str!("../assets/AppSettings/pages/Logging.SettingsUI.json"),
     include_str!("../assets/AppSettings/pages/NTRIP.SettingsUI.json"),
-    include_str!("../assets/AppSettings/pages/Viewer3D.SettingsUI.json"),
 ];
 
 fn fact_keywords(group: &str, name: &str) -> String {
@@ -1564,6 +1493,8 @@ fn fact_keywords(group: &str, name: &str) -> String {
     let from_pages = || {
         SETTINGS_UI_PAGES
             .iter()
+            .copied()
+            .chain(crate::modules::settings().filter_map(|settings| settings.ui_page))
             .filter_map(|page| serde_json::from_str::<Value>(page).ok())
             .flat_map(|page| page["groups"].as_array().cloned().unwrap_or_default())
             .flat_map(|ui_group| {
@@ -1599,6 +1530,16 @@ fn fact_keywords(group: &str, name: &str) -> String {
         .unwrap_or_default()
 }
 
+fn pages() -> impl Iterator<Item = &'static Page> {
+    PAGES.iter().flat_map(|page| {
+        std::iter::once(page).chain(
+            crate::modules::settings()
+                .filter(|settings| settings.page_after == page.title)
+                .map(|settings| &settings.page),
+        )
+    })
+}
+
 fn page_json(page: &Page, with_controls: Option<&dyn Backend>) -> Value {
     json!({
         "helpLinks": match page.shows_about {
@@ -1610,7 +1551,6 @@ fn page_json(page: &Page, with_controls: Option<&dyn Backend>) -> Value {
         "showsLinks": page.shows_links,
         "showsAbout": page.shows_about,
         "showsVideoSources": page.shows_video_sources,
-        "showsPacketRadio": page.shows_packet_radio,
         "showsConsole": page.shows_console,
         "showsNtrip": page.shows_ntrip,
         "showsPx4Logs": page.shows_px4_logs,
@@ -1866,7 +1806,7 @@ fn number_of(facts: &[Value], name: &str) -> Option<i64> {
         .map(|v| v as i64)
 }
 
-fn gated(group: &str, controls: &[Value], facts: &[Value]) -> Vec<Value> {
+pub(crate) fn gated(group: &str, controls: &[Value], facts: &[Value]) -> Vec<Value> {
     let value_of = |name: &str| {
         facts
             .iter()
@@ -1894,15 +1834,15 @@ fn gated(group: &str, controls: &[Value], facts: &[Value]) -> Vec<Value> {
                         .map(|(_, _, _, _, reason)| *reason)
                 })
                 .or_else(|| {
-                    GATED_IN_GROUP
-                        .iter()
-                        .find(|(in_group, gated, requires, _)| {
-                            *in_group == group
-                                && *gated == name
+                    crate::modules::settings()
+                        .filter(|settings| settings.object == group)
+                        .flat_map(|settings| settings.gates)
+                        .find(|(gated, requires, _)| {
+                            *gated == name
                                 && value_of(requires).as_ref().and_then(Value::as_bool)
                                     == Some(false)
                         })
-                        .map(|(_, _, _, reason)| *reason)
+                        .map(|(_, _, reason)| *reason)
                 });
             let mut with_gate = control.clone();
             with_gate["enabled"] = json!(blocked.is_none());
@@ -1942,7 +1882,15 @@ fn subsections(group: &str, controls: &[Value]) -> Vec<Value> {
             .unwrap_or("")
             .to_string()
     };
-    let Some((_, table)) = SUBSECTIONS.iter().find(|(g, _)| *g == group) else {
+    let own = SUBSECTIONS
+        .iter()
+        .find(|(g, _)| *g == group)
+        .map(|(_, blocks)| *blocks);
+    let Some(table) = own.or_else(|| {
+        crate::modules::settings()
+            .find(|settings| settings.object == group && !settings.blocks.is_empty())
+            .map(|settings| settings.blocks)
+    }) else {
         return vec![json!({ "title": "", "controls": controls })];
     };
     let named: Vec<Value> = table
@@ -1970,20 +1918,16 @@ fn subsections(group: &str, controls: &[Value]) -> Vec<Value> {
     }
 }
 
-fn hosts_packet_radio(ios: bool, browser: bool) -> bool {
-    !ios && !browser
-}
-
-fn page_shown(page: &Page, connected: bool, px4: bool, packet_radio: bool) -> bool {
+fn page_shown(page: &Page, connected: bool, px4: bool) -> bool {
     !UNLISTED.contains(&page.title)
         && (!page.shows_px4_logs || !connected || px4)
-        && (!page.shows_packet_radio || packet_radio)
+        && !crate::modules::settings()
+            .any(|settings| !settings.offered && settings.page.title == page.title)
 }
 
 pub fn settings_view(backend: &dyn Backend, args: &[String]) -> Value {
     match args.first() {
-        Some(title) => PAGES
-            .iter()
+        Some(title) => pages()
             .find(|p| p.title == title)
             .map(|p| page_json(p, Some(backend)))
             .unwrap_or(json!({ "kind": "null" })),
@@ -1996,7 +1940,7 @@ pub fn settings_view(backend: &dyn Backend, args: &[String]) -> Value {
                 &backend.value_fields("vehicle", "px4Firmware"),
                 "px4Firmware",
             );
-            json!({ "kind": "object", "class": "Settings", "pages": PAGES.iter().filter(|p| page_shown(p, connected, px4, hosts_packet_radio(IOS, BROWSER))).map(|p| page_json(p, None)).collect::<Vec<_>>() })
+            json!({ "kind": "object", "class": "Settings", "pages": pages().filter(|p| page_shown(p, connected, px4)).map(|p| page_json(p, None)).collect::<Vec<_>>() })
         }
     }
 }
@@ -2403,44 +2347,19 @@ mod tests {
     fn px4_log_transfer_is_listed_only_for_px4_or_with_no_vehicle() {
         let page = PAGES.iter().find(|p| p.shows_px4_logs).unwrap();
         assert!(
-            page_shown(page, false, false, true),
+            page_shown(page, false, false),
             "SettingsPagesModel shows it with no vehicle"
         );
-        assert!(page_shown(page, true, true, true));
+        assert!(page_shown(page, true, true));
         assert!(
-            !page_shown(page, true, false, true),
+            !page_shown(page, true, false),
             "an ArduPilot vehicle does not get it"
         );
         assert!(
             PAGES
                 .iter()
                 .filter(|p| !p.shows_px4_logs && !UNLISTED.contains(&p.title))
-                .all(|p| page_shown(p, true, false, true))
-        );
-    }
-
-    #[test]
-    fn packet_radio_is_listed_only_where_the_app_can_host_a_radio() {
-        let radio = PAGES.iter().find(|p| p.shows_packet_radio).unwrap();
-        assert!(page_shown(radio, true, false, true) && page_shown(radio, false, false, true));
-        assert!(!page_shown(radio, true, false, false) && !page_shown(radio, false, false, false));
-        assert!(hosts_packet_radio(false, false));
-        assert!(
-            !hosts_packet_radio(true, false),
-            "iOS hosts no packet radio"
-        );
-        assert!(
-            !hosts_packet_radio(false, true),
-            "nor does a browser, which cannot reach a Wi-Fi adapter, so the page only ever read Unavailable"
-        );
-        assert!(
-            PAGES
-                .iter()
-                .filter(|p| !p.shows_packet_radio
-                    && !p.shows_px4_logs
-                    && !UNLISTED.contains(&p.title))
-                .all(|p| page_shown(p, true, false, false)),
-            "and drops nothing else"
+                .all(|p| page_shown(p, true, false))
         );
     }
 
@@ -2528,7 +2447,7 @@ mod tests {
             "GimbalIndicator's expanded page still reads it"
         );
         assert!(
-            !page_shown(gimbal, false, false, false) && !page_shown(gimbal, true, true, false),
+            !page_shown(gimbal, false, false) && !page_shown(gimbal, true, true),
             "SettingsPagesModel lists no gimbal page"
         );
     }
@@ -2741,13 +2660,6 @@ mod tests {
         );
         assert_eq!(
             relabelled(
-                "viewer3DSettings",
-                json!({ "name": "enabled", "label": "Enable the 3D viewer" })
-            )["label"],
-            "Enabled"
-        );
-        assert_eq!(
-            relabelled(
                 "packetRadioSettings",
                 json!({ "name": "enabled", "label": "Receive over packet radio" })
             )["label"],
@@ -2771,12 +2683,10 @@ mod tests {
     }
 
     #[test]
-    fn telemetry_and_adsb_rows_follow_their_switches_like_the_qgc_pages() {
+    fn telemetry_rows_follow_their_switches_like_the_qgc_pages() {
         let controls: Vec<Value> = [
             "forwardMavlinkHostName",
             "telemetrySaveNotArmed",
-            "adsbServerHostAddress",
-            "adsbServerPort",
             "streamRateRawSensors",
             "streamRateExtra3",
         ]
@@ -2784,15 +2694,10 @@ mod tests {
         .map(|n| json!({ "name": n }))
         .collect();
         let facts = |on: bool| {
-            [
-                "forwardMavlink",
-                "telemetrySave",
-                "adsbServerConnectEnabled",
-                "apmStartMavlinkStreams",
-            ]
-            .iter()
-            .map(|n| json!({ "name": n, "value": on }))
-            .collect::<Vec<_>>()
+            ["forwardMavlink", "telemetrySave", "apmStartMavlinkStreams"]
+                .iter()
+                .map(|n| json!({ "name": n, "value": on }))
+                .collect::<Vec<_>>()
         };
         assert!(
             gated("", &controls, &facts(false))
@@ -2870,14 +2775,6 @@ mod tests {
                 include_str!("../assets/Settings/FlyView.SettingsGroup.json"),
             ),
             (
-                "PacketRadio",
-                include_str!("../assets/Settings/PacketRadio.SettingsGroup.json"),
-            ),
-            (
-                "Viewer3D",
-                include_str!("../assets/Settings/Viewer3D.SettingsGroup.json"),
-            ),
-            (
                 "NTRIP",
                 include_str!("../assets/Settings/NTRIP.SettingsGroup.json"),
             ),
@@ -2888,10 +2785,6 @@ mod tests {
             (
                 "Mavlink",
                 include_str!("../assets/Settings/Mavlink.SettingsGroup.json"),
-            ),
-            (
-                "ADSBVehicleManager",
-                include_str!("../assets/Settings/ADSBVehicleManager.SettingsGroup.json"),
             ),
             (
                 "APMMavlinkStreamRate",
@@ -2933,11 +2826,6 @@ mod tests {
             declares("useFixedBasePosition"),
             vec!["RTK"],
             "the parser has to find a name it should, or every assertion below passes by finding nothing"
-        );
-        assert_eq!(
-            declares("enabled").len(),
-            2,
-            "enabled is declared in two groups and that is what makes uniqueness worth asserting rather than assumed"
         );
 
         let keyed: Vec<&str> = HIDDEN
@@ -3339,19 +3227,11 @@ mod tests {
             page_keywords("MAVLink").contains("forwarding"),
             "Telemetry is QGC's name for this page"
         );
-        assert!(page_keywords("3D Viewer").contains("osm"));
         assert_eq!(
             page_keywords("RTK GPS"),
             "",
             "a page QGC does not list has no keywords"
         );
-        let facts =
-            vec![json!({ "kind": "fact", "name": "enabled", "typeIsBool": true, "value": true })];
-        let row = page_rows(&Group("viewer3DSettings", facts), "3D Viewer")
-            .into_iter()
-            .find(|c| c["name"] == "enabled")
-            .unwrap();
-        assert!(row["keywords"].as_str().unwrap().contains("3d"));
         assert!(
             !fact_keywords("packetRadioSettings", "enabled").contains("3d"),
             "keywords belong to the group that declares the fact"
@@ -3360,7 +3240,6 @@ mod tests {
             fact_keywords("logManagerSettings", "diskLoggingEnabled").contains("rotation"),
             "Logging.SettingsUI.json section keywords reach its controls"
         );
-        assert!(fact_keywords("viewer3DSettings", "buildingLevelHeight").contains("openstreetmap"));
         assert!(
             ["gripper", "drop", "release", "bay"]
                 .iter()
@@ -3389,23 +3268,6 @@ mod tests {
             names(2),
             vec!["nmeaSource", "autoConnectNmeaPort", "autoConnectNmeaBaud"]
         );
-    }
-
-    #[test]
-    fn the_3d_data_rows_are_greyed_while_the_3d_view_is_off() {
-        let rows = |on: bool| {
-            let facts = ["enabled", "osmFilePath", "buildingLevelHeight", "altitudeBias"].iter()
-                .map(|n| json!({ "kind": "fact", "name": n, "typeIsBool": *n == "enabled", "value": if *n == "enabled" { json!(on) } else { json!(1) } }))
-                .collect();
-            page_rows(&Group("viewer3DSettings", facts), "3D Viewer")
-        };
-        let off = rows(false);
-        let data = off.iter().find(|c| c["name"] == "altitudeBias").unwrap();
-        assert_eq!(
-            (data["enabled"].as_bool(), data["disabledReason"].as_str()),
-            (Some(false), Some(VIEWER_3D_OFF))
-        );
-        assert!(rows(true).iter().all(|c| c["enabled"] != false));
     }
 
     #[test]
@@ -3474,17 +3336,7 @@ mod tests {
     }
 
     #[test]
-    fn exactly_one_page_carries_the_packet_radio_block() {
-        let flagged: Vec<&str> = PAGES
-            .iter()
-            .filter(|page| page.shows_packet_radio)
-            .map(|page| page.title)
-            .collect();
-        assert_eq!(
-            flagged,
-            vec!["Packet Radio"],
-            "a head draws its bespoke block from this flag, so a second page carrying it draws the radio twice and none carrying it draws the settings with no status line at all"
-        );
+    fn no_page_carries_two_bespoke_blocks() {
         let bespoke: Vec<&str> = PAGES
             .iter()
             .filter(|page| {
@@ -3492,7 +3344,6 @@ mod tests {
                     page.shows_links,
                     page.shows_about,
                     page.shows_video_sources,
-                    page.shows_packet_radio,
                     page.shows_ntrip,
                 ]
                 .iter()
@@ -3556,17 +3407,25 @@ mod tests {
     #[test]
     fn the_page_list_carries_no_controls_and_the_page_carries_decoded_ones() {
         let list = settings_view(&Fake, &[]);
-        assert_eq!(list["pages"].as_array().unwrap().len(), 20);
+        let own: Vec<&Value> = list["pages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|page| {
+                !crate::modules::settings().any(|settings| page["title"] == settings.page.title)
+            })
+            .collect();
+        assert_eq!(own.len(), 17);
         assert_eq!(
-            list["pages"][12]["showsPx4Logs"], true,
+            own[10]["showsPx4Logs"], true,
             "PX4 Log Transfer follows Remote ID as in SettingsPagesModel"
         );
         assert_eq!(
-            list["pages"][18]["showsConsole"], true,
+            own[15]["showsConsole"], true,
             "Console sits under Diagnostics as in SettingsPagesModel"
         );
         assert_eq!(
-            list["pages"][19]["title"], "App Logging",
+            own[16]["title"], "App Logging",
             "and App Logging follows it there"
         );
         assert!(list["pages"][0]["sections"][0].get("subsections").is_none());
@@ -3695,7 +3554,7 @@ mod tests {
             vec![VIDEO_SOURCES_PAGE],
             "one page draws the list"
         );
-        assert!(page_shown(sources, true, false, false) && page_shown(sources, false, true, false));
+        assert!(page_shown(sources, true, false) && page_shown(sources, false, true));
         assert!(
             page_keywords(VIDEO_SOURCES_PAGE).contains("rtsp"),
             "searching for a stream finds the list"

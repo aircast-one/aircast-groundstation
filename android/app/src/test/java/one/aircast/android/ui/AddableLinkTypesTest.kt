@@ -73,7 +73,7 @@ class AddableLinkTypesTest {
 
     @Test
     fun `every link kind has a pilot title, an explanation, and a subtitle within the 32-character row budget`() {
-        (PILOT_LINK_ORDER + TOOL_LINK_ORDER).map(::linkKind).map { kind ->
+        (PILOT_LINK_ORDER + TOOL_LINK_ORDER).map { linkKind(it) }.map { kind ->
             org.junit.Assert.assertTrue(kind.type.id, kind.title.isNotBlank() && kind.about.isNotBlank() && kind.detail.length <= 32)
         }
     }

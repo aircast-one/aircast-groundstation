@@ -59,6 +59,37 @@ Installers for macOS, Windows, and Android are on the [**Releases**](https://git
 | Android | `android/` | `just android`, `just android-checks` |
 | iOS | `ios/` | `just ios`, `just ios-checks` |
 
+### Build with your own modules
+
+`modules.txt` lists the modules compiled into the app, one per line. Remove a line to leave that module out, then build any of the apps above.
+
+| Module | What it adds |
+| --- | --- |
+| `aircastcloud` | The Aircast account: sign-in, the backup link through the Aircast relay, and video from cloud cameras |
+| `flasher` | Writes the Aircast image to an SD card for a new drone. Not on iOS, which cannot write a card |
+| `gcsbattery` | The battery level of the phone, tablet or laptop in the status bar |
+| `geotag` | Matches photos to a flight log and writes the position into them |
+| `gpsresilience` | GPS jamming, spoofing and authentication marks in the status bar |
+| `inspector` | The MAVLink inspector: live message rates, field values and charts |
+| `map3d` | The 3D map: terrain and buildings around the aircraft |
+| `packetradio` | Video over a wfb-ng USB Wi-Fi adapter. Not in a browser or on iOS, which cannot drive one |
+| `routerecorder` | Records the flown route and opens it as a plan. Android and iOS only |
+| `traffic` | Nearby aircraft from ADS-B: the map layer, the warning banner, the aircraft list and the server settings |
+| `viewer3d` | The 3D view of the plan, with buildings from an OpenStreetMap file |
+
+A module named `<name>` has one folder per part, and each is compiled only when `modules.txt` lists it:
+
+| Part | Folder | What it exports |
+| --- | --- | --- |
+| Rust flight core | `groundstation/src/modules/<name>/` | `MODULE` from `mod.rs` |
+| Web and desktop, if it has a web part | `web/src/modules/<name>/` | `module` from `index.ts` or `index.tsx` |
+| Android | `android/modules/<name>/{main,test}/` | `module` in `one.aircast.android.modules.<name>` |
+| iOS, if it has an iOS part | `ios/Modules/<name>/{Sources,Tests}/` | `<name>Module` |
+
+Several modules can each bring a cloud link or a map view: the app offers one row or button for each.
+
+A module can also live outside this repository. Put its path in `modules.txt` instead of a name, absolute or relative to this repository, such as `../my-modules/hello`. The folder's name is the module's name, in lower-case letters and digits, and it holds `core/`, `web/`, `android/{main,test}/` and `ios/{Sources,Tests}/`. Only `core/` is required. Copy [`examples/hello`](examples/hello) to start, and point `web/tsconfig.json` at this repository.
+
 Releases are cut with `make release.<patch|minor|major>`, which tags `aircast-v*` and triggers the release workflow.
 
 ---

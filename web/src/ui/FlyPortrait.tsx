@@ -1,12 +1,11 @@
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { settingControl, useQgcDerived, useQgcPath, useQgcValue } from '@/bridge/QgcState';
+import { settingControl, useQgcPath, useQgcValue } from '@/bridge/QgcState';
 import { useUpdatedRef } from '@/kotlin/Compose';
 import { useValue } from '@/kotlin/State';
+import { useMapViews } from '@/modules/mapView';
 import { Surface, Text, type Typography } from '@/m3';
 import { MAP_SCALE_CLEARANCE } from '@/map/FlyMap';
-import { Map3d, useMap3dShown } from '@/map/Map3d';
 import { MapLayersSheet } from '@/map/MapLayersSheet';
-import { Viewer3DPane } from '@/map/Viewer3D';
 import { Drawable } from '@/res/Icon';
 import type { DrawableName } from '@/res/drawables';
 import { AircastSpace, Color, aircast, withAlpha } from '@/theme/Colors';
@@ -27,7 +26,6 @@ import {
   PictureGimbalMode,
   Rect,
   Size,
-  VIEWER3D_VIEW,
   flyViewAllowed,
   flyViewsOffered,
   minus,
@@ -40,16 +38,15 @@ import {
   useScreenSize,
   useStatusRowInsets,
   useSwipeInsteadOfClick,
-  viewer3dEnabled,
+  View3dPane,
+  useView3dEnabled,
 } from '@/ui/FlyShell';
 import { useArmed, useHasVehicle } from '@/ui/FlyState';
 import { LocalFlyOsd, OSD_SCRIM, osdShadow, useOsdBackdrop } from '@/ui/Osd';
-import { map3dToggleLabel, map3dToggleText } from '@/ui/Map3dView';
 import { BATTERY_BAR_KEY, LayoutEditingNotice, LayoutWidget, LocalLayoutBounds, useHoldThroughToEditLayout } from '@/ui/OverlayLayout';
 import { BatteryReturnBar } from '@/ui/StatusStrip';
-import { nativeChosen } from '@/ui/SyntheticSurface';
-import { SYNTHETIC_VIEW, useRememberSyntheticAims, useRememberSyntheticAvailable } from '@/ui/SyntheticView';
-import { TrafficBanner } from '@/ui/TrafficBanner';
+import { useRememberSyntheticAims, useRememberSyntheticAvailable } from '@/ui/SyntheticView';
+import { ModuleBanners } from '@/modules/ModuleBanners';
 import { LocalDeckTelemetry, TelemetryRow } from '@/ui/VehicleUi';
 import {
   PipCorner,
@@ -224,7 +221,7 @@ export const FlyPortrait = ({ view, onView, status, video, map, keyRow, rail, ov
       <div ref={box.ref} className="relative w-full min-h-0 flex-1 overflow-hidden">
         {view === FlyView.ThreeD ? (
           <div className="absolute inset-x-0 bottom-0" style={{ top: mapTop }} aria-hidden={underVideo}>
-            <Viewer3DPane className="size-full" />
+            <View3dPane className="size-full" />
           </div>
         ) : (
           map({ className: 'absolute inset-x-0 bottom-0', style: { top: mapTop }, 'aria-hidden': underVideo })
@@ -363,7 +360,7 @@ export const FlyPortrait = ({ view, onView, status, video, map, keyRow, rail, ov
                   </LayoutWidget>
                 </div>
               </div>
-              <TrafficBanner className="px-3 pb-2" />
+              <ModuleBanners className="px-3 pb-2" />
               {split ? (
                 <div className="flex justify-center px-3 pb-2">
                   <ApproximateAimNote />
@@ -526,29 +523,27 @@ export const placeholderUnits = (distance: number | null, height: number | null,
   });
 
 const MapButtons = ({ view, split, hasVideo, onView }: { view: FlyView; split: boolean; hasVideo: boolean; onView: (view: FlyView) => void }) => {
-  const viewer3dJson = useQgcPath(VIEWER3D_VIEW);
-  const enabled3d = viewer3dEnabled(viewer3dJson);
+  const enabled3d = useView3dEnabled();
   const latestOnView = useUpdatedRef(onView);
   useEffect(() => {
     const allowed = flyViewAllowed(enabled3d, view);
     if (allowed !== view) latestOnView.current(allowed);
   }, [enabled3d, view]);
-  const native = useQgcDerived(SYNTHETIC_VIEW, nativeChosen);
-  const shown3d = useMap3dShown();
+  const mapViews = useMapViews();
   const [layers, setLayers] = useState(false);
   const threeD = view === FlyView.ThreeD;
-  const pictured = native && shown3d && !threeD;
+  const pictured = mapViews.some((it) => it.shown) && !threeD;
   return (
     <LocalFlyOsd.Provider value={pictured}>
       <div className="flex gap-2">
         {split ? <MapButton icon="ic_fullscreen" label="Enlarge the map" onClick={() => onView(FlyView.Map)} /> : null}
         {!split && hasVideo && threeD ? <MapButton icon="ic_videocam" label="Show the camera above the map" onClick={() => onView(FlyView.Video)} /> : null}
         <MapButton icon="ic_layers" label="Map layers" onClick={() => setLayers(true)} />
-        {!threeD && native ? (
-          <MapButtonSurface label={map3dToggleLabel(shown3d)} onClick={() => Map3d.show(!shown3d)}>
-            <Text typography="labelLarge">{map3dToggleText(shown3d)}</Text>
+        {(threeD ? [] : mapViews).map((mapView) => (
+          <MapButtonSurface key={mapView.action} label={mapView.toggleLabel(mapView.shown)} onClick={() => mapView.show(!mapView.shown)}>
+            <Text typography="labelLarge">{mapView.toggleText(mapView.shown)}</Text>
           </MapButtonSurface>
-        ) : null}
+        ))}
         {flyViewsOffered(enabled3d, view).includes(FlyView.ThreeD) ? (
           <MapButton icon={threeD ? 'ic_map' : 'ic_explore'} label={threeD ? 'Show the map' : 'Show the 3D view'} onClick={() => onView(threeD ? FlyView.Map : FlyView.ThreeD)} />
         ) : null}

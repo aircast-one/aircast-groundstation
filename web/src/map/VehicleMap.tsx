@@ -57,7 +57,7 @@ import { ROI_LAYER, installRoiLayer, renderRoi } from './RoiMarker';
 import { lastSeenText, useSilentSeconds } from './Silence';
 import type { Survey } from './SurveyBridge';
 import { TRACK_TAIL_VIEW, TRACK_VIEW, type TrackReading, mergedTrack, plottedTrack, trackDraws, trackReading } from './TrackView';
-import { TRAFFIC_LAYER, TRAFFIC_SOURCE, type TrafficMark, installTrafficLayer, trafficFeatures } from './TrafficLayer';
+import type { MapOverlay } from '@/modules/Module';
 import { installTransectMarks, renderGimbalWedges, renderTransectMarks } from './TransectMarks';
 import { type Glide, UNPLACED, glidedAt, toward } from './VehicleGlide';
 import { VEHICLES_VIEW, type VehicleChoice, vehicleChoices } from './VehiclePicker';
@@ -248,8 +248,9 @@ export type VehicleMapProps = {
   gestures?: boolean;
   onMapClick?: ((latitude: number, longitude: number) => void) | null;
   onMissionItemClick?: ((sequence: number) => void) | null;
-  traffic?: readonly TrafficMark[];
-  onTrafficClick?: (() => void) | null;
+  overlays?: readonly MapOverlay[];
+  overlayFeatures?: readonly FeatureCollection[];
+  onOverlayClick?: ((sheet: string) => void) | null;
   gimbals?: readonly GimbalAzimuth[];
   showsCameraBeam?: boolean;
   breachReturn?: TrackPoint | null;
@@ -321,8 +322,9 @@ export const VehicleMap = ({
   gestures = true,
   onMapClick = null,
   onMissionItemClick = null,
-  traffic = NONE,
-  onTrafficClick = null,
+  overlays = NONE,
+  overlayFeatures = NONE,
+  onOverlayClick = null,
   gimbals = NONE,
   showsCameraBeam = false,
   breachReturn = null,
@@ -348,7 +350,7 @@ export const VehicleMap = ({
   const latestItemClick = useUpdatedRef(onMissionItemClick);
   const latestRoi = useUpdatedRef(roi);
   const latestRoiClick = useUpdatedRef(onRoiClick);
-  const latestTrafficClick = useUpdatedRef(onTrafficClick);
+  const latestOverlayClick = useUpdatedRef(onOverlayClick);
   const shownGoto = useMemo(() => editedGoto(previewGoto(goto, gotoPreview), gotoLoiter), [goto, gotoPreview, gotoLoiter]);
   const gotoEditing = gotoLoiter !== null && shownGoto?.loiterRadiusMetres != null;
   const latestGoto = useUpdatedRef(shownGoto);
@@ -431,9 +433,10 @@ export const VehicleMap = ({
       loaded.on('click', (event) => {
         if (event.defaultPrevented) return;
         const { x, y } = event.point;
-        const trafficClick = latestTrafficClick.current;
-        if (trafficClick !== null && rendered(loaded, x, y, TAP_SLOP_DP, TRAFFIC_LAYER)) {
-          trafficClick();
+        const overlayClick = latestOverlayClick.current;
+        const overlay = overlays.find((it) => rendered(loaded, x, y, TAP_SLOP_DP, it.layer));
+        if (overlayClick !== null && overlay !== undefined) {
+          overlayClick(overlay.sheet);
           return;
         }
         const roiTapped = latestRoi.current !== null && rendered(loaded, x, y, TAP_SLOP_DP, ROI_LAYER) ? latestRoi.current : null;
@@ -519,7 +522,7 @@ export const VehicleMap = ({
       installMissionLayers(map);
       installTraceLayer(map);
       installFenceHandleLayer(map);
-      installTrafficLayer(map);
+      overlays.forEach((overlay) => overlay.install(map));
       installRoiLayer(map);
       installGotoLayer(map);
       installClickMarker(map);
@@ -547,8 +550,8 @@ export const VehicleMap = ({
   useEffect(() => {
     const loaded = style?.map;
     if (loaded === undefined) return;
-    setGeoJson(loaded, TRAFFIC_SOURCE, trafficFeatures(traffic));
-  }, [style, traffic]);
+    overlayFeatures.forEach((features, at) => setGeoJson(loaded, overlays[at]!.source, features));
+  }, [style, overlayFeatures]);
 
   const radars = useMemo(() => (proximityRadar ? placedRadars(fleet, { latitude, longitude }, heading) : NONE), [proximityRadar, fleet, latitude, longitude, heading]);
   useEffect(() => {
@@ -878,7 +881,6 @@ const installLayers = (style: MapLibreMap): void => {
 };
 
 export const PIP_ICON_SCALE = 1 / 3;
-export const PIP_TRAFFIC_SCALE = 1 / 2.5;
 
 const applyPip = (style: MapLibreMap, pip: boolean): void => {
   if (style.getLayer(TRAIL_LAYER) !== undefined) style.setLayoutProperty(TRAIL_LAYER, 'visibility', pip ? 'none' : 'visible');
@@ -888,10 +890,6 @@ const applyPip = (style: MapLibreMap, pip: boolean): void => {
     style.setPaintProperty(VEHICLE_LAYER, 'circle-stroke-width', 2 * scale);
   }
   if (style.getLayer(VEHICLE_HEADING_LAYER) !== undefined) style.setLayoutProperty(VEHICLE_HEADING_LAYER, 'icon-size', scale);
-  if (style.getLayer(TRAFFIC_LAYER) !== undefined) {
-    style.setLayoutProperty(TRAFFIC_LAYER, 'icon-size', pip ? PIP_TRAFFIC_SCALE : 1);
-    style.setLayoutProperty(TRAFFIC_LAYER, 'text-size', pip ? 11 * PIP_TRAFFIC_SCALE : 11);
-  }
 };
 
 const installVehicleLayer = (style: MapLibreMap): void => {

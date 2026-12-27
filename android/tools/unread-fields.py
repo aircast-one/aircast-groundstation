@@ -3,7 +3,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-TREES = [ROOT / "android/app/src/main", ROOT / "android/map/src/main"]
+TREES = [ROOT / "android/app/src/main", ROOT / "android/map/src/main", ROOT / "android/modules"]
 
 KNOWN = ("capturesPhotos", 1)
 KNOWN_CLASS = ("Instrument", ["label", "reading", "id", "value", "units", "raw", "defaultIcon"])

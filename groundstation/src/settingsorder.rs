@@ -1,25 +1,5 @@
 pub const ORDER: &[(&str, &[&str])] = &[
     (
-        "ADSBVehicleManager",
-        &[
-            "adsbServerConnectEnabled",
-            "adsbServerHostAddress",
-            "adsbServerPort",
-        ],
-    ),
-    (
-        "PacketRadio",
-        &[
-            "enabled",
-            "channel",
-            "channelWidth",
-            "keyFile",
-            "deviceName",
-            "alinkEnabled",
-            "alinkTxPower",
-        ],
-    ),
-    (
         "APMMavlinkStreamRate",
         &[
             "streamRateRawSensors",
@@ -392,15 +372,4 @@ pub const ORDER: &[(&str, &[&str])] = &[
         ],
     ),
     ("LogViewer", &["xAxisShowLocalTime"]),
-    (
-        "Viewer3D",
-        &[
-            "enabled",
-            "mapProvider",
-            "osmFilePath",
-            "buildingLevelHeight",
-            "altitudeBias",
-            "keepSceneAlive",
-        ],
-    ),
 ];
