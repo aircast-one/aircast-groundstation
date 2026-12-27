@@ -1004,6 +1004,38 @@ pub fn channel_pipeline(channel: usize) -> Option<String> {
     }
 }
 
+fn channel_endpoint(channel: usize) -> Option<String> {
+    match channel < VIDEO_CHANNELS {
+        true => whep_for(synced().as_ref()?, channel),
+        false => HOST
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()?
+            .previews
+            .get(channel - VIDEO_CHANNELS)?
+            .as_ref()
+            .and_then(|shown| whep_endpoint(&shown.uri)),
+    }
+}
+
+fn with_token(pipeline: &str, token: Option<&str>) -> Option<String> {
+    match token {
+        None => Some(pipeline.to_string()),
+        Some("") => None,
+        Some(token) => Some(pipeline.replacen(
+            "whepsrc ",
+            &format!("whepsrc auth-token={} ", quoted(token)),
+            1,
+        )),
+    }
+}
+
+pub fn authorized_pipeline(channel: usize, pipeline: &str) -> Option<String> {
+    let token =
+        channel_endpoint(channel).and_then(|endpoint| crate::cloudvideo::token_for(&endpoint));
+    with_token(pipeline, token.as_deref())
+}
+
 pub fn get(path: &str) -> Option<Value> {
     match path {
         "video" => Some(rendered()?.as_ref().clone()),
@@ -2647,6 +2679,30 @@ mod tests {
         assert!(
             include_str!("../bridge/QGCCoreC.h")
                 .contains("bool qgc_core_video_take_restart(int channel);"),
+            "the iOS head reaches it through QGCCoreC.h"
+        );
+    }
+
+    #[test]
+    fn a_cloud_camera_starts_with_its_viewer_token_and_waits_while_the_first_one_is_fetched() {
+        let shown = pipeline("whep://sfu/whep/x", 80, false).unwrap();
+        let started = with_token(&shown, Some("a\"b")).unwrap();
+        assert!(started.starts_with("whepsrc auth-token=\"a\\\"b\" name=whep_latency_80 "));
+        assert_eq!(
+            started.replacen("auth-token=\"a\\\"b\" ", "", 1),
+            shown,
+            "nothing but the token differs"
+        );
+        assert_eq!(with_token(&shown, Some("")), None);
+        assert_eq!(
+            with_token(&shown, None).as_deref(),
+            Some(shown.as_str()),
+            "a camera outside the cloud starts as it is"
+        );
+        assert!(
+            include_str!("../bridge/QGCCoreC.h").contains(
+                "char *qgc_core_video_authorized_pipeline(int channel, const char *pipeline);"
+            ),
             "the iOS head reaches it through QGCCoreC.h"
         );
     }

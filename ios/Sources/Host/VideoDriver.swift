@@ -93,7 +93,9 @@ enum VideoDriver {
         guard let wanted, wanted != played[channel]?.driven else { return }
         switch wanted {
         case .pipeline(let pipeline):
-            let started = qgc_video_start(channel, pipeline)
+            guard let authorized = qgc_core_video_authorized_pipeline(channel, pipeline) else { return }
+            defer { qgc_core_free(authorized) }
+            let started = qgc_video_start(channel, authorized)
             let error = started ? "" : String(cString: qgc_video_last_error(channel))
             if started {
                 log.info("Video channel \(channel) started")

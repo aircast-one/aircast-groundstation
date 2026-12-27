@@ -730,6 +730,17 @@ pub extern "C" fn qgc_core_video_take_restart(channel: i32) -> bool {
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn qgc_core_video_authorized_pipeline(
+    channel: i32,
+    pipeline: *const c_char,
+) -> *mut c_char {
+    usize::try_from(channel)
+        .ok()
+        .and_then(|channel| crate::videohost::authorized_pipeline(channel, &text(pipeline)))
+        .map_or(std::ptr::null_mut(), give)
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn qgc_core_set_map_cache_path(path: *const c_char) {
     let path = text(path);
     crate::terrainservice::set_cache_path(
