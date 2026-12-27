@@ -1,8 +1,10 @@
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useState } from 'react';
+import { disconnecting } from '@/app/DeviceLink';
 import { type Json, jsonObjects, optBoolean, optJSONArray } from '@/bridge/Json';
 import { useQgcPath } from '@/bridge/QgcState';
 import { sendCommand } from '@/core/desktopCommands';
+import { useValue } from '@/kotlin/State';
 import { AlertDialog, TextButton } from '@/m3';
 import { useHasVehicle } from '@/ui/FlyState';
 
@@ -13,7 +15,10 @@ export const leavingLosesWork = (view: Json | null): boolean => jsonObjects(optJ
 export const leavingWarns = (view: Json | null, vehicle: boolean): boolean => vehicle || leavingLosesWork(view);
 
 const BrowserCloseGuard = () => {
-  const guarding = leavingWarns(useQgcPath(CLOSE_CHECKS), useHasVehicle());
+  const closeChecks = useQgcPath(CLOSE_CHECKS);
+  const vehicle = useHasVehicle();
+  const letGo = useValue(disconnecting);
+  const guarding = leavingWarns(closeChecks, vehicle && !letGo);
   useEffect(() => {
     if (!guarding) return undefined;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();

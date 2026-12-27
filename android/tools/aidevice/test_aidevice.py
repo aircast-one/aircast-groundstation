@@ -96,7 +96,7 @@ class Api(unittest.TestCase):
         self.device.boxes, self.device.frames, self.device.captured = [box(0.4, 0.4, id=9)], 1, 0.0
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), serving(self.device))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}/api/v1/cameras/sim"
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}/api/v1/extensions/aidevice/cameras/sim"
 
     def tearDown(self):
         self.server.shutdown()
@@ -123,7 +123,7 @@ class Api(unittest.TestCase):
 
     def test_the_stream_sends_server_sent_events_with_the_target_marked(self):
         self.send("PUT", "/track", {"x": 0.45, "y": 0.45})
-        with urllib.request.urlopen(self.base + "/detections/stream", timeout=3) as stream:
+        with urllib.request.urlopen(self.base + "/detections/events", timeout=3) as stream:
             event = json.loads(stream.readline().decode().removeprefix("data: "))
         self.assertTrue(event["boxes"][0]["target"])
 

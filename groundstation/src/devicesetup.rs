@@ -7,7 +7,6 @@ pub const STREAM_CONFIG: &str = "/api/v1/settings/media";
 pub const TELEMETRY_CONFIG: &str = "/api/v1/settings/telemetry";
 pub const WATCH_VIA: &str = "/api/v1/watch/via";
 const VIDEO_SOURCE_WEBRTC: &str = "WebRTC (WHEP) Video Stream";
-const CLOUDFLARE: &str = "cloudflare";
 
 pub fn bare_host(host: &str) -> &str {
     host.split(':').next().unwrap_or(host)
@@ -33,18 +32,15 @@ pub fn device_cameras(host: &str, config: &Value, via: &Value) -> Vec<Camera> {
     cams.iter()
         .map(|cam| {
             let name = format!("{cam} ({bare})");
-            match via.get(cam.as_str()).and_then(Value::as_str) == Some(CLOUDFLARE) {
-                true => Camera::new(
-                    &name,
-                    VIDEO_SOURCE_WEBRTC,
-                    &format!("http://{host}/whep/{CLOUDFLARE}/{cam}"),
-                ),
-                false => Camera::new(
-                    &name,
-                    VIDEO_SOURCE_WEBRTC,
-                    &format!("http://{bare}:8889/{cam}/whep"),
-                ),
-            }
+            let url = via
+                .get(cam.as_str())
+                .and_then(Value::as_str)
+                .filter(|path| path.starts_with('/'))
+                .map_or_else(
+                    || format!("http://{bare}:8889/{cam}/whep"),
+                    |path| format!("http://{host}{path}"),
+                );
+            Camera::new(&name, VIDEO_SOURCE_WEBRTC, &url)
         })
         .collect()
 }
@@ -146,15 +142,19 @@ mod tests {
             ],
             "each camera is watched over the device's WebRTC stream, which re-sends lost packets"
         );
-        let cloud = device_cameras("10.0.0.5:8080", &config, &json!({ "front": "cloudflare" }));
+        let cloud = device_cameras(
+            "10.0.0.5:8080",
+            &config,
+            &json!({ "front": "/api/v1/extensions/sky/whep/front" }),
+        );
         assert_eq!(
             cloud[0],
             Camera::new(
                 "front (10.0.0.5)",
                 VIDEO_SOURCE_WEBRTC,
-                "http://10.0.0.5:8080/whep/cloudflare/front"
+                "http://10.0.0.5:8080/api/v1/extensions/sky/whep/front"
             ),
-            "the cloudflare path goes through the device's own port"
+            "the way aircastd names goes through the device's own port"
         );
         assert_eq!(cloud[1].url, "http://10.0.0.5:8889/rear/whep");
         assert!(

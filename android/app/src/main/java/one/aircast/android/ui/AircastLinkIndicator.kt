@@ -59,7 +59,7 @@ internal fun aircastLink(view: JSONObject?): AircastLink? = view?.takeIf { it.op
         bitrateText = it.optString("bitrateText"),
         qualityHistory = numbers(it.optJSONArray("qualityHistory")),
         bitrateHistory = numbers(it.optJSONArray("bitrateHistory")),
-        switches = it.optJSONArray("switches").deviceObjects().map { switch -> LinkSwitch(switch.optString("clock"), switch.optString("from"), switch.optString("to")) },
+        switches = it.optJSONArray("switches").objects().map { switch -> LinkSwitch(switch.optString("clock"), switch.optString("from"), switch.optString("to")) },
     )
 }
 

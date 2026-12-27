@@ -193,7 +193,6 @@ pub(crate) async fn first<I: IntoIterator, R>(
     None
 }
 
-#[cfg(any(test, not(target_family = "wasm")))]
 pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let mut context = std::task::Context::from_waker(std::task::Waker::noop());

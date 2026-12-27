@@ -138,8 +138,6 @@ internal data class FlasherState(
     val remainingText: String = "",
 )
 
-private fun JSONArray?.objects(): List<JSONObject> = this?.let { array -> (0 until array.length()).mapNotNull(array::optJSONObject) }.orEmpty()
-
 private fun JSONArray?.texts(): List<String> = this?.let { array -> (0 until array.length()).map(array::optString) }.orEmpty()
 
 internal fun flasherForm(json: JSONObject?): FlasherForm = json?.let {

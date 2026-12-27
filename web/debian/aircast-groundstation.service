@@ -1,0 +1,40 @@
+[Unit]
+Description=Aircast extension: Ground station
+After=network-online.target aircastd.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+ExecStart=/usr/local/bin/aircast-groundstation
+Restart=always
+RestartSec=5
+TimeoutStopSec=10
+DynamicUser=yes
+StateDirectory=aircast-groundstation
+StateDirectoryMode=0700
+RuntimeDirectory=aircast-groundstation
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+PrivateTmp=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

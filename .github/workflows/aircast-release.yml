@@ -346,13 +346,24 @@ jobs:
           export VITE_APP_VERSION="${RELEASE_TAG#aircast-v}"
           npm ci && npm run build
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: web/service/go.mod
+          cache: false
+
       - name: Pack the web build for devices
-        run: tar -czf qgc-web.tar.gz -C web/dist .
+        env:
+          RELEASE_TAG: ${{ needs.setup.outputs.version }}
+        run: |
+          tar -czf qgc-web.tar.gz -C web/dist .
+          web/scripts/deb.sh "${RELEASE_TAG#aircast-v}" "$PWD"
 
       - uses: actions/upload-artifact@v7
         with:
           name: qgc-web
-          path: qgc-web.tar.gz
+          path: |
+            qgc-web.tar.gz
+            aircast-groundstation_*.deb
 
       - uses: docker/login-action@v4
         with:
@@ -423,7 +434,7 @@ jobs:
       - name: Checksums
         run: |
           cd assets
-          for f in *.apk *.dmg *.exe *.zip *.tar.gz; do
+          for f in *.apk *.dmg *.exe *.zip *.tar.gz *.deb; do
             [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done || true
           ls -la

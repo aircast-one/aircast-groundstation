@@ -12,10 +12,9 @@ import { CAMERA_VIEW, trackingCanAim, trackingReading } from '@/ui/CameraControl
 import { CAMERA_SHEET } from '@/ui/CameraControlLayer';
 import { LocalAppNavigation } from '@/ui/AppNavigation';
 import { CAMERAS_VIEW, type CameraEntry, CameraStatus, CamerasReading, VIDEO_SOURCES_PAGE, camerasReading } from '@/ui/Cameras';
-import { useDeviceStatus } from '@/ui/DeviceStatus';
 import { LocalFlyScreenState } from '@/ui/FlyScreenState';
 import { GIMBAL_INDICATOR_PATH, onScreenGimbal } from '@/ui/GimbalIndicator';
-import { openCameraSetup } from '@/ui/NoVideoPanel';
+import { videoSourcesButton } from '@/ui/NoVideoPanel';
 import { OSD_CONTROL_SIZE, OSD_SCRIM, useOsdBackdrop } from '@/ui/Osd';
 import { GIMBAL_SHEET } from '@/ui/RcCameraControls';
 import { shownCameraStatus, useSyntheticPage } from '@/ui/SyntheticView';
@@ -99,7 +98,6 @@ export const CameraSwitch = ({ splitRoom, className }: { splitRoom: boolean; cla
   const offered = useValue(flyScreen.offeredSheets);
   const settings = cameraMenuSheets().filter(([sheet]) => offered.includes(sheet));
   const navigation = useContext(LocalAppNavigation);
-  const onDevice = useDeviceStatus() !== null;
   const [open, setOpen] = useState(false);
   const white = aircast('outdoorForeground');
   const backdrop = useOsdBackdrop(OSD_SCRIM);
@@ -179,7 +177,7 @@ export const CameraSwitch = ({ splitRoom, className }: { splitRoom: boolean; cla
           leadingIcon={<Drawable name="ic_videocam" size={CHIP_GLYPH} />}
           onClick={() => {
             setOpen(false);
-            openCameraSetup(onDevice, navigation);
+            videoSourcesButton(navigation).onClick();
           }}
         />
       </DropdownMenu>
