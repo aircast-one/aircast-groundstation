@@ -639,7 +639,7 @@ pub struct Camera {
     outcome: Option<Outcome>,
     unanswered: BTreeMap<u16, u64>,
     last_heartbeat_ms: u64,
-    record_since_ms: Option<u64>,
+    record_since_ms: Option<i64>,
     settings_at_ms: Option<u64>,
     capture_at_ms: Option<u64>,
     battery_at_ms: Option<u64>,
@@ -720,7 +720,7 @@ impl Camera {
 
     pub fn record_time_ms(&self, now_ms: u64) -> Option<u64> {
         self.record_since_ms
-            .map(|since| now_ms.saturating_sub(since))
+            .map(|since| (now_ms as i64).saturating_sub(since).max(0) as u64)
     }
 
     pub fn mode_is_parameter(&self) -> bool {
@@ -1107,7 +1107,7 @@ impl Camera {
         self.photo_status = Some(photo);
         self.image_interval_s = finite_positive(report.image_interval_s);
         if report.recording_time_ms != 0 {
-            self.record_since_ms = Some(now_ms.saturating_sub(u64::from(report.recording_time_ms)));
+            self.record_since_ms = Some(now_ms as i64 - i64::from(report.recording_time_ms));
         }
         let lapse = photo == PHOTO_INTERVAL_IDLE || photo == PHOTO_INTERVAL_IN_PROGRESS;
         if self.recording() || lapse {
@@ -1123,7 +1123,7 @@ impl Camera {
             return;
         }
         self.video_status = Some(status);
-        self.record_since_ms = (status == VIDEO_RUNNING).then_some(now_ms);
+        self.record_since_ms = (status == VIDEO_RUNNING).then_some(now_ms as i64);
     }
 
     fn on_stream_info(&mut self, report: StreamReport, now_ms: u64) {
@@ -2440,6 +2440,24 @@ mod tests {
             "the clock is cleared, not frozen at its last reading"
         );
         assert!(cameras.snapshot(105_000)["cameras"][0]["recordTime"].is_null());
+    }
+
+    #[test]
+    fn a_recording_older_than_the_app_shows_its_whole_length() {
+        let mut cameras = quiet(CAP_CAPTURE_VIDEO);
+        cameras.on_capture_status(
+            CAMERA,
+            CaptureStatusReport {
+                video_status: VIDEO_RUNNING,
+                recording_time_ms: 12_589_000,
+                ..Default::default()
+            },
+            8_000,
+        );
+        assert_eq!(
+            cameras.camera(CAMERA).unwrap().record_time_ms(10_000),
+            Some(12_591_000)
+        );
     }
 
     #[test]
