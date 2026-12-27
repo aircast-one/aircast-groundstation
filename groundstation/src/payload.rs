@@ -18,22 +18,22 @@ pub enum Payload {
     Gripper,
     ServoBays(Vec<Servo>),
     DropBoard { component: u8 },
-    DeviceDropper { bays: i64 },
+    DeviceDropper { component: u8, bays: i64 },
 }
 
 impl Payload {
     pub fn detect(
         board: Option<u8>,
         servos: Vec<Servo>,
-        device_bays: i64,
+        device: Option<(u8, i64)>,
         gripper: bool,
     ) -> Payload {
-        match (board, servos.is_empty(), device_bays > 0, gripper) {
+        match (board, servos.is_empty(), device, gripper) {
             (Some(component), ..) => Payload::DropBoard { component },
             (None, false, ..) => Payload::ServoBays(servos),
-            (None, true, true, _) => Payload::DeviceDropper { bays: device_bays },
-            (None, true, false, true) => Payload::Gripper,
-            (None, true, false, false) => Payload::None,
+            (None, true, Some((component, bays)), _) => Payload::DeviceDropper { component, bays },
+            (None, true, None, true) => Payload::Gripper,
+            (None, true, None, false) => Payload::None,
         }
     }
 
@@ -41,7 +41,7 @@ impl Payload {
         match self {
             Payload::DropBoard { .. } => DROP_BOARD_BAYS,
             Payload::ServoBays(servos) => servos.len() as i64,
-            Payload::DeviceDropper { bays } => *bays,
+            Payload::DeviceDropper { bays, .. } => *bays,
             Payload::Gripper | Payload::None => 0,
         }
     }
@@ -62,7 +62,12 @@ impl Payload {
             Payload::DropBoard { component } if action == RELEASE => {
                 guidedcmd::drop_on(*component, bay)
             }
-            Payload::DropBoard { .. } => Plan::Refused(DROP_BOARD_ONLY_DROPS.into()),
+            Payload::DeviceDropper { component, .. } if action == RELEASE => {
+                refusal().map_or_else(|| guidedcmd::drop_on(*component, bay), Plan::Refused)
+            }
+            Payload::DropBoard { .. } | Payload::DeviceDropper { .. } => {
+                Plan::Refused(DROP_BOARD_ONLY_DROPS.into())
+            }
             Payload::ServoBays(servos) => {
                 match crate::payloadcheck::servo_command(servos, action, bay as i64) {
                     Ok((output, pwm)) => guidedcmd::set_servo(output, pwm),
@@ -101,21 +106,27 @@ mod tests {
             (payload.bays(), payload)
         };
         assert_eq!(
-            detect(Some(169), &SERVOS, 6, true),
+            detect(Some(169), &SERVOS, Some((196, 6)), true),
             (4, Payload::DropBoard { component: 169 }),
             "a drop board on the bus takes the drops, whatever else is set up"
         );
         assert_eq!(
-            detect(None, &SERVOS, 6, true),
+            detect(None, &SERVOS, Some((196, 6)), true),
             (2, Payload::ServoBays(SERVOS.to_vec())),
             "servos set up per bay come next"
         );
         assert_eq!(
-            detect(None, &[], 6, true),
-            (6, Payload::DeviceDropper { bays: 6 })
+            detect(None, &[], Some((196, 6)), true),
+            (
+                6,
+                Payload::DeviceDropper {
+                    component: 196,
+                    bays: 6
+                }
+            )
         );
-        assert_eq!(detect(None, &[], 0, true), (0, Payload::Gripper));
-        assert_eq!(detect(None, &[], 0, false), (0, Payload::None));
+        assert_eq!(detect(None, &[], None, true), (0, Payload::Gripper));
+        assert_eq!(detect(None, &[], None, false), (0, Payload::None));
     }
 
     #[test]
