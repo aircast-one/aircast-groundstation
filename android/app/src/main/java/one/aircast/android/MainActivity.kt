@@ -541,6 +541,10 @@ fun AircastShell(hostView: android.view.View?) {
         val selectTab: (Tab) -> Unit = { entry ->
             when {
                 refuseNavigation() -> Unit
+                navigation.settingsOpen -> {
+                    navigation.settingsOpen = false
+                    tab = entry
+                }
                 tab == entry -> {
                     if (reselectClearsAnalyze(tab, entry)) analyzePage = null
                     popEpoch++

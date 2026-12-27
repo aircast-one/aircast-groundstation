@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import androidx.compose.ui.text.AnnotatedString
@@ -43,6 +44,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+private const val STATUS_SHARE = 0.6f
+
+private fun Modifier.atMostShare(share: Float): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth * share).toInt()))
+    layout(placed.width, placed.height) { placed.placeRelative(0, 0) }
+}
 
 internal enum class SetupState { NeedsAttention, Done, Neutral, Unavailable }
 
@@ -144,6 +152,10 @@ internal fun SetupRow(
             text = status,
             style = MaterialTheme.typography.labelMedium,
             color = setupStateColor(state),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.atMostShare(STATUS_SHARE),
         )
     }
     if (onClick != null) {
