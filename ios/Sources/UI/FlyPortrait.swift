@@ -179,20 +179,12 @@ struct FlyPortrait: View {
             HStack(alignment: .bottom, spacing: Space.s2) {
                 VStack(alignment: .leading, spacing: Space.s2) {
                     if flyScreen.cameraControls.open { ZoomBar() }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: Space.s2) {
-                            LayoutWidget(key: "cameraSwitch", movable: false) { CameraSwitch(splitRoom: true) }
-                            AimControlsButton()
-                            if flyScreen.cameraControls.open {
-                                if decoding && !syntheticAims {
-                                    GimbalModeSwitch()
-                                } else if gimbalDrags || syntheticAims {
-                                    VideoGimbalModePill(mode: .Drag)
-                                }
-                            }
-                            keyRow()
-                        }
+                    ViewThatFits(in: .horizontal) {
+                        cameraRow(decoding, short: false)
+                        cameraRow(decoding, short: true)
+                        ScrollView(.horizontal, showsIndicators: false) { cameraRow(decoding, short: true) }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if flyScreen.cameraControls.open { GimbalStick(size: GIMBAL_STICK_PORTRAIT) }
             }
@@ -202,6 +194,21 @@ struct FlyPortrait: View {
         .frame(width: width, height: videoHeight)
         .offset(y: videoTop)
         .transition(.opacity)
+    }
+
+    private func cameraRow(_ decoding: Bool, short: Bool) -> some View {
+        HStack(spacing: Space.s2) {
+            LayoutWidget(key: "cameraSwitch", movable: false) { CameraSwitch(splitRoom: true) }
+            AimControlsButton()
+            if flyScreen.cameraControls.open {
+                if decoding && !syntheticAims {
+                    GimbalModeSwitch(short: short)
+                } else if gimbalDrags || syntheticAims {
+                    VideoGimbalModePill(mode: .Drag, short: short)
+                }
+            }
+            keyRow()
+        }
     }
 
     private func deck(_ safeBottom: CGFloat) -> some View {
