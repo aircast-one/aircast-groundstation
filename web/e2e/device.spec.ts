@@ -9,6 +9,8 @@ const TAILNET = 'http://localhost:18793';
 const TAILNET_NO_APP = 'http://localhost:18794';
 const TAILNET_NO_DEVICE = 'http://localhost:18795';
 const NOBODY_SECURE = 'https://localhost:18796';
+const DETECTING_PORT = 18797;
+const DETECTING = `http://localhost:${DETECTING_PORT}`;
 const UPGRADING = 'localhost:18786';
 const SECURE = 'localhost:18785';
 const PLAIN_UPGRADING = 'http://aircast-device.test:18786';
@@ -118,34 +120,40 @@ test('a device page sends a UDP link to the server still typed on its form', asy
   await expect.poll(async () => (await stats()).relays.some((query) => query.includes('udp=18791&to=127.0.0.1%3A18783')), { timeout: 30_000 }).toBe(true);
 });
 
-test('a device page draws what the device detects on its camera', async ({ device }) => {
-  await device.evaluate(async ([module, port]) => {
-    const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
-    await Qgc.set('settings.appSettings.detectionsHttpPort', port);
-  }, ['/src/bridge/Qgc.ts', 18780] as const);
-  await expect(device.locator('svg rect').first(), 'the detection box, drawn before any tracked box another test left on the shared device').toBeVisible({ timeout: 60_000 });
-});
+test.describe('an aircraft whose device detects objects', () => {
+  test.use({ deviceAt: DETECTING });
 
-test('a device page tracks what the pilot boxes with the device tracker', async ({ device }) => {
-  await device.evaluate(async ([module, port]) => {
-    const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
-    await Qgc.set('settings.appSettings.detectionsHttpPort', port);
-  }, ['/src/bridge/Qgc.ts', 18780] as const);
-  const detected = device.locator('svg rect').first();
-  await expect(detected).toBeVisible({ timeout: 60_000 });
-  await device.evaluate(async (module) => {
-    const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
-    await Qgc.set('vehicle.cameraManager.currentCameraInstance.trackingEnabled', true);
-  }, '/src/bridge/Qgc.ts');
-  await flyNow(device);
-  const at = await detected.boundingBox();
-  if (at === null) throw new Error('the detection is not on screen');
-  await device.mouse.move(at.x + 2, at.y + 20);
-  await device.mouse.down();
-  await device.mouse.move(at.x + 30, at.y + 46, { steps: 5 });
-  await device.mouse.up();
-  await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/extensions/kite/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
-  await expect(device.getByText('car 90%')).toBeVisible();
+  test('a device page draws what the device detects on its camera', async ({ device }) => {
+    await device.evaluate(async ([module, port]) => {
+      const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
+      await Qgc.set('settings.appSettings.detectionsHttpPort', port);
+    }, ['/src/bridge/Qgc.ts', DETECTING_PORT] as const);
+    await expect(device.locator('svg rect').first(), 'the detection box, drawn before any tracked box another test left on the shared device').toBeVisible({ timeout: 60_000 });
+  });
+
+  test('a device page tracks what the pilot boxes with the device tracker', async ({ device }) => {
+    await device.evaluate(async ([module, port]) => {
+      const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
+      await Qgc.set('settings.appSettings.detectionsHttpPort', port);
+    }, ['/src/bridge/Qgc.ts', DETECTING_PORT] as const);
+    const detected = device.locator('svg rect').first();
+    await expect(detected).toBeVisible({ timeout: 60_000 });
+    await device.evaluate(async (module) => {
+      const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
+      await Qgc.set('vehicle.cameraManager.currentCameraInstance.trackingEnabled', true);
+    }, '/src/bridge/Qgc.ts');
+    await flyNow(device);
+    const at = await detected.boundingBox();
+    if (at === null) throw new Error('the detection is not on screen');
+    const touchAction = () => device.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y) ?? document.body).touchAction, [at.x + 2, at.y + 20] as const);
+    await expect.poll(touchAction, { message: 'the picture takes the drag once tracking is on' }).toBe('none');
+    await device.mouse.move(at.x + 2, at.y + 20);
+    await device.mouse.down();
+    await device.mouse.move(at.x + 30, at.y + 46, { steps: 5 });
+    await device.mouse.up();
+    await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/extensions/kite/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
+    await expect(device.getByText('car 90%')).toBeVisible();
+  });
 });
 
 const opensOnTheDevice = async (page: Page, url: string, open: () => Promise<void>) => {

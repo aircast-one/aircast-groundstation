@@ -24,6 +24,7 @@ export const UPLINK_PORT = 18792;
 export const TAILNET_PORT = 18793;
 export const TAILNET_NO_APP_PORT = 18794;
 export const TAILNET_NO_DEVICE_PORT = 18795;
+export const DETECTING_PORT = 18797;
 const SECURE_ORIGIN = `https://localhost:${DEVICE_TLS_PORT}`;
 const VITE = Number(process.env.E2E_PORT ?? 8800);
 const HOME = { lat: 47.3977, lon: 8.5456 };
@@ -200,6 +201,7 @@ const offline = createServer(device({ origin: 'https://10.255.255.1' }, false));
 const silent = createServer(device({ origin: '' }, false));
 const fight = createServer(device({ origin: '' }, false));
 const uplinked = createServer(device({ origin: '' }, false));
+const detecting = createServer(device({ origin: '' }, false));
 const tailnet = createServer(device({ origin: SECURE_ORIGIN }, false, `http://localhost:${VITE}`));
 const tailnetNoApp = createServer(device({ origin: SECURE_ORIGIN }, false, 'http://localhost:1'));
 const tailnetNoDevice = createServer(device({ origin: 'https://10.255.255.1' }, false, `http://localhost:${VITE}`));
@@ -267,7 +269,7 @@ const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
   upstream.on('error', () => socket.destroy());
   socket.on('error', () => upstream.destroy());
 };
-[http, upgrading, https, offline, silent, fight, uplinked, tailnet, tailnetNoApp, tailnetNoDevice].forEach((server) => server.on('upgrade', upgrade));
+[http, upgrading, https, offline, silent, fight, uplinked, detecting, tailnet, tailnetNoApp, tailnetNoDevice].forEach((server) => server.on('upgrade', upgrade));
 
 const sbs1 = (icao: string, lat: number, lon: number): string =>
   ['MSG', '3', '1', '1', icao, '1', '', '', '', '', '', '4000', '', '', String(lat), String(lon), '', '', '', '', '', '0'].join(',') + '\r\n';
@@ -320,6 +322,7 @@ offline.listen(OFFLINE_PORT);
 silent.listen(SILENT_PORT);
 fight.listen(FIGHT_PORT);
 uplinked.listen(UPLINK_PORT);
+detecting.listen(DETECTING_PORT);
 tailnet.listen(TAILNET_PORT);
 tailnetNoApp.listen(TAILNET_NO_APP_PORT);
 tailnetNoDevice.listen(TAILNET_NO_DEVICE_PORT);
