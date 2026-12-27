@@ -92,7 +92,7 @@ pub fn proxy() -> Option<String> {
 
 pub fn firmware() -> Option<String> {
     base()?
-        .join("/api/v1/extensions/aircast-fc-tools/firmware")
+        .join("/api/v1/extensions/@aircast/fc-tools/firmware")
         .ok()
         .map(Into::into)
 }
@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(proxy().as_deref(), Some("http://falcon.local/fly/proxy"));
         assert_eq!(
             firmware().as_deref(),
-            Some("http://falcon.local/api/v1/extensions/aircast-fc-tools/firmware")
+            Some("http://falcon.local/api/v1/extensions/@aircast/fc-tools/firmware")
         );
         pair("https://falcon.tail.ts.net/fly/").unwrap();
         assert_eq!(
