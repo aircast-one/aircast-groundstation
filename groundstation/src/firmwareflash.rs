@@ -594,6 +594,9 @@ fn ports() -> Vec<Value> {
 pub const DEVICE_PORT: &str = "aircast-device";
 pub const DEVICE_NEEDS_PACKAGE: &str = "The device flashes .apj and .px4 firmware, which name their board. Choose one of those instead of a raw image.";
 
+#[cfg(any(target_family = "wasm", test))]
+pub const DEVICE_NEEDS_TOOLS: &str = "This device cannot flash yet. Install Flight controller tools from Extensions on its page, then try again.";
+
 pub fn device_refusal(chosen: &Source) -> Option<&'static str> {
     let named = match chosen {
         Source::File(path) | Source::Url(path) => {
@@ -603,6 +606,24 @@ pub fn device_refusal(chosen: &Source) -> Option<&'static str> {
     };
     (!named.ends_with(".apj") && !named.ends_with(".px4")).then_some(DEVICE_NEEDS_PACKAGE)
 }
+
+#[cfg(any(target_family = "wasm", test))]
+pub fn device_answer(status: u16, answer: &[u8]) -> String {
+    let said = serde_json::from_slice::<Value>(answer)
+        .ok()
+        .and_then(|answer| answer["error"].as_str().map(str::to_string))
+        .unwrap_or_else(|| String::from_utf8_lossy(answer).trim().to_string());
+    match (status, said.is_empty()) {
+        (404, _) => DEVICE_NEEDS_TOOLS.to_string(),
+        (_, true) => format!("The device answered {status}"),
+        (409, false) => format!("The device will not flash now: {said}"),
+        (422, false) => {
+            format!("This firmware is not for the attached flight controller: {said}")
+        }
+        (_, false) => said,
+    }
+}
+
 pub const DEVICE_PORT_NAME: &str = "Flight controller on the Aircast device";
 
 #[cfg(hosted_serial)]
@@ -695,21 +716,6 @@ mod device {
         })
     }
 
-    pub fn refusal(status: u16, answer: &[u8]) -> String {
-        let said = serde_json::from_slice::<Value>(answer)
-            .ok()
-            .and_then(|answer| answer["error"].as_str().map(str::to_string))
-            .unwrap_or_else(|| String::from_utf8_lossy(answer).trim().to_string());
-        match (status, said.is_empty()) {
-            (_, true) => format!("The device answered {status}"),
-            (409, false) => format!("The device will not flash now: {said}"),
-            (422, false) => {
-                format!("This firmware is not for the attached flight controller: {said}")
-            }
-            (_, false) => said,
-        }
-    }
-
     async fn flash(chosen: Source, device: String) -> Result<(), String> {
         let image = match catalog_url(&chosen).await? {
             Some(url) => {
@@ -737,7 +743,7 @@ mod device {
             .await?
         {
             (200, _) => Ok(()),
-            (status, answer) => Err(refusal(status, &answer)),
+            (status, answer) => Err(device_answer(status, &answer)),
         }
     }
 }
@@ -1520,5 +1526,22 @@ mod tests {
             None,
             "catalog builds resolve to .px4 or .apj files"
         );
+    }
+
+    #[test]
+    fn a_device_that_will_not_flash_says_why() {
+        assert_eq!(
+            device_answer(404, br#"{"error":"no extension called aircast-fc-tools"}"#),
+            DEVICE_NEEDS_TOOLS
+        );
+        assert_eq!(
+            device_answer(409, br#"{"error":"the aircraft is armed"}"#),
+            "The device will not flash now: the aircraft is armed"
+        );
+        assert_eq!(
+            device_answer(422, br#"{"error":"another board"}"#),
+            "This firmware is not for the attached flight controller: another board"
+        );
+        assert_eq!(device_answer(502, b""), "The device answered 502");
     }
 }
