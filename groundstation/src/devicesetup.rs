@@ -122,14 +122,14 @@ mod tests {
         let cloud = device_cameras(
             "10.0.0.5:8080",
             &config,
-            &json!({ "front": "/api/v1/extensions/sky/whep/front" }),
+            &json!({ "front": "/api/v1/extensions/@acme/sky/whep/front" }),
         );
         assert_eq!(
             cloud[0],
             Camera::new(
                 "front (10.0.0.5)",
                 VIDEO_SOURCE_WEBRTC,
-                "http://10.0.0.5:8080/api/v1/extensions/sky/whep/front"
+                "http://10.0.0.5:8080/api/v1/extensions/@acme/sky/whep/front"
             ),
             "the way aircastd names goes through the device's own port"
         );

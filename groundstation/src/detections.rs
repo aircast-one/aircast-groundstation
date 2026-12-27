@@ -91,6 +91,14 @@ impl Source {
     }
 }
 
+fn extension_name(id: &str) -> bool {
+    id.strip_prefix('@')
+        .and_then(|id| id.split_once('/'))
+        .is_some_and(|(owner, name)| {
+            crate::deviceviews::plain_name(owner) && crate::deviceviews::plain_name(name)
+        })
+}
+
 fn gimbal_on(camera: &[u8]) -> String {
     serde_json::from_slice::<Value>(camera)
         .ok()
@@ -98,7 +106,7 @@ fn gimbal_on(camera: &[u8]) -> String {
             camera
                 .get("gimbalExtension")?
                 .as_str()
-                .filter(|id| crate::deviceviews::plain_name(id))
+                .filter(|id| extension_name(id))
                 .map(str::to_string)
         })
         .unwrap_or_default()
@@ -109,7 +117,7 @@ fn detector_in(roles: &[u8]) -> Option<String> {
         .ok()?
         .get(DETECTIONS_ROLE)?
         .as_str()
-        .filter(|id| crate::deviceviews::plain_name(id))
+        .filter(|id| extension_name(id))
         .map(str::to_string)
 }
 
@@ -794,28 +802,39 @@ mod tests {
 
     #[test]
     fn the_boxes_come_from_whichever_extension_the_device_says_finds_objects() {
-        let roles = br#"{"detections":"acme-detector","gimbal":"acme-gimbal"}"#;
+        let roles = br#"{"detections":"@acme/detector","gimbal":"@acme/gimbal"}"#;
         let front = |port| parse("rtsp://10.0.0.5:8554/front", port).unwrap();
         assert_eq!(front(None).roles_url(), "http://10.0.0.5/api/v1/roles");
         assert_eq!(
             front(None).found(roles).unwrap().stream_url(),
-            "http://10.0.0.5/api/v1/extensions/acme-detector/cameras/front/detections/events"
+            "http://10.0.0.5/api/v1/extensions/@acme/detector/cameras/front/detections/events"
         );
         assert_eq!(
             front(Some(8080)).found(roles).unwrap().stream_url(),
-            "http://10.0.0.5:8080/api/v1/extensions/acme-detector/cameras/front/detections/events",
+            "http://10.0.0.5:8080/api/v1/extensions/@acme/detector/cameras/front/detections/events",
             "a rig can serve the stream on an unprivileged port"
         );
         assert_eq!(
-            front(None).found(br#"{"gimbal":"acme-gimbal"}"#),
+            front(None).found(br#"{"gimbal":"@acme/gimbal"}"#),
             Err(NO_DETECTOR.to_string())
         );
-        assert!(
-            front(None)
-                .found(br#"{"detections":"../../cameras"}"#)
-                .is_err(),
-            "an id that is not a plain name never reaches the address"
-        );
+        for id in [
+            "../../cameras",
+            "acme-detector",
+            "@acme/..",
+            "@../cameras",
+            "@acme/a/b",
+            "@acme/",
+            "@/a",
+            "@acme/a?b",
+        ] {
+            assert!(
+                front(None)
+                    .found(json!({ "detections": id }).to_string().as_bytes())
+                    .is_err(),
+                "{id} is not an owner and a name, so it never reaches the address"
+            );
+        }
     }
 
     #[test]
@@ -826,7 +845,7 @@ mod tests {
         let generation = feed.generation;
         let located = source
             .clone()
-            .found(br#"{"detections":"acme-detector"}"#)
+            .found(br#"{"detections":"@acme/detector"}"#)
             .unwrap();
         feed.locate(generation, &located);
         assert!(!feed.retarget(Some(source)));
@@ -889,11 +908,11 @@ mod tests {
         feed.retarget(Some(source.clone()));
         let generation = feed.generation;
         let on = |camera: &str| gimbal_on(camera.as_bytes());
-        let pursuit = "http://10.0.0.5/api/v1/extensions/acme-gimbal/pursuit";
+        let pursuit = "http://10.0.0.5/api/v1/extensions/@acme/gimbal/pursuit";
         assert_eq!(
             feed.steer(
                 generation,
-                on(r#"{"gimbal":true,"gimbalExtension":"acme-gimbal"}"#)
+                on(r#"{"gimbal":true,"gimbalExtension":"@acme/gimbal"}"#)
             )
             .as_deref(),
             Some(pursuit)
@@ -907,13 +926,13 @@ mod tests {
         assert_eq!(feed.steering(generation).as_deref(), Some(pursuit));
         feed.locate(
             generation,
-            &source.found(br#"{"detections":"acme-detector"}"#).unwrap(),
+            &source.found(br#"{"detections":"@acme/detector"}"#).unwrap(),
         );
         let held = feed.source.clone().unwrap();
         assert_eq!(
             (held.track_url().as_str(), held.pursue_url().as_deref()),
             (
-                "http://10.0.0.5/api/v1/extensions/acme-detector/cameras/front/track",
+                "http://10.0.0.5/api/v1/extensions/@acme/detector/cameras/front/track",
                 Some(pursuit)
             )
         );
@@ -925,7 +944,7 @@ mod tests {
         assert_eq!(
             on(r#"{"gimbalExtension":"../../cameras"}"#),
             "",
-            "an id that is not a plain name never reaches the address"
+            "an id that is not an owner and a name never reaches the address"
         );
     }
 
