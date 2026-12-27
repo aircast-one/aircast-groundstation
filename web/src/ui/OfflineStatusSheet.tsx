@@ -1,4 +1,3 @@
-import { MODULES } from 'virtual:modules';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { LinkCommands } from '@/bridge/BridgeCommands';
 import { type Json, has, jsonObjects, optBoolean, optInt, optJSONArray, optString } from '@/bridge/Json';
@@ -208,7 +207,6 @@ export const OfflineStatusSheet = ({ onDismiss }: { onDismiss: () => void }) => 
   const [status, setStatus] = useState<OfflineStatus | null>(null);
   const hint = useRememberLookingHint(status !== null && !status.noLinks);
   useDeviceStatus();
-  const newDrone = MODULES.flatMap((module) => module.screens)[0];
   const refresh = async () => setStatus(offlineStatus(await Qgc.get(OFFLINE_STATUS_VIEW)));
   useTicker(OFFLINE_POLL_MS, [], refresh);
   useOpenSignIn(status?.signInUrl ?? '');
@@ -264,18 +262,7 @@ export const OfflineStatusSheet = ({ onDismiss }: { onDismiss: () => void }) => 
           ))}
           <HorizontalDivider />
           <div className="px-sheet pt-2">
-            {status.noLinks && !status.onDevice && newDrone !== undefined ? (
-              <TextButton
-                onClick={() => {
-                  navigation.settingsPage.value = newDrone.page;
-                  onDismiss();
-                }}
-              >
-                {newDrone.newDrone}
-              </TextButton>
-            ) : (
-              <TextButton onClick={() => openConnectionSettings(navigation, onDismiss)}>{CONNECTION_SETTINGS}</TextButton>
-            )}
+            <TextButton onClick={() => openConnectionSettings(navigation, onDismiss)}>{CONNECTION_SETTINGS}</TextButton>
           </div>
         </div>
       ) : null}

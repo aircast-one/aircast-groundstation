@@ -1,9 +1,11 @@
+use std::io::Read;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use web_time::Instant;
 
 const RELEASES_URL: &str =
@@ -282,6 +284,19 @@ fn prune_downloads(dir: &std::path::Path, current: &str) {
         });
 }
 
+fn sha256_of(path: &std::path::Path) -> Result<String, String> {
+    let failed = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut file = std::fs::File::open(path).map_err(failed)?;
+    let mut hash = Sha256::new();
+    let mut buf = vec![0u8; READ_CHUNK_BYTES];
+    loop {
+        match file.read(&mut buf).map_err(failed)? {
+            0 => return Ok(crate::signingkeys::to_hex(&hash.finalize())),
+            n => hash.update(&buf[..n]),
+        }
+    }
+}
+
 pub fn verified_installer(
     dir: &std::path::Path,
     asset: &Asset,
@@ -290,8 +305,7 @@ pub fn verified_installer(
     let file = dir.join(&asset.name);
     file.is_file().then_some(())?;
     let expected = expected?;
-    let verified = crate::cardimage::sha256_of(&file, &|| false)
-        .is_ok_and(|hex| digest_matches(expected, &hex));
+    let verified = sha256_of(&file).is_ok_and(|hex| digest_matches(expected, &hex));
     match verified {
         true => Some(file),
         false => {
@@ -647,8 +661,7 @@ fn download_verified(asset: &Asset, dir: &std::path::Path) -> Result<PathBuf, St
         let _ = std::fs::remove_file(&partial);
     }
     fetched?;
-    let verified =
-        crate::cardimage::sha256_of(&partial, &|| false).map(|hex| digest_matches(&expected, &hex));
+    let verified = sha256_of(&partial).map(|hex| digest_matches(&expected, &hex));
     if verified != Ok(true) {
         let _ = std::fs::remove_file(&partial);
     }

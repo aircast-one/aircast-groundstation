@@ -20,7 +20,6 @@ internal class ModuleScreen(
     val page: String,
     val summary: String,
     val keywords: String,
-    val newDrone: String,
     val body: @Composable (Modifier) -> Unit,
 )
 

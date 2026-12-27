@@ -11886,7 +11886,6 @@
             "view.appUpdate",
             "view.firmwareUpgrade",
             "view.firmwarePorts",
-            "view.flasher",
             "view.viewer3d",
             "view.viewer3dPath",
             "view.viewer3dVehicle",

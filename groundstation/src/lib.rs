@@ -42,7 +42,6 @@ pub mod cameraproto;
 pub mod cameras;
 pub mod cameratrack;
 pub mod camsettings;
-pub mod cardimage;
 pub mod changedriven;
 pub mod closechecks;
 pub mod cloudlink;

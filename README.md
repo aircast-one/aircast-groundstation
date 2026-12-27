@@ -66,7 +66,6 @@ Installers for macOS, Windows, and Android are on the [**Releases**](https://git
 | Module | What it adds |
 | --- | --- |
 | `aircastcloud` | The Aircast account: sign-in, the backup link through the Aircast relay, and video from cloud cameras |
-| `flasher` | Writes the Aircast image to an SD card for a new drone. Not on iOS, which cannot write a card |
 | `gcsbattery` | The battery level of the phone, tablet or laptop in the status bar |
 | `geotag` | Matches photos to a flight log and writes the position into them |
 | `gpsresilience` | GPS jamming, spoofing and authentication marks in the status bar |

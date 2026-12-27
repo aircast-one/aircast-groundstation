@@ -12,7 +12,6 @@ const PAGES: readonly (readonly [string, string, string?])[] = [
   ['General', 'App logging'],
   ['General', 'App log$', 'App log'],
   ['General', 'About'],
-  ['General', 'Aircast card'],
 ];
 
 PAGES.map(([tab, page, title = page]) =>
@@ -39,7 +38,7 @@ test('a browser does not list Packet radio, which needs a Wi-Fi adapter a browse
 
 test('a setup row clicked before the tab pager settles opens its page and stays there', async ({ vehicle }) => {
   await openMenu(vehicle, 'Settings');
-  await expect(vehicle.getByRole('button', { name: /^Aircast card/ })).toBeVisible();
+  await expect(vehicle.getByRole('button', { name: /^Maps/ })).toBeVisible();
   await vehicle.clock.install();
   await vehicle.clock.pauseAt(await vehicle.evaluate(() => Date.now() + 1_000));
   await vehicle.getByRole('tablist').getByRole('tab', { name: 'Safety' }).click();
@@ -47,14 +46,6 @@ test('a setup row clicked before the tab pager settles opens its page and stays 
   await expect(vehicle.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
   await vehicle.clock.runFor(1_000);
   await expect(vehicle.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
-});
-
-test('in a browser the Aircast card page points to the desktop app rather than stopping', async ({ app }) => {
-  await openMenu(app, 'Settings');
-  await app.getByRole('tablist').getByRole('tab', { name: 'General' }).click();
-  await app.getByRole('button', { name: /^Aircast card/ }).click();
-  await expect(app.getByText(/^A browser cannot write SD cards\./)).toBeVisible();
-  await expect(app.getByRole('button', { name: 'Get the desktop app' })).toBeVisible();
 });
 
 test('a PX4 plane reads its hold failsafes in Settings › Safety as Circle, since a plane cannot hover', async ({ app }) => {

@@ -36,8 +36,6 @@ are expected and are not gaps: `QgcCalls.kt` (Kotlin's off-main helpers, which i
 | Android | Why iOS does not have it |
 |---|---|
 | `AppUpdate.kt`, `AppInstall.kt` (download and install a new APK) | iOS apps update only through the App Store or TestFlight. |
-| `FlasherScreen.kt` (write an image to an SD card) | iOS gives apps no raw disk access. |
-| `PhoneNetwork.kt` (phone Wi-Fi SSID) | Only the flasher uses it. |
 | `firmware.flash` / `view.firmwarePorts` (USB firmware upload) | iOS has no USB serial access for apps. |
 | `modules/packetradio` (wfb-ng over a USB Wi-Fi adapter) | iOS cannot drive a USB Wi-Fi adapter. |
 | `HostDevice.kt`, `joystick.builtInSticks` (RadioMaster built-in radio) | Android-only handheld hardware. |

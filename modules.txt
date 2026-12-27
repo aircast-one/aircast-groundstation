@@ -1,5 +1,4 @@
 aircastcloud
-flasher
 gcsbattery
 geotag
 gpsresilience
