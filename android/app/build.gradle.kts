@@ -217,6 +217,7 @@ androidComponents {
         val video = buildCoreVideo.getValue(variant.buildType ?: error("variant ${variant.name} has no build type"))
         variant.sources.jniLibs?.addGeneratedSourceDirectory(buildCoreLibrary, NativeLibs::outputDir)
         variant.sources.jniLibs?.addGeneratedSourceDirectory(video, NativeLibs::outputDir)
+        if (hasProperty("aircast.playStore")) variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
     }
 }
 
