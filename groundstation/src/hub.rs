@@ -424,7 +424,7 @@ pub struct Vehicle {
     pending_notices: Vec<(&'static str, String)>,
     pub rc_values: Vec<u16>,
     pub standby: Option<(i32, u64)>,
-    pub device_dropper: Option<(i32, u64)>,
+    pub device_dropper: Option<(i32, u8, u64)>,
     pub drop_board: Option<(u8, u64)>,
     pub fight: bool,
     pub servo_outputs: Vec<i32>,
@@ -6751,13 +6751,17 @@ impl Vehicle {
             .map(|(component, _)| component)
     }
 
-    fn device_dropper_bays_at(&self, now_ms: u64) -> i64 {
+    fn device_dropper_at(&self, now_ms: u64) -> Option<(u8, i64)> {
         self.device_dropper
-            .filter(|(bays, at)| {
+            .filter(|(bays, _, at)| {
                 *bays > 0
                     && now_ms.saturating_sub(*at) <= crate::payloadcheck::DEVICE_DROPPER_STALE_MS
             })
-            .map_or(0, |(bays, _)| i64::from(bays))
+            .map(|(bays, component, _)| (component, i64::from(bays)))
+    }
+
+    fn device_dropper_bays_at(&self, now_ms: u64) -> i64 {
+        self.device_dropper_at(now_ms).map_or(0, |(_, bays)| bays)
     }
 
     pub fn device_bays_at(&self, now_ms: u64) -> i64 {
@@ -6773,7 +6777,7 @@ impl Vehicle {
         crate::payload::Payload::detect(
             self.drop_board_at(now_ms),
             self.payload_servos(),
-            self.device_dropper_bays_at(now_ms),
+            self.device_dropper_at(now_ms),
             crate::vehiclefacade::has_gripper(self.autopilot, |name| {
                 self.parameter(self.component, name).map(|p| p.as_f64())
             }),
@@ -7107,9 +7111,12 @@ impl Vehicle {
             MavMessage::COMMAND_ACK(a) if mavout::for_us(a.target_system) => {
                 if from == (self.id, self.component)
                     || (a.command == mavlink::dialects::ardupilotmega::MavCmd::MAV_CMD_DO_GRIPPER
-                        && self
+                        && (self
                             .drop_board
-                            .is_some_and(|(board, _)| from == (self.id, board)))
+                            .is_some_and(|(board, _)| from == (self.id, board))
+                            || self
+                                .device_dropper
+                                .is_some_and(|(_, dropper, _)| from == (self.id, dropper))))
                 {
                     self.guided.on_command_result(
                         a.command as u32 as u16,
@@ -7699,13 +7706,14 @@ impl Vehicle {
             self.standby = Some((value.value, now_ms));
         }
         if let MavMessage::NAMED_VALUE_INT(value) = message
-            && header.component_id == crate::joystickhost::STANDBY_COMPONENT
+            && header.component_id != self.component
+            && !self.ardupilot_components.contains(&header.component_id)
             && value
                 .name
                 .to_str()
                 .is_ok_and(|name| name == crate::payloadcheck::DEVICE_DROPPER_VALUE)
         {
-            self.device_dropper = Some((value.value, now_ms));
+            self.device_dropper = Some((value.value, header.component_id, now_ms));
         }
         if let MavMessage::COMMAND_LONG(command) = message
             && command.command == mavlink::dialects::ardupilotmega::MavCmd::MAV_CMD_DO_GRIPPER
@@ -14312,18 +14320,13 @@ mod tests {
         assert_eq!(
             hub.active().unwrap().drop_bays(),
             0,
-            "a flight controller script naming a value DROPPER is not aircastd"
+            "a flight controller script naming a value DROPPER is not a dropper"
         );
-        hub.on_frame(
-            origin(0),
-            &MavHeader {
-                component_id: crate::joystickhost::STANDBY_COMPONENT,
-                ..autopilot
-            },
-            &dropper(6),
-            now,
-            now,
-        );
+        let extension = MavHeader {
+            component_id: 196,
+            ..autopilot
+        };
+        hub.on_frame(origin(0), &extension, &dropper(6), now, now);
         let vehicle = hub.active().unwrap();
         assert_eq!(vehicle.drop_bays(), 6);
         let setup = vehicle.payload_setup();
@@ -14338,8 +14341,15 @@ mod tests {
             .guided(None, &json!({ "action": "gripper", "gripAction": 0 }), 1)
             .unwrap();
         assert!(
-            sent.iter().any(|(_, bytes)| matches!(decode(bytes), MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_GRIPPER && c.param1 == 1.0 && c.param2 == 0.0)),
-            "an unnamed drop goes to the first loaded bay of the device's six"
+            sent.iter().any(|(_, bytes)| matches!(decode(bytes), MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_GRIPPER && c.target_component == 196 && c.param1 == 1.0 && c.param2 == 0.0)),
+            "an unnamed drop goes to the component that said DROPPER, for the first loaded bay of its six"
+        );
+        assert!(
+            matches!(
+                hub.guided(None, &json!({ "action": "gripper", "gripAction": 1 }), 1),
+                Err(reason) if reason == crate::payloadcheck::DROP_BOARD_ONLY_DROPS
+            ),
+            "the dropper only drops"
         );
     }
 
