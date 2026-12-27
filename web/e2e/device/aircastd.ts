@@ -183,7 +183,7 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   if (url.pathname.startsWith('/fly/files/') || url.pathname === '/fly/files') return void files(request, response, url);
   if (url.pathname === '/fly/settings') return void deviceSettings(request, response);
   if (url.pathname === '/fly/proxy') return void proxy(request, response);
-  if (url.pathname === '/api/v1/extensions/aircast-fc-tools/firmware' && request.method === 'POST') return void firmware(request, response);
+  if (url.pathname === '/api/v1/extensions/@aircast/fc-tools/firmware' && request.method === 'POST') return void firmware(request, response);
   if (['/', '/telemetry', '/streaming'].includes(url.pathname)) return void response.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>e2e-device</title>');
   return app(request, response);
 };

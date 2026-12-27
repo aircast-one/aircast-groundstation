@@ -1531,7 +1531,7 @@ mod tests {
     #[test]
     fn a_device_that_will_not_flash_says_why() {
         assert_eq!(
-            device_answer(404, br#"{"error":"no extension called aircast-fc-tools"}"#),
+            device_answer(404, br#"{"error":"no extension called @aircast/fc-tools"}"#),
             DEVICE_NEEDS_TOOLS
         );
         assert_eq!(
