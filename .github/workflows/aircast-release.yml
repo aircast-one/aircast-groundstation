@@ -111,7 +111,12 @@ jobs:
         run: |
           export AIRCAST_VERSION_NAME="${RELEASE_TAG#aircast-v}"
           ./gradlew --no-daemon :app:testCoreDebugUnitTest
-          ./gradlew --no-daemon -Paircast.coreApplicationId=one.aircast.app :app:bundleCoreRelease :app:assembleCoreRelease
+          ./gradlew --no-daemon -Paircast.coreApplicationId=one.aircast.app -Paircast.playStore :app:bundleCoreRelease
+          ./gradlew --no-daemon -Paircast.coreApplicationId=one.aircast.app :app:assembleCoreRelease
+          if unzip -p app/build/outputs/bundle/coreRelease/app-core-release.aab base/manifest/AndroidManifest.xml | grep REQUEST_INSTALL_PACKAGES >/dev/null; then
+            echo "::error::The Google Play bundle asks for REQUEST_INSTALL_PACKAGES, which Google Play rejects"
+            exit 1
+          fi
 
       - name: Collect the Rust core head bundle and APK
         env:
