@@ -27,6 +27,7 @@ void qgc_core_gcs_position_source(const char *token);
 void qgc_core_gcs_position_update(double latitude, double longitude, double altitude, double horizontal_accuracy_m, double vertical_accuracy_m, double direction_deg, double direction_accuracy_deg);
 void qgc_core_gcs_position_error(int64_t code);
 bool qgc_core_video_take_restart(int channel);
+char *qgc_core_video_authorized_pipeline(int channel, const char *pipeline);
 
 char *qgc_core_link_open(const char *config_json);
 bool qgc_core_link_close(uint32_t id, const char *reason);

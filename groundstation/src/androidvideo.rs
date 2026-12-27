@@ -193,7 +193,11 @@ impl Channel {
         let Some(pipeline) = wanted.as_ref().filter(|_| wanted != self.driven) else {
             return;
         };
-        let text = CString::new(pipeline.as_str()).unwrap_or_default();
+        let Some(authorized) = crate::videohost::authorized_pipeline(channel as usize, pipeline)
+        else {
+            return;
+        };
+        let text = CString::new(authorized).unwrap_or_default();
         let started = unsafe { (video.start)(channel, text.as_ptr()) };
         self.restarted = true;
         self.decoding = false;
