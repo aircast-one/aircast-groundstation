@@ -85,7 +85,6 @@ test('a WebSocket address that is not ws:// is refused, and one that does not an
 
 test('with a saved link and no aircraft, the Fly screen offers that link, not only a new one', async ({ app }) => {
   await app.getByRole('button', { name: /How to connect/ }).click();
-  await expect(app.getByRole('button', { name: 'New drone? Flash an Aircast card' })).toBeVisible();
   await app.getByRole('button', { name: 'Add a link' }).click();
   await app.getByRole('button', { name: /^Network \(WebSocket\)/ }).click();
   await app.getByRole('textbox', { name: 'WebSocket address' }).fill('ws://localhost:1');
@@ -98,7 +97,6 @@ test('with a saved link and no aircraft, the Fly screen offers that link, not on
   const sheet = app.getByRole('dialog');
   await expect(sheet.getByRole('button', { name: /ws:\/\/localhost:1/ })).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Connection settings', exact: true })).toBeVisible();
-  await expect(sheet.getByText('New drone? Flash an Aircast card')).toHaveCount(0);
 });
 
 test('the USB radio form lets the browser grant a serial port', async ({ app }) => {

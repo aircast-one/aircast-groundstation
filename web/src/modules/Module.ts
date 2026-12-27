@@ -27,7 +27,6 @@ export type ModuleScreen = {
   readonly page: string;
   readonly summary: string;
   readonly keywords: string;
-  readonly newDrone: string;
   readonly Screen: ComponentType<{ className?: string }>;
 };
 

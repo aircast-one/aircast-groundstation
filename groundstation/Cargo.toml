@@ -56,10 +56,6 @@ crc = "3.4.0"
 jpeg-encoder = "0.7.1"
 image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm"] }
 quick_cache = { version = "0.7.0", default-features = false }
-sha1 = "0.11"
-fatfs = "0.3"
-fscommon = "0.1"
-mbrman = "0.5"
 rayon-core = "1.13.0"
 once_cell = "1.21.4"
 mvt-reader = { version = "2.5.0", default-features = false }
@@ -99,21 +95,17 @@ futures-util = { version = "0.3.34", default-features = false, features = ["allo
 sqlite-wasm-rs = { version = "0.5.5", default-features = false }
 wgpu = { version = "30.0.1", optional = true, features = ["webgl"] }
 
-[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
+[target.'cfg(target_os = "android")'.dependencies]
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Ioctl"] }
 serial2 = { version = "0.2.38", features = ["windows"] }
 
 [target.'cfg(not(any(target_os = "ios", target_family = "wasm")))'.dependencies]
 serialport = "4.10.1"
 
-[dev-dependencies]
-serde_norway = "0.9"
-
 [target.'cfg(windows)'.dev-dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Security", "Win32_System_Pipes"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes"] }
 
 [build-dependencies]
 flate2 = "1.1.10"

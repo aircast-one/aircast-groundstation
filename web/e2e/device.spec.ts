@@ -347,7 +347,6 @@ base('a device that hears no flight controller says so and opens its telemetry p
   await status.click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText('Aircast e2e-device hears no flight controller. Check it is plugged in and powered on.')).toBeVisible();
-  await expect(sheet.getByText('New drone? Flash an Aircast card')).toHaveCount(0);
   await opensOnTheDevice(page, `${SILENT}/telemetry`, () => sheet.getByRole('button', { name: 'Check device telemetry' }).click());
 });
 

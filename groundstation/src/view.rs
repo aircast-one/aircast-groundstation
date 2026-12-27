@@ -1625,7 +1625,6 @@ mod deps_cover_reads {
         ("vehicleselect", include_str!("vehicleselect.rs")),
         ("vibration", include_str!("vibration.rs")),
         ("video", include_str!("video.rs")),
-        ("cardimage", include_str!("cardimage.rs")),
         ("cameras", include_str!("cameras.rs")),
         ("videohost", include_str!("videohost.rs")),
         ("videosource", include_str!("videosource.rs")),

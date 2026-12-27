@@ -3,7 +3,6 @@ package one.aircast.android.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
-import one.aircast.android.modules.MODULES
 import one.aircast.android.bridge.LinkCommands
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -170,12 +169,7 @@ internal fun OfflineStatusSheet(onDismiss: () -> Unit) {
                 )
             }
             HorizontalDivider()
-            val newDrone = MODULES.flatMap { it.screens }.firstOrNull()
-            if (shown.noLinks && newDrone != null) {
-                TextButton(onClick = { navigation.settingsPage = newDrone.page; onDismiss() }, modifier = Modifier.padding(horizontal = 12.dp)) { Text(newDrone.newDrone) }
-            } else {
-                TextButton(onClick = { openConnectionSettings(navigation, onDismiss) }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Connection settings") }
-            }
+            TextButton(onClick = { openConnectionSettings(navigation, onDismiss) }, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Connection settings") }
         }
     }
 }
