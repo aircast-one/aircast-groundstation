@@ -194,7 +194,10 @@ struct AircastShell: View {
 
     private func selectTab(_ entry: Tab) {
         if refuseNavigation() { return }
+        let leftSettings = navigation.settingsOpen
+        navigation.settingsOpen = false
         if tab == entry {
+            if leftSettings { return }
             if reselectClearsAnalyze(tab, entry) { analyzePage = nil }
             popEpoch += 1
         } else {

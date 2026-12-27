@@ -158,6 +158,10 @@ struct AnalyzeScreen: View {
         Binding(get: { page }, set: { next in if next != page { switchTo(next) } })
     }
 
+    private var compactColumn: Binding<NavigationSplitViewColumn> {
+        Binding(get: { page == nil ? .sidebar : .detail }, set: { shown in if shown == .sidebar && page != nil { switchTo(nil) } })
+    }
+
     private func switchTo(_ next: AnalyzePage?) {
         if page != nil, let refused = navigationRefusal(navigation.blockedReason, true) {
             toast = refused
@@ -167,7 +171,7 @@ struct AnalyzeScreen: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(preferredCompactColumn: compactColumn) {
             AnalyzePageList(selection: selection)
         } detail: {
             if let page {
