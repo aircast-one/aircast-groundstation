@@ -153,7 +153,7 @@ private struct VirtualJoystickPads: View {
     }
 }
 
-private struct ThumbPad: View {
+struct ThumbPad: View {
     let stick: CGPoint
     let reCenterY: Bool
     let description: String
@@ -169,7 +169,7 @@ private struct ThumbPad: View {
         GeometryReader { geometry in
             let size = geometry.size
             Canvas { context, canvas in
-                let radius = min(canvas.width, canvas.height) / 2
+                let radius = min(canvas.width, canvas.height) / 2 - 1
                 let center = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
                 let circle = { (r: CGFloat, at: CGPoint) in Path(ellipseIn: CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)) }
                 context.fill(circle(radius, center), with: .color(fill))

@@ -8,7 +8,7 @@ test('a vehicle that connects with setup left says what is left, and Open Setup 
   await plugInRadio(page);
   await openApp(page);
   await startMock(page, [], 'APM ArduCopter Vehicle');
-  await expect(page.getByRole('dialog').getByText('Joystick needs setup before this vehicle can fly.', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('dialog').getByText('Joystick needs setup before flying.', { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Open Setup', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Joystick', exact: true }).or(page.getByText('Calibrate before enabling'))).toBeVisible();
   await expect(page.getByRole('button', { name: 'Calibrate', exact: true })).toBeVisible();

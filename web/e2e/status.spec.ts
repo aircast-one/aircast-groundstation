@@ -185,6 +185,6 @@ test('a vehicle that still needs setup names it on the status sheet instead of s
   await prompt.getByRole('button', { name: 'Later', exact: true }).click();
   await app.getByRole('button', { name: 'Not ready', exact: true }).click();
   const sheet = app.getByRole('dialog');
-  await expect(sheet.getByText('Frame, Radio and Sensors need setup before this vehicle can fly.')).toBeVisible();
+  await expect(sheet.getByText('Frame, Radio and Sensors need setup before flying.')).toBeVisible();
   await expect(sheet.getByText('All checks passed.')).toHaveCount(0);
 });

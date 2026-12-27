@@ -52,7 +52,7 @@ struct VehicleStatusSheet: View {
         let checks = armingChecks(warnings) ?? []
         NativeDialogSheet(title: "Vehicle status", onDismissRequest: onDismiss) {
             NativeForm {
-                StatusSummary()
+                StatusSummary(onSetUp: open)
                 ArmSection(onDismiss: onDismiss)
                 sensors
                 StatusMessages()
@@ -188,7 +188,9 @@ func statusSummary(_ state: FlyState?) -> StatusSummaryLines? {
 }
 
 private struct StatusSummary: View {
+    let onSetUp: (String) -> Void
     @Environment(\.theme) private var theme
+    @QgcPath(SETUP) private var setupJson
     @QgcPath(FLY_STATE) private var stateJson
     @State private var refusal: String?
 
@@ -203,6 +205,9 @@ private struct StatusSummary: View {
                         if let problem = summary.problem {
                             PayloadFixButton(problem: problem) { refusal = $0 }
                         }
+                    }
+                    if let page = setupToFix(summary.detail, setupJson) {
+                        Button("Set up \(page)") { onSetUp(page) }
                     }
                     if let refusal {
                         Text(refusal).font(.footnote).foregroundStyle(theme.colors.error)

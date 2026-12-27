@@ -33,12 +33,7 @@ struct GuidedValuePanel<Content: View>: View {
                         Text(sentence).font(.bodyMedium).foregroundStyle(theme.colors.onSurfaceVariant)
                     }
                     if let warning = readiness {
-                        Text(warning.text)
-                            .font(.bodyMedium)
-                            .foregroundStyle(warning.blocks ? theme.colors.onErrorContainer : theme.colors.onSurface)
-                            .padding(Space.s3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(warning.blocks ? theme.colors.errorContainer : theme.aircast.warningContainer, in: RoundedRectangle(cornerRadius: Corner.medium))
+                        ReadinessButton(readiness: warning)
                     }
                     content()
                 }

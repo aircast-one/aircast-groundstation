@@ -92,7 +92,8 @@ struct FlyPortrait: View {
         let corner = flyScreen.pipCorner
         let roomAt = { (at: PipCorner) in corner == at ? room : 0 }
         let buttonsTop = Space.s3 + roomAt(.TopEnd)
-        let overlaysTop = max(Space.s3 + roomAt(.TopEnd) + MAP_BUTTON_SIZE + Space.s2, Space.s3 + roomAt(.TopStart))
+        let aiming = split && flyScreen.cameraControls.open
+        let overlaysTop = aiming ? Space.s3 : max(Space.s3 + roomAt(.TopEnd) + MAP_BUTTON_SIZE + Space.s2, Space.s3 + roomAt(.TopStart))
         let compassLift = roomAt(.BottomStart)
         let railLift = roomAt(.BottomEnd)
         let geometry = PipGeometry(
@@ -147,7 +148,7 @@ struct FlyPortrait: View {
                 if thumbnail && flyScreen.videoTucked {
                     videoTab(box, corner, barTop)
                 }
-                if split {
+                if split && !aiming {
                     splitHandle(box.width, videoTop + videoHeight)
                 }
                 statusChrome(box.width, safe.top)
@@ -175,11 +176,25 @@ struct FlyPortrait: View {
                     .padding(.horizontal, Space.s3)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Space.s2) {
-                    LayoutWidget(key: "cameraSwitch", movable: false) { CameraSwitch(splitRoom: true) }
-                    keyRow()
+            HStack(alignment: .bottom, spacing: Space.s2) {
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    if flyScreen.cameraControls.open { ZoomBar() }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Space.s2) {
+                            LayoutWidget(key: "cameraSwitch", movable: false) { CameraSwitch(splitRoom: true) }
+                            AimControlsButton()
+                            if flyScreen.cameraControls.open {
+                                if decoding && !syntheticAims {
+                                    GimbalModeSwitch()
+                                } else if gimbalDrags || syntheticAims {
+                                    VideoGimbalModePill(mode: .Drag)
+                                }
+                            }
+                            keyRow()
+                        }
+                    }
                 }
+                if flyScreen.cameraControls.open { GimbalStick(size: GIMBAL_STICK_PORTRAIT) }
             }
             .padding(Space.s2)
             .environment(\.flyOsd, true)
@@ -248,7 +263,8 @@ struct FlyPortrait: View {
     }
 
     private func controls(_ split: Bool, _ hasVideo: Bool, overlaysTop: CGFloat, buttonsTop: CGFloat, compassLift: CGFloat, railLift: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+        let aiming = split && flyScreen.cameraControls.open
+        return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: Space.s2) { overlays() }
                     .fixedSize(horizontal: false, vertical: true)
@@ -265,12 +281,14 @@ struct FlyPortrait: View {
             .padding(.trailing, Space.s3)
             .padding(.bottom, MAP_ATTRIBUTION_CLEARANCE + compassLift)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            MapButtons(view: view, split: split, hasVideo: hasVideo, onView: onView)
-                .padding(.trailing, Space.s3)
-                .padding(.top, buttonsTop)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            if !aiming {
+                MapButtons(view: view, split: split, hasVideo: hasVideo, onView: onView)
+                    .padding(.trailing, Space.s3)
+                    .padding(.top, buttonsTop)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
             if !flyScreen.guidedPanelOpen {
-                RailPlacement(top: buttonsTop + MAP_BUTTON_SIZE + Space.s2, clearance: MAP_SCALE_CLEARANCE, lift: railLift) {
+                RailPlacement(top: aiming ? Space.s1 : buttonsTop + MAP_BUTTON_SIZE + Space.s2, clearance: aiming ? .infinity : MAP_SCALE_CLEARANCE, lift: railLift) {
                     rail(split).padding(.trailing, Space.s3)
                 }
             }
@@ -489,6 +507,7 @@ private struct MapButtons: View {
     var body: some View {
         let enabled3d = viewer3dEnabled(viewer3dJson)
         HStack(spacing: Space.s2) {
+            if !split { AimControlsButton() }
             if split {
                 MapButton(icon: .fullscreen, label: "Enlarge the map") { onView(.Map) }
             }
@@ -518,7 +537,7 @@ private struct MapButtons: View {
     }
 }
 
-private struct MapButton<Content: View>: View {
+struct MapButton<Content: View>: View {
     let label: String
     let onClick: () -> Void
     @ViewBuilder let content: () -> Content

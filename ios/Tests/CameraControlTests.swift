@@ -154,6 +154,13 @@ final class CameraZoomTests: XCTestCase {
         XCTAssertEqual(zoomText(camera()), "50%")
     }
 
+    func testTheCameraControlsButtonNeedsAnAircraftWithSomethingToControl() {
+        XCTAssertTrue(aimControlsOffered(connected: true, cameraPanel: false, channels: false, gimbal: true))
+        XCTAssertTrue(aimControlsOffered(connected: true, cameraPanel: true, channels: false, gimbal: false))
+        XCTAssertFalse(aimControlsOffered(connected: true, cameraPanel: false, channels: false, gimbal: false))
+        XCTAssertFalse(aimControlsOffered(connected: false, cameraPanel: true, channels: true, gimbal: true))
+    }
+
     func testAZoomBeyondTheIntegerRangeSaturatesLikeKotlinRatherThanCrashing() {
         XCTAssertEqual(zoomText(camera(level: 1e300)), "\(Int.max)%")
         XCTAssertEqual(zoomText(camera(level: -1e300)), "\(Int.min)%")

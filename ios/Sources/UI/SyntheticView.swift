@@ -20,6 +20,7 @@ private let PNG_SIGNATURE: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
 private let HTTP_OK = 200
 private let HTTP_NOT_FOUND = 404
 private let STAND_IN_ANNOUNCED_MS = 4000
+private let STAND_IN_SCRIM_ALPHA = 0.7
 private let EDGE_NOTE_SCRIM_ALPHA = 0.35
 private let EDGE_NOTE_TEXT_ALPHA = 0.75
 private let EDGE_NOTE_PAD_VERTICAL: CGFloat = 2
@@ -190,6 +191,8 @@ func shownNote(_ draw: SyntheticDraw, _ standIn: String?, announced: Bool) -> Sh
     draw.note.map { ShownNote(text: $0, atEdge: false) } ?? standIn.map { ShownNote(text: $0, atEdge: announced) }
 }
 
+func standInCause(_ standIn: String) -> String { standIn.components(separatedBy: " \u{00b7} ")[0] }
+
 private struct NativePage: View {
     let view: JSON?
     let standIn: String?
@@ -207,15 +210,37 @@ private struct SyntheticNote: View {
     let draw: SyntheticDraw
     let standIn: String?
     @State private var announced = false
+    @FlyIsPortrait private var portrait
     @Environment(\.theme) private var theme
 
     private var standingIn: Bool { draw.note == nil && standIn != nil }
+
+    private func standInLine(_ text: String) -> some View {
+        Text(text)
+            .font(.labelLarge)
+            .foregroundStyle(theme.aircast.outdoorForeground)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, Space.s3)
+            .padding(.vertical, Space.s1)
+            .background(Color.black.opacity(STAND_IN_SCRIM_ALPHA), in: Capsule())
+    }
 
     var body: some View {
         ZStack {
             Color.clear
             if let note = shownNote(draw, standIn, announced: announced) {
-                if note.atEdge {
+                if note.atEdge && portrait {
+                    ViewThatFits(in: .horizontal) {
+                        standInLine(note.text)
+                        standInLine(standInCause(note.text))
+                        standInLine(SYNTHETIC_LABEL)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(note.text)
+                    .padding(Space.s2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                } else if note.atEdge {
                     Text(SYNTHETIC_LABEL).font(.labelSmall).foregroundStyle(theme.aircast.outdoorForeground.opacity(EDGE_NOTE_TEXT_ALPHA)).lineLimit(1)
                         .padding(.horizontal, Space.s2)
                         .padding(.vertical, EDGE_NOTE_PAD_VERTICAL)

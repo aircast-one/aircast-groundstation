@@ -41,7 +41,7 @@ const indicator = (page: Page, text: string) => page.getByText(text, { exact: tr
 test('a radio streaming the script is found by what it sends, offered once, and flies ArduPilot on its own channel numbers', async ({ page }) => {
   test.setTimeout(300_000);
   await page.context().route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort());
-  await page.addLocatorHandler(page.getByText(/ before this vehicle can fly\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
+  await page.addLocatorHandler(page.getByText(/ before flying\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
   await openAppAndUseRadio(page, 'the auto-connect link that opened the radio as an ArduPilot board hears its lines instead of MAVLink');
 
   await connectSitl(page, running().ws);

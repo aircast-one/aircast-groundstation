@@ -122,6 +122,7 @@ private struct ProbeKey: Equatable {
 struct GuidedValueFlow: View {
     let open: OpenGuidedValue
     let onClose: () -> Void
+    let onSend: () -> Void
     let onRefused: (String?) -> Void
     @State private var probe: GuidedReading?
 
@@ -140,6 +141,7 @@ struct GuidedValueFlow: View {
             onCommit: {
                 let target = open.target
                 onClose()
+                onSend()
                 Task { onRefused(await offMain { kind.commit(target) }) }
             },
             onCancel: onClose

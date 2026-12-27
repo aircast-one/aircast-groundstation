@@ -9,7 +9,7 @@ const flip = async (page: Page, raw: Readonly<Record<number, number>>) => {
 };
 const flyWithRadio = async (page: Page, onConnect: () => Promise<void> = async () => undefined) => {
   await page.context().route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort());
-  await page.addLocatorHandler(page.getByText(/ before this vehicle can fly\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
+  await page.addLocatorHandler(page.getByText(/ before flying\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
   await openAppAndUseRadio(page);
   await connectMock(page, [], 'APM ArduCopter Vehicle');
   await onConnect();

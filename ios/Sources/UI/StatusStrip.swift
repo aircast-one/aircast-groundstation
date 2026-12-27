@@ -694,30 +694,26 @@ private struct BatteryRing: View {
 
     var body: some View {
         if let percent = batteryPercent(text) {
-            ZStack {
-                Circle()
-                    .stroke(theme.aircast.outdoorForeground.opacity(BATTERY_RING_TRACK_ALPHA), style: StrokeStyle(lineWidth: BATTERY_RING_STROKE, lineCap: .round))
-                Circle()
-                    .trim(from: 0, to: CGFloat(percent) / 100)
-                    .stroke(colour ?? theme.aircast.success, style: StrokeStyle(lineWidth: BATTERY_RING_STROKE, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                (Text("\(percent)").monospacedDigit() + Text("%").font(.system(size: BATTERY_COUNT_SIZE, weight: .medium)))
-                    .font(.labelSmall)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .foregroundStyle(theme.aircast.outdoorForeground)
-            }
-            .padding(BATTERY_RING_STROKE / 2)
-            .frame(width: BATTERY_RING_SIZE, height: BATTERY_RING_SIZE)
-            .overlay(alignment: .bottomTrailing) {
-                if !count.isEmpty {
-                    Text(count)
-                        .font(.system(size: BATTERY_COUNT_SIZE, weight: .medium))
-                        .foregroundStyle(theme.aircast.outdoorForeground)
-                        .offset(x: BATTERY_COUNT_ROOM)
+            HStack(spacing: BATTERY_COUNT_GAP) {
+                ZStack {
+                    Circle()
+                        .stroke(theme.aircast.outdoorForeground.opacity(BATTERY_RING_TRACK_ALPHA), style: StrokeStyle(lineWidth: BATTERY_RING_STROKE, lineCap: .round))
+                    Circle()
+                        .trim(from: 0, to: CGFloat(percent) / 100)
+                        .stroke(colour ?? theme.aircast.success, style: StrokeStyle(lineWidth: BATTERY_RING_STROKE, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Text("\(percent)")
+                        .font(.labelSmall)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, BATTERY_RING_STROKE)
                 }
+                .padding(BATTERY_RING_STROKE / 2)
+                .frame(width: BATTERY_RING_SIZE, height: BATTERY_RING_SIZE)
+                if !count.isEmpty { Text(count).font(.labelMedium).lineLimit(1).fixedSize() }
             }
-            .padding(.trailing, count.isEmpty ? 0 : BATTERY_COUNT_ROOM)
+            .foregroundStyle(theme.aircast.outdoorForeground)
             .minimumTouchTarget()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(count.isEmpty ? "Battery \(percent)%" : "Lowest of \(count) batteries \(percent)%")
@@ -728,8 +724,7 @@ private struct BatteryRing: View {
     }
 }
 
-private let BATTERY_COUNT_SIZE: CGFloat = 9
-private let BATTERY_COUNT_ROOM: CGFloat = 10
+private let BATTERY_COUNT_GAP: CGFloat = 3
 private let BATTERY_GAP: CGFloat = 6
 
 let COMPACT_STATUS_CELLS = 4
