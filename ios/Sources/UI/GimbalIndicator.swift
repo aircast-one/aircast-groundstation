@@ -366,6 +366,23 @@ struct GimbalVideoMode: View {
     }
 }
 
+struct VideoGimbalModePill: View {
+    let mode: VideoGimbalMode
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(mode.icon).font(.system(size: MODE_SWITCH_GLYPH))
+            Text(mode.label).font(.labelMedium)
+        }
+        .foregroundStyle(Color.white)
+        .padding(.leading, Space.s2)
+        .padding(.trailing, Space.s3)
+        .padding(.vertical, 6)
+        .background(Color.black.opacity(VIDEO_SCRIM_ALPHA), in: Capsule())
+        .contentShape(Capsule())
+    }
+}
+
 struct GimbalModeSwitch: View {
     @QgcPath(GIMBAL_INDICATOR_PATH) private var view
 
@@ -373,18 +390,7 @@ struct GimbalModeSwitch: View {
         if let control = onScreenGimbal(view) {
             let current = videoGimbalMode(control)
             let next = nextVideoGimbalMode(current)
-            Button { chooseVideoGimbalMode(next) } label: {
-                HStack(spacing: 6) {
-                    Image(current.icon).font(.system(size: MODE_SWITCH_GLYPH))
-                    Text(current.label).font(.labelMedium)
-                }
-                .foregroundStyle(Color.white)
-                .padding(.leading, Space.s2)
-                .padding(.trailing, Space.s3)
-                .padding(.vertical, 6)
-                .background(Color.black.opacity(VIDEO_SCRIM_ALPHA), in: Capsule())
-                .contentShape(Capsule())
-            }
+            Button { chooseVideoGimbalMode(next) } label: { VideoGimbalModePill(mode: current) }
             .buttonStyle(.plain)
             .minimumTouchTarget()
             .accessibilityLabel("Video gimbal mode, \(current.label)")
@@ -419,7 +425,7 @@ private func sendOnScreen(_ pan: CGFloat, _ tilt: CGFloat) {
     offMain { _ = gimbalRefusal(Qgc.call("gimbal.onScreen", panning, tilting)) }
 }
 
-private func sendStick(_ x: CGFloat, _ y: CGFloat) {
+func sendStick(_ x: CGFloat, _ y: CGFloat) {
     let right = Double(min(max(x, -1), 1))
     let up = Double(min(max(y, -1), 1))
     offMainInOrder { _ = gimbalRefusal(Qgc.call("gimbal.stick", right, up)) }

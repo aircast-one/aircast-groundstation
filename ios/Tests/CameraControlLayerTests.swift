@@ -14,6 +14,11 @@ final class CameraControlLayerTests: XCTestCase {
         XCTAssertTrue(streamShutter(true, false, 3).enabled)
     }
 
+    func testAFinishedRecordingSaysHowLongItRan() {
+        XCTAssertEqual(recordedText(streamShutter(true, true, 46)), "Recorded 00:00:46")
+        XCTAssertEqual(recordedText(streamShutter(true, true, nil)), "Recorded")
+    }
+
     func testTheStreamRecordingClockReadsLikeTheCameras() {
         XCTAssertEqual(shutterReadout(streamShutter(true, true, 65)), "REC 00:01:05")
         XCTAssertNil(shutterReadout(streamShutter(false, true, nil)))

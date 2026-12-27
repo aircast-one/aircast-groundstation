@@ -346,7 +346,7 @@ test.describe('against ArduPilot', () => {
 
   test('a takeoff the aircraft refuses to arm for says why, once', async ({ app }) => {
     test.setTimeout(300_000);
-    await app.addLocatorHandler(app.getByText(/ before this vehicle can fly\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
+    await app.addLocatorHandler(app.getByText(/ before flying\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
     await connectSitl(app, sitl.running?.ws ?? '');
     await expect.poll(async () => (await core(app, 'vehicle.homePosition')).valid, { timeout: 180_000 }).toBe(true);
     await expect
@@ -383,7 +383,7 @@ test.describe('against an ArduPilot that comes back as another aircraft', () => 
 
   test("a plane answering on the lost copter's system id starts afresh, with its own modes and its own named failsafe", async ({ app }) => {
     test.setTimeout(420_000);
-    await app.addLocatorHandler(app.getByText(/ before this vehicle can fly\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
+    await app.addLocatorHandler(app.getByText(/ before flying\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
     await connectSitl(app, sitl.running?.ws ?? '');
     await expect(flightMode(app)).toHaveAccessibleName(/^Stabilize/, { timeout: 60_000 });
     await expect.poll(async () => (await core(app, 'vehicle.parameterManager.parametersReady')).value, { timeout: 180_000 }).toBe(true);
@@ -416,7 +416,7 @@ test.describe('against an ArduPilot whose voltage multiplier is far too high', (
   test('a pack reading a voltage no battery gives shows it amber, says how to fix it and holds readiness', async ({ app }) => {
     test.setTimeout(300_000);
     const multiplier = 'vehicle.parameterManager.getParameter(-1,BATT_VOLT_MULT)';
-    await app.addLocatorHandler(app.getByText(/ before this vehicle can fly\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
+    await app.addLocatorHandler(app.getByText(/ before flying\.$/), () => app.getByRole('button', { name: 'Later', exact: true }).click());
     await connectSitl(app, sitl.running?.ws ?? '');
     await expect.poll(async () => (await core(app, 'vehicle.parameterManager.parametersReady')).value, { timeout: 180_000 }).toBe(true);
     const stock = Number((await core(app, multiplier)).value);

@@ -478,10 +478,10 @@ struct AircastShell: View {
 
     private func flyRail(_ stacked: Bool, _ splitRoom: Bool) -> AnyView {
         let cameraSwitch = LayoutWidget(key: "cameraSwitch") { CameraSwitch(splitRoom: splitRoom) }
-        let cameraControl = LayoutGroup(key: CAMERA_CONTROL_KEY) { CameraControlLayer(shutters: !portrait) }
+        let cameraControl = LayoutGroup(key: CAMERA_CONTROL_KEY) { CameraControlLayer(shutters: !portrait, videoAims: portrait && splitRoom) }
         if stacked {
             return AnyView(VStack(alignment: .trailing, spacing: 0) {
-                if !splitRoom { cameraSwitch.padding(.bottom, Space.s2) }
+                if !splitRoom && !flyScreen.cameraControls.open { cameraSwitch.padding(.bottom, Space.s2) }
                 cameraControl
             })
         }

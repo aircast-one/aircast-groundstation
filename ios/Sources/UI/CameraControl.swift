@@ -309,6 +309,8 @@ func zoomText(_ camera: CameraReading) -> String? {
     camera.hasZoom ? "\(saturatingInt(camera.zoomLevel))%" : nil
 }
 
+func recordedText(_ before: CameraShutter) -> String { ["Recorded", before.readout].filter { !$0.isBlank }.joined(separator: " ") }
+
 func shutterReadout(_ shutter: CameraShutter) -> String? {
     guard shutter.readoutActive else { return nil }
     return shutter.video ? "REC \(shutter.readout)" : shutter.readout

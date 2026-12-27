@@ -2,6 +2,8 @@ import SwiftUI
 
 private let REFUSAL_MS = 4000
 private let ZOOM_CHIP_BORDER_ALPHA = 0.4
+private let ZOOM_POPOVER_WIDTH: CGFloat = 280
+private let RECORDED_SHOWN_MS = 5000
 private let MANAGER = "vehicle.cameraManager"
 
 let SHOW_PHOTO_VIDEO_CONTROL = "settings.flyViewSettings.showPhotoVideoControl"
@@ -36,6 +38,7 @@ private func afterGrace(_ work: @escaping @MainActor () -> Void) {
 
 @Observable
 final class CameraControlsState {
+    var open = false
     var details = false
     var refused: String?
     var options = false
@@ -85,8 +88,39 @@ private struct RefusalExpiry: ViewModifier {
     }
 }
 
+func aimControlsOffered(connected: Bool, cameraPanel: Bool, channels: Bool, gimbal: Bool) -> Bool {
+    connected && (cameraPanel || channels || gimbal)
+}
+
+struct AimControlsButton: View {
+    @Environment(FlyScreenState.self) private var flyScreen
+    @HasVehicle private var hasVehicle
+    @CameraChannels private var channels
+    @QgcBool(settingControl(SHOW_PHOTO_VIDEO_CONTROL)) private var shown
+    @QgcPath(CAMERA_VIEW) private var cameraJson
+    @QgcPath(GIMBAL_INDICATOR_PATH) private var gimbalJson
+
+    var body: some View {
+        let offered = aimControlsOffered(
+            connected: hasVehicle,
+            cameraPanel: shown && cameraReading(cameraJson)?.panel?.visible == true,
+            channels: channels.any,
+            gimbal: gimbalJson?["shown"].bool == true
+        )
+        let usable = offered && !flyScreen.layout.hidden.contains(CAMERA_CONTROL_KEY)
+        let state = flyScreen.cameraControls
+        HStack(spacing: 0) {
+            if usable {
+                MapButton(icon: state.open ? .close : .planGimbal, label: state.open ? "Hide the camera controls" : "Show the camera controls") { state.open.toggle() }
+            }
+        }
+        .onChange(of: usable) { _, now in if !now { state.open = false } }
+    }
+}
+
 struct CameraControlLayer: View {
     var shutters: Bool = true
+    var videoAims: Bool = false
     @Environment(\.theme) private var theme
     @Environment(\.flyOsd) private var flyOsd
     @Environment(FlyScreenState.self) private var flyScreen
@@ -94,8 +128,11 @@ struct CameraControlLayer: View {
     @FlyIsPortrait private var portrait
     @QgcBool(settingControl(SHOW_PHOTO_VIDEO_CONTROL)) private var shown
     @QgcPath(CAMERA_VIEW) private var cameraJson
+    @CameraChannels private var channels
+    @State private var zooming = false
 
     private var state: CameraControlsState { flyScreen.cameraControls }
+    private var backed: Bool { portrait && (state.open || flyScreen.layout.editing) }
     private var refused: String? { state.refused }
     private var refusal: Binding<String?> {
         let state = state
@@ -105,21 +142,31 @@ struct CameraControlLayer: View {
     var body: some View {
         let camera = cameraReading(cameraJson)
         let panel = camera?.panel.flatMap { hasVehicle && $0.visible ? $0 : nil }
-        ZStack {
-            if shown {
-                if let camera, let panel {
-                    rail(camera, panel)
-                } else {
-                    HStack(spacing: 0) {
-                        cameraElement("cameraGimbal") { RcCameraControls() }
-                        if shutters { cameraElement(CAMERA_SHUTTER_KEY) { StreamShutter() } }
+        HStack(spacing: 0) {
+            if backed && !videoAims { GimbalStick(size: GIMBAL_STICK_PORTRAIT).padding(.leading, Space.s2) }
+            ZStack {
+                if shown {
+                    if let camera, let panel, !portrait {
+                        rail(camera, panel)
+                    } else if let camera, let panel, backed {
+                        row(camera, panel)
+                    } else {
+                        HStack(spacing: 0) {
+                            cameraElement("cameraGimbal") { RcCameraControls(videoAims: videoAims) }
+                            if shutters { cameraElement(CAMERA_SHUTTER_KEY) { StreamShutter() } }
+                        }
                     }
+                } else {
+                    cameraElement("cameraGimbal") { RcCameraControls(videoAims: videoAims) }
                 }
-            } else {
-                cameraElement("cameraGimbal") { RcCameraControls() }
             }
         }
-        .background(OpenOnRequest(name: "camera") { state.details = true })
+        .foregroundStyle(theme.aircast.outdoorForeground)
+        .background(backed ? osdBackdrop(Color.black.opacity(CAMERA_SCRIM_ALPHA), flyOsd) : Color.clear, in: RoundedRectangle(cornerRadius: Corner.extraLarge))
+        .background(OpenOnRequest(name: "camera") {
+            state.open = true
+            state.details = true
+        })
         .modifier(RefusalExpiry(refused: refusal))
         .onAppear { state.layerShown() }
         .onDisappear { state.layerGone() }
@@ -129,7 +176,7 @@ struct CameraControlLayer: View {
         let layout = flyScreen.layout
         let shutterShown = shutters && !panel.shutters.isEmpty && (layout.editing || !layout.hidden.contains(CAMERA_SHUTTER_KEY))
         return HStack(spacing: 0) {
-            cameraElement("cameraGimbal") { RcCameraControls() }
+            cameraElement("cameraGimbal") { RcCameraControls(videoAims: false) }
             ShutterCentredRail(centre: shutterShown ? SHUTTER_SIZE : 0) {
                 above(camera)
             } shutter: {
@@ -140,6 +187,7 @@ struct CameraControlLayer: View {
                                 ShutterButton(caption: shutterCaption(panel, shutter), shutter: shutter) { press(shutter, refusal) }
                             }
                         }
+                        .id(camera.selected)
                     }
                 }
             } below: {
@@ -148,8 +196,19 @@ struct CameraControlLayer: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 8)
         }
-        .foregroundStyle(theme.aircast.outdoorForeground)
-        .background(portrait ? osdBackdrop(Color.black.opacity(CAMERA_SCRIM_ALPHA), flyOsd) : Color.clear, in: RoundedRectangle(cornerRadius: Corner.extraLarge))
+        .background { detailsSheet(camera, panel) }
+    }
+
+    private func row(_ camera: CameraReading, _ panel: CameraPanel) -> some View {
+        let layout = videoAims && !channels.slides ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        return layout {
+            cameraElement("cameraGimbal") { RcCameraControls(videoAims: videoAims) }
+            HStack(spacing: 0) {
+                above(camera)
+                below(camera, panel)
+            }
+        }
+        .padding(.horizontal, Space.s1)
         .background { detailsSheet(camera, panel) }
     }
 
@@ -181,18 +240,23 @@ struct CameraControlLayer: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Camera settings")
         }
-        if let label = zoomText(camera) {
+        if !videoAims, let label = zoomText(camera) {
             cameraElement("cameraZoom") {
-                Button { state.details = true } label: {
-                    Text(label)
-                        .font(.labelLarge)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(osdBackdrop(Color.black.opacity(CAMERA_SCRIM_ALPHA), flyOsd), in: Capsule())
-                        .overlay(Capsule().stroke(theme.aircast.outdoorForeground.opacity(ZOOM_CHIP_BORDER_ALPHA), lineWidth: 1))
+                Button { zooming = true } label: {
+                    VStack(spacing: 0) {
+                        if portrait { Text("Zoom").font(.labelMedium) }
+                        Text(label).font(.labelLarge)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(osdBackdrop(Color.black.opacity(CAMERA_SCRIM_ALPHA), flyOsd), in: RoundedRectangle(cornerRadius: Corner.large))
+                    .overlay(RoundedRectangle(cornerRadius: Corner.large).stroke(theme.aircast.outdoorForeground.opacity(ZOOM_CHIP_BORDER_ALPHA), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Zoom \(label)")
+                .popover(isPresented: $zooming) {
+                    ZoomBar().frame(width: ZOOM_POPOVER_WIDTH).padding(Space.s2).presentationCompactAdaptation(.popover)
+                }
             }
         }
     }
@@ -248,14 +312,15 @@ struct CameraShutters: View {
                 if let panel {
                     VStack(spacing: 4) {
                         ForEach(Array(panel.shutters.enumerated()), id: \.offset) { _, shutter in
-                            ShutterButton(caption: shutterCaption(panel, shutter), shutter: shutter) { press(shutter, $refused) }
+                            ShutterButton(caption: shutterCaption(panel, shutter), shutter: shutter, reservesReadout: true) { press(shutter, $refused) }
                         }
                         if let refused {
                             Text(refused).font(.bodySmall).foregroundStyle(theme.colors.error)
                         }
                     }
+                    .id(cameraReading(cameraJson)?.selected)
                 } else {
-                    StreamShutter()
+                    StreamShutter(reservesReadout: true)
                 }
             }
         }
@@ -357,6 +422,7 @@ func streamShutter(_ recording: Bool, _ recordable: Bool, _ elapsedSeconds: Int?
 }
 
 private struct StreamShutter: View {
+    var reservesReadout = false
     @QgcPath(VIDEO_VIEW) private var videoJson
     @QgcBool(VIDEO_RECORDING_STATE) private var recording
     @State private var elapsed: Int?
@@ -367,7 +433,7 @@ private struct StreamShutter: View {
         ZStack {
             if videoReading(videoJson)?.decoding == true {
                 VStack(spacing: 0) {
-                    ShutterButton(caption: nil, shutter: streamShutter(recording, recordable, elapsed)) {
+                    ShutterButton(caption: nil, shutter: streamShutter(recording, recordable, elapsed), reservesReadout: reservesReadout) {
                         let next = !recording
                         offMainInOrder { VideoCommands.setRecording(next) }
                     }
@@ -391,8 +457,10 @@ private struct StreamShutter: View {
 private struct ShutterButton: View {
     let caption: String?
     let shutter: CameraShutter
+    var reservesReadout = false
     let onPress: () -> Void
     @Environment(\.theme) private var theme
+    @State private var recorded: String?
 
     var body: some View {
         let white = theme.aircast.outdoorForeground
@@ -425,7 +493,19 @@ private struct ShutterButton: View {
                     if shutter.video { RecordingDot() }
                     Text(readout).font(.labelMedium).monospacedDigit()
                 }
+            } else if let recorded {
+                Text(recorded).font(.labelMedium).monospacedDigit()
+            } else if reservesReadout && shutter.video {
+                Text(" ").font(.labelMedium).accessibilityHidden(true)
             }
+        }
+        .onChange(of: shutter) { before, now in
+            if now.recording { recorded = nil } else if before.recording { recorded = recordedText(before) }
+        }
+        .task(id: recorded) {
+            guard recorded != nil else { return }
+            try? await Task.sleep(for: .milliseconds(RECORDED_SHOWN_MS))
+            if !Task.isCancelled { recorded = nil }
         }
     }
 }
@@ -490,6 +570,31 @@ private struct SheetRadioRow: View {
     }
 }
 
+struct ZoomBar: View {
+    @Environment(\.theme) private var theme
+    @HasVehicle private var hasVehicle
+    @QgcBool(settingControl(SHOW_PHOTO_VIDEO_CONTROL)) private var shown
+    @QgcPath(CAMERA_VIEW) private var cameraJson
+
+    var body: some View {
+        if hasVehicle, shown, let camera = cameraReading(cameraJson), let label = zoomText(camera) {
+            cameraElement("cameraZoom") { bar(camera, label) }
+        }
+    }
+
+    private func bar(_ camera: CameraReading, _ label: String) -> some View {
+        HStack(spacing: Space.s2) {
+            Text("Zoom").font(.labelLarge)
+            CameraZoomSlider(zoomLevel: camera.zoomLevel)
+            Text(label).font(.labelLarge).monospacedDigit().frame(minWidth: 40, alignment: .trailing)
+        }
+        .padding(.horizontal, Space.s3)
+        .frame(height: Metrics.iconButton)
+        .foregroundStyle(theme.aircast.outdoorForeground)
+        .background(Color.black.opacity(CAMERA_SCRIM_ALPHA), in: Capsule())
+    }
+}
+
 private struct CameraZoomSlider: View {
     let zoomLevel: Double
     @State private var dragging: Double?
@@ -497,18 +602,15 @@ private struct CameraZoomSlider: View {
     @State private var writes = AsyncStream.makeStream(of: Double.self, bufferingPolicy: .bufferingNewest(1))
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(text: "Zoom")
-            Slider(
-                value: Binding(get: { dragging ?? zoomLevel }, set: { level in
-                    dragging = level
-                    writes.continuation.yield(level)
-                }),
-                in: ZOOM_LOWEST...ZOOM_HIGHEST,
-                onEditingChanged: { dragged = $0 }
-            )
-            .padding(.horizontal, 20)
-        }
+        Slider(
+            value: Binding(get: { dragging ?? zoomLevel }, set: { level in
+                dragging = level
+                writes.continuation.yield(level)
+            }),
+            in: ZOOM_LOWEST...ZOOM_HIGHEST,
+            onEditingChanged: { dragged = $0 }
+        )
+        .accessibilityLabel("Zoom")
         .onChange(of: zoomLevel) { if !dragged { dragging = nil } }
         .task {
             for await level in writes.stream {
@@ -561,7 +663,10 @@ private struct CameraDetailsSheet: View {
                         SheetRadioRow(label: label, selected: index == camera.currentStream) { offMain { Qgc.set(CAMERA_CURRENT_STREAM, index) } }
                     }
                 }
-                if camera.hasZoom { CameraZoomSlider(zoomLevel: camera.zoomLevel) }
+                if camera.hasZoom {
+                    SectionHeader(text: "Zoom")
+                    CameraZoomSlider(zoomLevel: camera.zoomLevel).padding(.horizontal, 20)
+                }
                 if camera.capturesPhotos { photoMode }
                 if let tracking { TrackingToggle(reading: tracking).padding(.horizontal, 12) }
                 LensSection()

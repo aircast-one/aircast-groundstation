@@ -440,6 +440,7 @@ final class FlightActionsState {
     var optionChecked = false
     var sentName: String?
     var sentSnapshot: String?
+    var takingOff = false
     var guidedValue: OpenGuidedValue?
     var showMore = false
     var showGripper = false
@@ -457,6 +458,7 @@ final class FlightActionsState {
         pending = nil
         sentName = nil
         sentSnapshot = nil
+        takingOff = false
         guidedValue = nil
         showMore = false
         showGripper = false
@@ -465,6 +467,8 @@ final class FlightActionsState {
         popupDue = nil
     }
 }
+
+private let TAKING_OFF_SHOWN_MS = 10_000
 
 let DISMISS_MISSION_PROMPT = "dismissMissionPrompt"
 
@@ -508,6 +512,13 @@ struct FlightActions<Center: View>: View {
                 try? await Task.sleep(for: .milliseconds(SENT_SHOWN_MS))
                 if !Task.isCancelled { actions.sentName = nil }
             }
+            .task(id: actions.takingOff) {
+                guard actions.takingOff else { return }
+                try? await Task.sleep(for: .milliseconds(TAKING_OFF_SHOWN_MS))
+                if !Task.isCancelled { actions.takingOff = false }
+            }
+            .onChange(of: inAir(state)) { _, flying in if flying { actions.takingOff = false } }
+            .onChange(of: armingBlocker(warningsJson)) { _, blocker in if blocker != nil { actions.takingOff = false } }
             .onAppear { actions.mounted += 1 }
             .onDisappear { left() }
     }
@@ -537,7 +548,7 @@ struct FlightActions<Center: View>: View {
                     .onChange(of: loiterOffer(mapClickJson) == nil, initial: true) { _, gone in if gone { actions.editingLoiter = nil } }
                     .onChange(of: gripperOffers(moreActions(offers)).isEmpty, initial: true) { _, empty in if empty { actions.showGripper = false } }
                 if let open = actions.guidedValue {
-                    DecisionHost(rail: rail) { GuidedValueFlow(open: open, onClose: { actions.guidedValue = nil }, onRefused: { flyScreen.refusal = $0 }) }
+                    DecisionHost(rail: rail) { GuidedValueFlow(open: open, onClose: { actions.guidedValue = nil }, onSend: { sending(open.kind.offerId) }, onRefused: answered) }
                 }
                 if let offer = actions.editingLoiter {
                     DecisionHost(rail: rail) {
@@ -561,9 +572,11 @@ struct FlightActions<Center: View>: View {
             scope: actions.scope,
             confirm: ask,
             openValue: openValue,
-            report: { flyScreen.refusal = $0 },
+            report: answered,
+            sending: { sending(TAKEOFF_REQUEST) },
             openChecklist: preflightOffered(preflightJson) ? { checklist.open() } : nil,
             readiness: readiness,
+            takingOff: actions.takingOff,
             dropBay: payloadNextBay(actionsJson),
             dropLabel: payloadDropLabel(actionsJson)
         ))
@@ -577,6 +590,17 @@ struct FlightActions<Center: View>: View {
         }
     }
 
+    private func sending(_ offerId: String?) {
+        guard offerId == TAKEOFF_REQUEST else { return }
+        flyScreen.refusal = nil
+        actions.takingOff = true
+    }
+
+    private func answered(_ refusal: String?) {
+        flyScreen.refusal = refusal
+        if refusal != nil { actions.takingOff = false }
+    }
+
     private func sent(_ action: GuidedAction) {
         let actions = actions
         let snapshot = actionsJson?.text
@@ -585,9 +609,10 @@ struct FlightActions<Center: View>: View {
             actions.sentSnapshot = snapshot
             return
         }
+        sending(action.offerId)
         actions.scope.launch {
             let refused = await answer()
-            flyScreen.refusal = refused
+            answered(refused)
             actions.sentName = sentUnlessRefused(action.name, refused)
             actions.sentSnapshot = snapshot
         }
@@ -679,7 +704,7 @@ struct FlightActions<Center: View>: View {
         let actions = actions
         let deckEntries = entries()
         let fits = fit(deckEntries)
-        let deck = layout == .Rail ? fits.rail.deck : fits.bottom.deck
+        let deck = layout == .Rail ? fits.rail.deck : fits.bottom
         let entryIds = Set(deckEntries.map(\.id))
         let deckRest = deckEntries.filter { entry in !deck.contains { $0.0 == entry.id } }
         let extras = moreActions(offers)
@@ -739,7 +764,7 @@ struct FlightActions<Center: View>: View {
         if layout == .Rail {
             ZStack {
                 if !deciding {
-                    railColumn(fits.rail.deck, deckEntries, more, labelled: armed && fits.rail.labelled)
+                    railColumn(fits.rail.deck, deckEntries, more, labelled: (armed || actions.takingOff) && fits.rail.labelled)
                         .frame(maxHeight: .infinity)
                         .onGeometryChange(for: CGSize.self) { $0.size } action: { room = $0 }
                         .padding(.leading, Space.s3)
@@ -788,26 +813,18 @@ struct FlightActions<Center: View>: View {
                 decision(showingSent)
                 TelemetryRow(valuesShown: true, chooser: false, compact: true)
                     .frame(maxWidth: .infinity)
-                if !deciding, let readiness {
-                    DeckReadiness(readiness: readiness)
+                if actions.takingOff {
+                    TakingOffNotice()
+                } else if !deciding, let readiness {
+                    ReadinessButton(readiness: readiness)
                 }
                 if actions.pending == nil {
-                    let deck = fits.bottom.deck
+                    let deck = fits.bottom
                     let buttons = deck.compactMap { id, primary in deckEntries.first { $0.id == id }.map { ($0, primary) } } + [(more, false)]
-                    let leading = (buttons.count + 1) / 2
-                    let inline = fits.bottom.centreInline && centre > 0
                     VStack(spacing: 0) {
-                        if !inline {
-                            centreBox.padding(.bottom, centre > 0 ? Space.s3 : 0)
-                        }
+                        centreBox.padding(.bottom, centre > 0 ? Space.s3 : 0)
                         HStack(spacing: DECK_GAP) {
-                            ForEach(Array(buttons.prefix(leading).enumerated()), id: \.offset) { _, button in
-                                deckButton(button.0, button.1, deck.isEmpty, buttons.count)
-                            }
-                            if inline {
-                                centreBox
-                            }
-                            ForEach(Array(buttons.dropFirst(leading).enumerated()), id: \.offset) { _, button in
+                            ForEach(Array(buttons.enumerated()), id: \.offset) { _, button in
                                 deckButton(button.0, button.1, deck.isEmpty, buttons.count)
                             }
                         }
@@ -831,9 +848,9 @@ struct FlightActions<Center: View>: View {
         }
     }
 
-    private func fit(_ deckEntries: [DeckEntry]) -> (rail: RailDeck, bottom: BottomDeck) {
+    private func fit(_ deckEntries: [DeckEntry]) -> (rail: RailDeck, bottom: [(String, Bool)]) {
         let offered = deckIds(Set(deckEntries.map(\.id)), armed)
-        return (railDeck(offered, room.height), bottomDeck(offered, room.width, centre))
+        return (railDeck(offered, room.height), bottomDeck(nextStep(offered, armed: armed, takeoffReady: offers["takeoff"]?.ready == true), room.width))
     }
 
     private var centreBox: some View {
@@ -1270,17 +1287,48 @@ func flightModeIcon(_ name: String) -> Icon {
     return FLIGHT_MODE_ICONS.first { keys, _ in keys.contains { $0 == joined || words.contains($0) } }?.1 ?? .flight
 }
 
-private struct DeckReadiness: View {
+private struct TakingOffNotice: View {
     @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: Space.s3) {
+            ProgressView().tint(theme.colors.onPrimaryContainer)
+            Text(TAKING_OFF).font(.titleMedium)
+        }
+        .padding(.horizontal, Space.s3)
+        .padding(.vertical, Space.s2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(theme.colors.onPrimaryContainer)
+        .background(theme.colors.primaryContainer, in: RoundedRectangle(cornerRadius: Corner.medium))
+    }
+}
+
+struct ReadinessButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(AppNavigationState.self) private var navigation
+    @Environment(FlyScreenState.self) private var flyScreen
+    @QgcPath(SETUP) private var setupJson
     let readiness: Readiness
 
     var body: some View {
+        let page = setupToFix(readiness.text, setupJson)
+        Button {
+            if let page { navigation.setupPage = page } else { flyScreen.requestedSheet = "status" }
+        } label: {
+            strip(page == nil ? "Details" : "Set up")
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func strip(_ action: String) -> some View {
         HStack(spacing: 10) {
             Image(.warning)
                 .font(.system(size: 16))
                 .foregroundStyle(readiness.blocks ? theme.colors.error : theme.aircast.warning)
                 .frame(width: 20, height: 20)
-            Text(readiness.text).font(.bodyMedium).lineLimit(2)
+            Text(readiness.text).font(.bodyMedium).frame(maxWidth: .infinity, alignment: .leading)
+            Text(action).font(.labelLarge)
+            Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
         }
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s2)
@@ -1299,20 +1347,24 @@ final class FlightDeckContext {
     let confirm: (GuidedAction) -> Void
     let openValue: (GuidedValueKind) -> Void
     let report: (String?) -> Void
+    let sending: () -> Void
     let openChecklist: (() -> Void)?
     let readiness: Readiness?
+    let takingOff: Bool
     let dropBay: Int
     let dropLabel: String
 
-    init(offers: [String: GuidedOffer], armed: Bool, scope: ViewScope = ViewScope(), confirm: @escaping (GuidedAction) -> Void, openValue: @escaping (GuidedValueKind) -> Void, report: @escaping (String?) -> Void, openChecklist: (() -> Void)?, readiness: Readiness? = nil, dropBay: Int = 0, dropLabel: String = "") {
+    init(offers: [String: GuidedOffer], armed: Bool, scope: ViewScope = ViewScope(), confirm: @escaping (GuidedAction) -> Void, openValue: @escaping (GuidedValueKind) -> Void, report: @escaping (String?) -> Void, sending: @escaping () -> Void = {}, openChecklist: (() -> Void)?, readiness: Readiness? = nil, takingOff: Bool = false, dropBay: Int = 0, dropLabel: String = "") {
         self.offers = offers
         self.armed = armed
         self.scope = scope
         self.confirm = confirm
         self.openValue = openValue
         self.report = report
+        self.sending = sending
         self.openChecklist = openChecklist
         self.readiness = readiness
+        self.takingOff = takingOff
         self.dropBay = dropBay
         self.dropLabel = dropLabel
     }
@@ -1373,11 +1425,12 @@ func flightDeckEntries(_ deck: FlightDeckContext) -> [DeckEntry] {
         }) : nil,
         takeoff.map { $0.shown || $0.reasonCode == NO_SIGNAL_CODE } == true ? DeckEntry(
             id: "takeoff",
-            label: takeoffLabel(takeoff, deck.readiness),
+            label: deck.takingOff ? TAKING_OFF : takeoffLabel(takeoff, deck.readiness),
             icon: .flightTakeoff,
-            enabled: takeoff?.ready == true,
+            enabled: takeoff?.ready == true && !deck.takingOff,
             onHold: deck.readiness != nil ? nil : {
                 let heightless = takeoff?.carriesValue == false
+                deck.sending()
                 deck.scope.launch {
                     let refused = await offMain { () -> String? in
                         let target = heightless ? nil : holdTakeoffHeight(guidedTakeoff(Qgc.get(GUIDED_TAKEOFF))).flatMap { height in guidedTakeoff(Qgc.get(guidedTakeoffPath(height))) }

@@ -33,6 +33,7 @@ struct RcCameraChannels: Equatable {
     let record: Int
 
     var any: Bool { [tilt, pan, zoom, light, record].contains { $0 > 0 } }
+    var slides: Bool { [tilt, pan, zoom].contains { $0 > 0 } }
 }
 
 func rcCameraChannels(tilt: Int, pan: Int, zoom: Int, light: Int, record: Int) -> RcCameraChannels {
@@ -74,30 +75,117 @@ private struct PwmSlider: View {
     let label: String
     let channel: Int
     let pwm: Int
+    let flat: Bool
     let onPwm: (Int) -> Void
     @State private var lastSent: Int64 = 0
 
+    private var slider: some View {
+        Slider(
+            value: Binding(get: { Double(pwm) }, set: { raw in
+                let next = Int(raw)
+                onPwm(next)
+                let now = uptimeMillis()
+                if rcSendDue(now, lastSent, false) {
+                    lastSent = now
+                    send(channel, next)
+                }
+            }),
+            in: Double(PWM_MIN)...Double(PWM_MAX),
+            onEditingChanged: { editing in if !editing { send(channel, pwm) } }
+        )
+        .accessibilityLabel(label)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            RailSlot { length in
+        Group {
+            if flat {
+                FlatSliderRow(label: label) { slider }
+            } else {
+                VStack(spacing: 0) {
+                    RailSlot { length in slider.railSlider(length) }
+                    Text(label).font(.labelMedium)
+                }
+            }
+        }
+        .onChange(of: channel) { lastSent = 0 }
+    }
+}
+
+private struct FlatSliderRow<Content: View>: View {
+    let label: String
+    @ViewBuilder let slider: () -> Content
+
+    var body: some View {
+        HStack(spacing: Space.s2) {
+            Text(label).font(.labelLarge).monospacedDigit().frame(width: FLAT_LABEL_WIDTH, alignment: .leading)
+            slider().tint(Color.white.opacity(GIMBAL_TRACK_ALPHA)).frame(width: FLAT_SLIDER_LENGTH)
+        }
+        .frame(height: RAIL_SLIDER_THICKNESS)
+        .padding(.leading, Space.s2)
+    }
+}
+
+private struct AimSlider: View {
+    let label: String
+    let degrees: Double
+    let range: ClosedRange<Double>
+    let onAim: (Double) -> Void
+    @State private var dragging: Double?
+    @State private var lastSent: Int64 = 0
+
+    var body: some View {
+        let shown = dragging ?? degrees.clamped(to: range)
+        FlatSliderRow(label: "\(label) \(tiltReadoutText(shown))") {
             Slider(
-                value: Binding(get: { Double(pwm) }, set: { raw in
-                    let next = Int(raw)
-                    onPwm(next)
+                value: Binding(get: { shown }, set: { next in
+                    dragging = next
                     let now = uptimeMillis()
                     if rcSendDue(now, lastSent, false) {
                         lastSent = now
-                        send(channel, next)
+                        onAim(next)
                     }
                 }),
-                in: Double(PWM_MIN)...Double(PWM_MAX),
-                onEditingChanged: { editing in if !editing { send(channel, pwm) } }
+                in: range,
+                onEditingChanged: { editing in
+                    guard !editing else { return }
+                    dragging.map(onAim)
+                    dragging = nil
+                }
             )
-            .railSlider(length)
-            }
-            Text(label).font(.labelMedium)
+            .accessibilityLabel("Gimbal \(label.lowercased())")
         }
-        .onChange(of: channel) { lastSent = 0 }
+    }
+}
+
+private struct AimReadout: View {
+    let gimbal: GimbalIndicatorState
+    let steady: Bool
+    let onRecenter: (() -> Void)?
+
+    var body: some View {
+        let tilt = "Tilt \(tiltReadoutText(gimbal.pitchDegrees ?? 0))"
+        let yaw = gimbal.yawRange == nil ? nil : "Yaw \(tiltReadoutText(gimbal.yawDegrees ?? 0))"
+        let spoken = [tilt, yaw].compactMap { $0 }.joined(separator: ", ")
+        Button { onRecenter?() } label: {
+            HStack(spacing: Space.s1) {
+                if steady || onRecenter != nil { Image(.planMyLocation).font(.system(size: 20)).opacity(onRecenter == nil ? 0 : 1) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(tilt)
+                    if let yaw { Text(yaw) }
+                }
+                .font(.labelLarge)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: steady ? FLAT_LABEL_WIDTH : nil, alignment: .leading)
+            }
+            .padding(.leading, Space.s2)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(onRecenter != nil)
+        .accessibilityLabel(onRecenter == nil ? spoken : "Recenter, \(spoken)")
     }
 }
 
@@ -117,30 +205,28 @@ let GIMBAL_TILT_MAX = 30.0
 private let GIMBAL_IDLE_MS = 3000
 private let GIMBAL_TRACK_ALPHA = 0.8
 private let GIMBAL_REST_ALPHA = 0.25
+private let FLAT_LABEL_WIDTH: CGFloat = 72
+private let FLAT_SLIDER_LENGTH: CGFloat = 120
+private let GIMBAL_NUDGE_DEG = 5.0
+private let GIMBAL_STICK_LANDSCAPE: CGFloat = 104
+let GIMBAL_STICK_PORTRAIT: CGFloat = 88
 
 private struct TiltWake: Equatable {
     let shown: Double
-    let turned: Double?
     let dragging: Double?
-    let turning: Double?
     let wake: Int
 }
 
 private struct GimbalTiltSlider: View {
     let pitch: Double?
-    let yaw: Double?
-    let yawRange: ClosedRange<Double>?
     let onRecenter: (() -> Void)?
     @State private var dragging: Double?
-    @State private var turning: Double?
     @State private var lastSent: Int64 = 0
-    @State private var lastTurned: Int64 = 0
     @State private var active = true
     @State private var wake = 0
 
     var body: some View {
         let shown = dragging ?? (pitch ?? 0).clamped(to: GIMBAL_TILT_MIN...GIMBAL_TILT_MAX)
-        let turned = yawRange.map { turning ?? (yaw ?? 0).clamped(to: $0) }
         VStack(spacing: 0) {
             TiltReadout(degrees: shown, onRecenter: onRecenter, onTap: { wake += 1 }, tapHint: "Tilt the gimbal")
             RailSlot { length in
@@ -178,60 +264,58 @@ private struct GimbalTiltSlider: View {
             .frame(width: RAIL_SLIDER_THICKNESS, height: length)
             .animation(.default, value: active)
             }
-            if let yawRange, let turned { yawRail(turned, yawRange) }
         }
-        .task(id: TiltWake(shown: shown, turned: turned, dragging: dragging, turning: turning, wake: wake)) {
+        .task(id: TiltWake(shown: shown, dragging: dragging, wake: wake)) {
             active = true
-            guard dragging == nil && turning == nil else { return }
+            guard dragging == nil else { return }
             try? await Task.sleep(for: .milliseconds(GIMBAL_IDLE_MS))
             if !Task.isCancelled { active = false }
         }
     }
 }
 
-private extension GimbalTiltSlider {
-    func yawRail(_ turned: Double, _ range: ClosedRange<Double>) -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                if active {
-                    Slider(
-                        value: Binding(get: { turned }, set: { next in
-                            turning = next
-                            let now = uptimeMillis()
-                            if rcSendDue(now, lastTurned, false) {
-                                lastTurned = now
-                                sendYaw(next)
-                            }
-                        }),
-                        in: range,
-                        onEditingChanged: { editing in
-                            guard !editing else { return }
-                            turning.map(sendYaw)
-                            turning = nil
-                        }
-                    )
-                    .tint(Color.white.opacity(GIMBAL_TRACK_ALPHA))
-                    .background(Capsule().fill(Color.white.opacity(GIMBAL_REST_ALPHA)).frame(height: 4))
-                    .accessibilityLabel("Gimbal yaw")
-                    .transition(.opacity)
-                } else {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { wake += 1 }
-                        .accessibilityHint("Turn the gimbal")
+struct GimbalStick: View {
+    let size: CGFloat
+    @QgcPath(GIMBAL_INDICATOR_PATH) private var gimbalJson
+    @State private var stick = RESTING_RIGHT
+    @State private var hold = StickHold(sendStick)
+
+    var body: some View {
+        if let gimbal = gimbalIndicator(gimbalJson), let yawRange = gimbal.yawRange {
+            let nudge = { (tilt: Double, yaw: Double) in
+                if tilt != 0 { sendTilt(((gimbal.pitchDegrees ?? 0) + tilt).clamped(to: GIMBAL_TILT_MIN...GIMBAL_TILT_MAX)) }
+                if yaw != 0 { sendYaw(((gimbal.yawDegrees ?? 0) + yaw).clamped(to: yawRange)) }
+            }
+            ThumbPad(stick: stick, reCenterY: true, description: "Gimbal joystick") { next in
+                stick = next
+                if next == RESTING_RIGHT { hold.stop() }
+            }
+            .frame(width: size, height: size)
+            .accessibilityAction(named: "Tilt up") { nudge(GIMBAL_NUDGE_DEG, 0) }
+            .accessibilityAction(named: "Tilt down") { nudge(-GIMBAL_NUDGE_DEG, 0) }
+            .accessibilityAction(named: "Turn left") { nudge(0, -GIMBAL_NUDGE_DEG) }
+            .accessibilityAction(named: "Turn right") { nudge(0, GIMBAL_NUDGE_DEG) }
+            .task(id: stick == RESTING_RIGHT) {
+                while stick != RESTING_RIGHT && !Task.isCancelled {
+                    let push = stickAxes(stick.x, stick.y, false)
+                    hold.steer(push.x, push.y)
+                    try? await Task.sleep(for: .milliseconds(GIMBAL_DRAG_REPEAT_MS))
                 }
             }
-            .frame(width: RAIL_SLIDER_LENGTH, height: RAIL_SLIDER_THICKNESS)
-            .animation(.default, value: active)
-            Text("Yaw \(tiltReadoutText(turned))").font(.labelMedium).osdShadow(true)
+            .onDisappear {
+                stick = RESTING_RIGHT
+                hold.stop()
+            }
         }
     }
 }
 
 struct RcCameraControls: View {
+    let videoAims: Bool
     @Environment(\.theme) private var theme
     @Environment(FlyScreenState.self) private var flyScreen
     @HasVehicle private var hasVehicle
+    @FlyIsPortrait private var portrait
     @CameraChannels private var configured
     @QgcPath(GIMBAL_INDICATOR_PATH) private var gimbalJson
     @QgcPath(VEHICLES_VIEW) private var vehiclesJson
@@ -246,13 +330,14 @@ struct RcCameraControls: View {
 
     private var state: CameraControlsState { flyScreen.cameraControls }
     private var gimbalRefused: String? { state.gimbalRefused }
+    private var open: Bool { !portrait || state.open || flyScreen.layout.editing }
 
     var body: some View {
         let channels = rcCameraChannels(tilt: configured.tilt, pan: configured.pan, zoom: configured.zoom, light: configured.light, record: configured.record)
         let gimbalManager = gimbalJson?["shown"].bool == true
         let vehicleId = activeVehicleId(vehiclesJson)
         ZStack {
-            if hasVehicle && (channels.any || gimbalManager || syntheticAims) {
+            if hasVehicle && (syntheticAims || (open && (channels.any || gimbalManager))) {
                 controls(channels, gimbalManager)
             }
         }
@@ -265,6 +350,14 @@ struct RcCameraControls: View {
             channelRecording = false
         }
         .onChange(of: channels, initial: true) { _, now in restore(now) }
+        .background {
+            if channels.any || gimbalManager {
+                OpenOnRequest(name: "gimbal") {
+                    state.open = true
+                    state.options = true
+                }
+            }
+        }
         .onAppear { state.rcShown() }
         .onDisappear { state.rcGone() }
         .task(id: gimbalRefused) {
@@ -293,15 +386,55 @@ struct RcCameraControls: View {
         let onRecenter = { (aimed: RecenterTarget) -> (() -> Void)? in
             target == aimed ? { recenter(aimed) { state.gimbalRefused = $0 } } : nil
         }
-        return VStack(spacing: 4) {
-            if syntheticAims { TiltReadout(degrees: syntheticTilt ?? DEFAULT_TILT_DEG, onRecenter: onRecenter(.Synthetic)) }
-            HStack(spacing: 4) {
-                if let gimbal { GimbalTiltSlider(pitch: gimbal.pitchDegrees, yaw: gimbal.yawDegrees, yawRange: gimbal.yawRange, onRecenter: onRecenter(.Gimbal)) }
-                if !gimbalManager && channels.tilt > 0 { PwmSlider(label: "Tilt", channel: channels.tilt, pwm: tilt) { tilt = $0 } }
-                if !gimbalManager && channels.pan > 0 { PwmSlider(label: "Pan", channel: channels.pan, pwm: pan) { pan = $0 } }
-                if channels.zoom > 0 { PwmSlider(label: "Zoom", channel: channels.zoom, pwm: zoom) { zoom = $0 } }
+        let options = Button { state.options = true } label: {
+            Image(.tune).font(.system(size: 20)).frame(width: 48, height: 48).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Gimbal options")
+        let sticks = gimbal?.yawRange != nil
+        let reads = videoAims || sticks
+        let optionsOffered = open && (channels.light > 0 || gimbal != nil || rcGimbal)
+        return VStack(spacing: portrait ? 0 : 4) {
+            HStack(spacing: 0) {
+                if syntheticAims { TiltReadout(degrees: syntheticTilt ?? DEFAULT_TILT_DEG, onRecenter: onRecenter(.Synthetic)) }
+                if portrait && open {
+                    if let gimbal, reads { AimReadout(gimbal: gimbal, steady: !videoAims, onRecenter: onRecenter(.Gimbal)) }
+                    VStack(spacing: 0) {
+                        if let gimbal, !reads {
+                            AimSlider(label: "Tilt", degrees: gimbal.pitchDegrees ?? 0, range: GIMBAL_TILT_MIN...GIMBAL_TILT_MAX, onAim: sendTilt)
+                        }
+                        sliders(channels, gimbalManager, flat: true)
+                    }
+                    VStack(spacing: 0) {
+                        if !reads, let recenter = onRecenter(.Gimbal) {
+                            Button(action: recenter) {
+                                Image(.planMyLocation).font(.system(size: 20)).frame(width: 48, height: 48).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Recenter")
+                            .frame(height: RAIL_SLIDER_THICKNESS)
+                        }
+                        if optionsOffered { options.frame(height: reads ? nil : RAIL_SLIDER_THICKNESS) }
+                    }
+                }
             }
-            if channels.record > 0 {
+            if !portrait {
+                HStack(spacing: 4) {
+                    if let gimbal, sticks {
+                        VStack(spacing: Space.s1) {
+                            GimbalStick(size: GIMBAL_STICK_LANDSCAPE)
+                            HStack(spacing: 0) {
+                                AimReadout(gimbal: gimbal, steady: true, onRecenter: onRecenter(.Gimbal)).osdShadow()
+                                options
+                            }
+                        }
+                    } else if let gimbal {
+                        GimbalTiltSlider(pitch: gimbal.pitchDegrees, onRecenter: onRecenter(.Gimbal))
+                    }
+                    sliders(channels, gimbalManager, flat: false)
+                }
+            }
+            if open && channels.record > 0 {
                 CameraChip(label: "Record", selected: recording) {
                     let next = !recording
                     channelRecording = next
@@ -309,19 +442,12 @@ struct RcCameraControls: View {
                     offMainInOrder { VideoCommands.setRecording(next) }
                 }
             }
-            if channels.light > 0 || gimbal != nil || rcGimbal {
-                Button { state.options = true } label: {
-                    Image(.tune).font(.system(size: 20)).frame(width: 48, height: 48).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Gimbal options")
-            }
+            if !portrait && !sticks && optionsOffered { options }
             if let gimbalRefused {
                 Text(gimbalRefused).font(.labelSmall).foregroundStyle(theme.colors.error)
             }
         }
         .padding(4)
-        .background(OpenOnRequest(name: "gimbal") { state.options = true })
         .background {
             if state.options {
                 AircastSheet(onDismissRequest: { state.options = false }) {
@@ -329,6 +455,12 @@ struct RcCameraControls: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func sliders(_ channels: RcCameraChannels, _ gimbalManager: Bool, flat: Bool) -> some View {
+        if !gimbalManager && channels.tilt > 0 { PwmSlider(label: "Tilt", channel: channels.tilt, pwm: tilt, flat: flat) { tilt = $0 } }
+        if !gimbalManager && channels.pan > 0 { PwmSlider(label: "Pan", channel: channels.pan, pwm: pan, flat: flat) { pan = $0 } }
+        if channels.zoom > 0 { PwmSlider(label: "Zoom", channel: channels.zoom, pwm: zoom, flat: flat) { zoom = $0 } }
     }
 
     private func optionsSheet(_ channels: RcCameraChannels, _ gimbal: GimbalIndicatorState?, _ rcGimbal: Bool) -> some View {

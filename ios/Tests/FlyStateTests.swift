@@ -78,6 +78,11 @@ final class VehicleSubtitleTests: XCTestCase {
                  rcSupported: false, rcSignalText: "", rcSignal: nil, rcOverride: nil, telemetry: nil)
     }
 
+    func testTheChipSaysTakingOffUntilTheVehicleReportsItself() {
+        XCTAssertEqual(vehicleSubtitle(state(), takingOff: true), "Stabilize \u{00b7} \(TAKING_OFF)")
+        XCTAssertEqual(vehicleSubtitle(state(contactLost: true, stateText: "Communication lost"), takingOff: true), "Communication lost")
+    }
+
     func testTheHeaderKeepsTheFlightModeTheCoreReportsSeparately() {
         XCTAssertEqual(vehicleSubtitle(state()), "Stabilize · Disarmed")
     }
@@ -149,8 +154,16 @@ final class FlyReadinessTests: XCTestCase {
         XCTAssertNil(readinessWarning(state()))
         XCTAssertNil(readinessWarning(state(armed: true, ready: false)))
         var radio = state(ready: false)
-        radio.summaryDetail = "Radio needs setup before this vehicle can fly."
-        XCTAssertEqual(readinessWarning(radio), "Not ready. Radio needs setup before this vehicle can fly.", "the core names the setup left, so the warning passes it on")
+        radio.summaryDetail = "Radio needs setup before flying."
+        XCTAssertEqual(readinessWarning(radio), "Not ready. Radio needs setup before flying.", "the core names the setup left, so the warning passes it on")
+    }
+
+    func testTheWarningOpensTheSetupPageItNamesAndOnlyWhileThatPageNeedsAttention() {
+        let setup = JSON.parse(#"{"components":[{"name":"Sensors","needsAttention":false},{"name":"Joystick","needsAttention":true},{"name":"Radio","needsAttention":true}]}"#)
+        XCTAssertEqual(setupToFix("Radio needs setup before flying.", setup), "Radio")
+        XCTAssertEqual(setupToFix("Joystick and Radio need setup before flying.", setup), "Joystick")
+        XCTAssertNil(setupToFix("Sensors needs setup before flying.", setup))
+        XCTAssertNil(setupToFix("2 checks need attention before arming.", setup))
     }
 
     func testTheFlyDeckGivesTheReasonWithoutRepeatingTheChip() {

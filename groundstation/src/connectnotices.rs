@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use crate::router::Backend;
 
-pub const SETUP_INCOMPLETE_TAIL: &str = "before this vehicle can fly.";
+pub const SETUP_INCOMPLETE_TAIL: &str = "before flying.";
 pub const HITL_ENABLED: &str =
     "Warning: Hardware In The Loop (HITL) simulation is enabled for this vehicle.";
 
@@ -218,20 +218,15 @@ mod tests {
                 &owned(&["Magnetometer"]),
                 &owned(&["GPS", "Magnetometer"])
             ),
-            Some(
-                "Magnetometer: a compass isn't working. Fix it before this vehicle can fly.".into()
-            )
+            Some("Magnetometer: a compass isn't working. Fix it before flying.".into())
         );
         assert_eq!(
             setup_notice(&owned(&["Radio"]), &[], &owned(&["GPS"])),
-            Some("Radio needs setup before this vehicle can fly.".into())
+            Some("Radio needs setup before flying.".into())
         );
         assert_eq!(
             setup_notice(&[], &[], &[]),
-            Some(
-                "This vehicle reports nothing to set up. Check Setup before this vehicle can fly."
-                    .into()
-            )
+            Some("This vehicle reports nothing to set up. Check Setup before flying.".into())
         );
     }
 
@@ -241,25 +236,22 @@ mod tests {
             let owned = |names: &[&str]| names.iter().map(|it| it.to_string()).collect::<Vec<_>>();
             setup_incomplete(&owned(outstanding), &owned(faults))
         };
-        assert_eq!(
-            named(&["Radio"], &[]),
-            "Radio needs setup before this vehicle can fly."
-        );
+        assert_eq!(named(&["Radio"], &[]), "Radio needs setup before flying.");
         assert_eq!(
             named(&["Radio", "Sensors"], &["GPS"]),
-            "Radio and Sensors need setup before this vehicle can fly."
+            "Radio and Sensors need setup before flying."
         );
         assert_eq!(
             named(&["Frame", "Radio", "Sensors"], &[]),
-            "Frame, Radio and Sensors need setup before this vehicle can fly."
+            "Frame, Radio and Sensors need setup before flying."
         );
         assert_eq!(
             named(&[], &["Propulsion"]),
-            "Propulsion: a motor or its ESC isn't giving the thrust it should. Check the motors and ESCs, then run the motor test. Fix it before this vehicle can fly."
+            "Propulsion: a motor or its ESC isn't giving the thrust it should. Check the motors and ESCs, then run the motor test. Fix it before flying."
         );
         assert_eq!(
             named(&[], &["RC Receiver", "Motors Reversed"]),
-            "RC Receiver: no signal from the RC receiver. Turn on the transmitter. Motors Reversed reports a fault. Fix them before this vehicle can fly."
+            "RC Receiver: no signal from the RC receiver. Turn on the transmitter. Motors Reversed reports a fault. Fix them before flying."
         );
         assert!(
             [

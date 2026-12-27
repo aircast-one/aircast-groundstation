@@ -11,7 +11,7 @@ final class FlightDeckEntriesTests: XCTestCase {
         var ids: [String] = []
     }
 
-    private func deck(_ offers: [GuidedOffer], armed: Bool = false, openChecklist: (() -> Void)? = nil, opened: Opened = Opened(), readiness: Readiness? = nil, dropBay: Int = 0, dropLabel: String = "", confirm: @escaping (GuidedAction) -> Void = { _ in }) -> FlightDeckContext {
+    private func deck(_ offers: [GuidedOffer], armed: Bool = false, openChecklist: (() -> Void)? = nil, opened: Opened = Opened(), readiness: Readiness? = nil, takingOff: Bool = false, dropBay: Int = 0, dropLabel: String = "", confirm: @escaping (GuidedAction) -> Void = { _ in }) -> FlightDeckContext {
         FlightDeckContext(
             offers: Dictionary(offers.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last }),
             armed: armed,
@@ -20,9 +20,17 @@ final class FlightDeckEntriesTests: XCTestCase {
             report: { _ in },
             openChecklist: openChecklist,
             readiness: readiness,
+            takingOff: takingOff,
             dropBay: dropBay,
             dropLabel: dropLabel
         )
+    }
+
+    func testATakeOffOnItsWayCannotBeSentTwice() throws {
+        let entry = try XCTUnwrap(flightDeckEntries(deck([offer("takeoff")], takingOff: true)).first)
+        XCTAssertEqual(entry.label, TAKING_OFF)
+        XCTAssertFalse(entry.enabled)
+        XCTAssertTrue(try XCTUnwrap(flightDeckEntries(deck([offer("takeoff")])).first).enabled)
     }
 
     func testADropConfirmedFromTheDeckWaitsForTheCoreToAnswerSoARefusedDropIsNeverReportedAsSent() throws {

@@ -4,7 +4,7 @@ import { openAppAndUseRadio, setRadioChannels } from './r2d2';
 test('the R2D2 camera sliders point the gimbal and the zoom knob sets the zoom', async ({ page }) => {
   test.setTimeout(180_000);
   await page.context().route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort());
-  await page.addLocatorHandler(page.getByText(/ before this vehicle can fly\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
+  await page.addLocatorHandler(page.getByText(/ before flying\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
   await openAppAndUseRadio(page);
 
   await connectMock(page, ['Enable camera', 'Enable gimbal']);
@@ -33,7 +33,7 @@ test('the R2D2 camera sliders point the gimbal and the zoom knob sets the zoom',
 test('the SD switch hands the left stick to the camera in a mode that holds altitude, and hands it back', async ({ page }) => {
   test.setTimeout(180_000);
   await page.context().route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort());
-  await page.addLocatorHandler(page.getByText(/ before this vehicle can fly\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
+  await page.addLocatorHandler(page.getByText(/ before flying\.$/), () => page.getByRole('button', { name: 'Later', exact: true }).click());
   await openAppAndUseRadio(page);
 
   await connectMock(page, ['Enable camera', 'Enable gimbal'], 'APM ArduCopter Vehicle');

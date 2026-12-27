@@ -22,6 +22,7 @@ struct DeckEntry {
 
 let HOLD_TO_TAKE_OFF = "Slide to take off"
 let TAKE_OFF = "Take off"
+let TAKING_OFF = "Taking off\u{2026}"
 let RETURN_HOME = "Return home"
 let NO_LINK = "No link"
 let NO_SIGNAL_CODE = "noSignal"
@@ -195,6 +196,10 @@ func deckIds(_ shown: Set<String>, _ armed: Bool) -> [(String, Bool)] {
     return chosen.map { ($0, $0 == primary) }
 }
 
+func nextStep(_ deck: [(String, Bool)], armed: Bool, takeoffReady: Bool) -> [(String, Bool)] {
+    armed || !takeoffReady ? deck : deck.filter { $0.0 != "arm" }
+}
+
 let DECK_GAP: CGFloat = 10
 let DECK_MORE_WIDTH: CGFloat = 64
 private let DECK_MIN_WIDTH: CGFloat = 56
@@ -209,14 +214,8 @@ private func fitting(_ deck: [(String, Bool)], _ room: CGFloat, _ slot: CGFloat,
     return deck.filter { kept.contains($0.0) }
 }
 
-struct BottomDeck {
-    let deck: [(String, Bool)]
-    let centreInline: Bool
-}
-
-func bottomDeck(_ deck: [(String, Bool)], _ width: CGFloat, _ centre: CGFloat) -> BottomDeck {
-    let centreInline = width <= 0 || centre <= 0 || CGFloat(deck.count) * (DECK_MIN_WIDTH + DECK_GAP) + DECK_MORE_WIDTH + centre + DECK_GAP <= width
-    return BottomDeck(deck: fitting(deck, width, DECK_MIN_WIDTH + DECK_GAP, DECK_MORE_WIDTH + (centreInline && centre > 0 ? centre + DECK_GAP : 0)), centreInline: centreInline)
+func bottomDeck(_ deck: [(String, Bool)], _ width: CGFloat) -> [(String, Bool)] {
+    fitting(deck, width, DECK_MIN_WIDTH + DECK_GAP, DECK_MORE_WIDTH)
 }
 
 struct RailDeck {

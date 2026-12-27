@@ -306,8 +306,8 @@ struct FlySettingsButton: View {
 
     var body: some View {
         Button { navigation.settingsOpen = true } label: {
-            Text("⋯")
-                .font(.titleLarge)
+            Image(.settings)
+                .font(.system(size: 20))
                 .foregroundStyle(theme.aircast.outdoorForeground)
                 .osdShadow()
                 .frame(width: 48, height: 48)

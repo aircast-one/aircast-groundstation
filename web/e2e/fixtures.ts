@@ -63,7 +63,7 @@ export const connectMock = async (page: Page, options: readonly MockOption[] = [
 
 export const connectFreshMock = async (page: Page, vehicle: MockVehicle) => {
   await startMock(page, [FRESH_PARAMETERS], vehicle);
-  const prompt = page.getByRole('dialog').filter({ hasText: /needs? setup before this vehicle can fly\./ });
+  const prompt = page.getByRole('dialog').filter({ hasText: /needs? setup before flying\./ });
   await expect(prompt).toBeVisible({ timeout: 60_000 });
   return prompt;
 };

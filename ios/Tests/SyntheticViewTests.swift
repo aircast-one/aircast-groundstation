@@ -11,6 +11,10 @@ final class SyntheticViewTests: XCTestCase {
         XCTAssertNil(shownNote(.Drawn, nil, announced: false), "the synthetic view chosen as the camera says nothing")
     }
 
+    func testANarrowPictureKeepsTheCauseAndDropsTheRestOfTheStandInNote() {
+        XCTAssertEqual(standInCause("Connecting to SITL camera · showing synthetic view"), "Connecting to SITL camera")
+    }
+
     func testThe3dMapWaitsForAnAircraftUnlessItHoldsASpotThenSaysNothingOnceItHasDrawn() {
         let following = map3dState(nil)
         let holding = map3dState(JSON.parse(#"{"heading":0,"following":false,"aircraft":false}"#))

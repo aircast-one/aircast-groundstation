@@ -629,7 +629,7 @@ mod tests {
     #[test]
     fn a_vehicle_not_ready_for_its_setup_says_which_setup_instead_of_all_checks_passed() {
         let radio = not_ready_text(&["Radio".to_string()]);
-        assert_eq!(radio, "Radio needs setup before this vehicle can fly.");
+        assert_eq!(radio, "Radio needs setup before flying.");
         assert_eq!(
             summary_detail(
                 false,

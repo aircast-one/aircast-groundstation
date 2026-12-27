@@ -51,6 +51,10 @@ struct Readiness: Equatable {
     let blocks: Bool
 }
 
+func setupToFix(_ warning: String, _ setup: JSON?) -> String? {
+    setupComponents(setup).first { $0.needsAttention && warning.contains($0.name) }?.name
+}
+
 let READINESS_BLOCKED = "The vehicle will refuse to arm until this is fixed."
 
 func refusedArming(_ state: FlyState?, _ blocker: String?) -> String? {
@@ -186,10 +190,10 @@ func offlineMainStatus(_ view: JSON?) -> String? {
     return sentenceCase(status)
 }
 
-func vehicleSubtitle(_ state: FlyState?, _ offline: String? = nil) -> String {
+func vehicleSubtitle(_ state: FlyState?, _ offline: String? = nil, takingOff: Bool = false) -> String {
     guard let state, state.connected else { return offline ?? "No vehicle" }
     if state.contactLost == true { return state.stateText }
-    return [state.mode.isBlank ? nil : state.mode, state.stateText].compactMap { $0 }.joined(separator: " · ")
+    return [state.mode.isBlank ? nil : state.mode, takingOff ? TAKING_OFF : state.stateText].compactMap { $0 }.joined(separator: " · ")
 }
 
 @propertyWrapper

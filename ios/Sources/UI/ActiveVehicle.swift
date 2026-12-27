@@ -137,7 +137,7 @@ struct VehicleStateChip: View {
         let failsafe = vehicleLinks(linksJson)?.failsafe
         let blocker = armingBlocker(warningsJson).flatMap { fly?.connected == true && fly?.armed != true ? $0 : nil }
         let failing = (armingChecks(warningsJson) ?? []).count
-        let subtitle = readinessSubtitle(fly, blocker, failing) ?? vehicleSubtitle(fly, offlineMainStatus(offlineJson))
+        let subtitle = readinessSubtitle(fly, blocker, failing) ?? vehicleSubtitle(fly, offlineMainStatus(offlineJson), takingOff: flyScreen.flightActions.takingOff)
         let tone = blocker != nil ? ChipTone.Error : chipTone(fly, lost)
         let statusBar = !portrait
         let title = lost ? signalLostTitle(silentFor, failsafe: failsafe, compact: !statusBar) : activeVehicleTitle(choices, subtitle)

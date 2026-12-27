@@ -11,6 +11,16 @@ final class FlyDeckTests: XCTestCase {
         XCTAssertEqual(primaries(deck), [false, false, true])
     }
 
+    func testOnlyTakeOffIsOfferedWhenItIsReadyBecauseItArmsByItself() {
+        let ground = deckIds([CHECKLIST, "arm", "takeoff"], false)
+        XCTAssertEqual(ids(nextStep(ground, armed: false, takeoffReady: true)), [CHECKLIST, "takeoff"])
+        XCTAssertEqual(ids(nextStep(ground, armed: false, takeoffReady: false)), [CHECKLIST, "arm", "takeoff"])
+    }
+
+    func testDisarmStaysBesideTakeOffOnceArmed() {
+        XCTAssertEqual(ids(nextStep(deckIds(["arm", "takeoff"], true), armed: true, takeoffReady: true)), ["arm", "takeoff"])
+    }
+
     func testGroundWithoutTakeoffArmsAsPrimary() {
         let deck = deckIds(["arm"], false)
         XCTAssertEqual(ids(deck), ["arm"])
@@ -36,30 +46,21 @@ final class FlyDeckTests: XCTestCase {
 
     private let flying = deckIds(["arm", PAUSE, "rtl", "land", RELEASE], true)
 
-    func testOnAPhoneEveryFlightActionStaysOnTheDeckAndTheCameraMovesAboveIt() {
-        let fits = [358, 328].map { bottomDeck(flying, $0, 112) }
-        XCTAssertEqual(fits.map { ids($0.deck) }, [[PAUSE, "rtl", "land", RELEASE], [PAUSE, "rtl", "land", RELEASE]])
-        XCTAssertEqual(fits.map(\.centreInline), [false, false])
-    }
-
-    func testADeckWithRoomKeepsTheCameraBetweenTheActions() {
-        XCTAssertTrue(bottomDeck(flying, 700, 112).centreInline)
-        XCTAssertTrue(bottomDeck(flying, 328, 0).centreInline)
-        XCTAssertEqual(ids(bottomDeck(flying, 700, 112).deck), ids(flying))
+    func testOnAPhoneEveryFlightActionStaysOnTheDeck() {
+        XCTAssertEqual([700, 358, 328].map { ids(bottomDeck(flying, $0)) }, [ids(flying), ids(flying), ids(flying)])
     }
 
     func testWhenTheActionsRunOutOfRoomTheLeastCriticalMoveIntoMoreFirst() {
-        XCTAssertEqual([288, 222, 156, 90, 40].map { ids(bottomDeck(flying, $0, 112).deck) }, [["rtl", "land", RELEASE], ["rtl", "land"], ["rtl"], [], []])
+        XCTAssertEqual([288, 222, 156, 90, 40].map { ids(bottomDeck(flying, $0)) }, [["rtl", "land", RELEASE], ["rtl", "land"], ["rtl"], [], []])
     }
 
     func testTheGroundDeckGivesUpTheChecklistThenArmBeforeTakingOff() {
         let ground = deckIds([CHECKLIST, "arm", "takeoff"], false)
-        XCTAssertEqual([270, 200, 140].map { ids(bottomDeck(ground, $0, 0).deck) }, [[CHECKLIST, "arm", "takeoff"], ["arm", "takeoff"], ["takeoff"]])
+        XCTAssertEqual([270, 200, 140].map { ids(bottomDeck(ground, $0)) }, [[CHECKLIST, "arm", "takeoff"], ["arm", "takeoff"], ["takeoff"]])
     }
 
     func testADeckNotMeasuredYetShowsEveryAction() {
-        XCTAssertEqual(ids(bottomDeck(flying, 0, 112).deck), ids(flying))
-        XCTAssertTrue(bottomDeck(flying, 0, 112).centreInline)
+        XCTAssertEqual(ids(bottomDeck(flying, 0)), ids(flying))
         XCTAssertEqual(ids(railDeck(flying, 0).deck), ids(flying))
         XCTAssertTrue(railDeck(flying, 0).labelled)
     }
