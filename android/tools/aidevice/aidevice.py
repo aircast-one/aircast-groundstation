@@ -252,9 +252,9 @@ def serving(device):
         def do_GET(self):
             path = self.path.split("?")[0]
             if path == "/api/v1/roles":
-                return self.reply(200, {"detections": "aidevice", "gimbal": "aidevice"})
+                return self.reply(200, {"detections": "@local/aidevice", "gimbal": "@local/aidevice"})
             if path.startswith("/api/v1/cameras/") and path.count("/") == 4:
-                return self.reply(200, {"gimbal": True, "gimbalExtension": "aidevice"})
+                return self.reply(200, {"gimbal": True, "gimbalExtension": "@local/aidevice"})
             if path.endswith("/pursuit"):
                 return self.reply(200, {"engaged": False, "ready": False, "reason": "no target"})
             if not path.endswith("/detections/events"):

@@ -163,10 +163,10 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   if (secure) seen.secure = [...seen.secure, url.pathname];
   if (url.pathname === '/api/v1/tls') return json(response, 200, named);
   if (url.pathname === '/fly/device.json') return json(response, 200, { name: 'e2e-device', cameras: [{ name: 'e2e', url: 'http://localhost:18889/e2e/whep' }], app: hosted });
-  const streamed = /^\/api\/v1\/extensions\/kite\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
+  const streamed = /^\/api\/v1\/extensions\/@acme\/kite\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
   if (streamed !== null) return detections(response, streamed[1]);
-  if (url.pathname.startsWith('/api/v1/extensions/kite/cameras/e2e/track')) return void track(request, response, url);
-  if (url.pathname === '/api/v1/roles') return json(response, 200, { detections: 'kite' });
+  if (url.pathname.startsWith('/api/v1/extensions/@acme/kite/cameras/e2e/track')) return void track(request, response, url);
+  if (url.pathname === '/api/v1/roles') return json(response, 200, { detections: '@acme/kite' });
   const placed = /^\/scene\/(lens)$/.exec(url.pathname);
   if (placed !== null && request.method === 'PUT') {
     return void body(request).then((sent) => {

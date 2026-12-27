@@ -151,7 +151,7 @@ test.describe('an aircraft whose device detects objects', () => {
     await device.mouse.down();
     await device.mouse.move(at.x + 30, at.y + 46, { steps: 5 });
     await device.mouse.up();
-    await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/extensions/kite/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
+    await expect.poll(async () => (await stats()).tracks.find((sent) => sent.startsWith('PUT /api/v1/extensions/@acme/kite/cameras/e2e/track/visual')) ?? '', { timeout: 30_000 }).toMatch(/"w":0\.\d+/);
     await expect(device.getByText('car 90%')).toBeVisible();
   });
 });
