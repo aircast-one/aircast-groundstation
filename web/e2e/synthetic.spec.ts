@@ -180,8 +180,8 @@ const NO_VIDEO = 'No video from MockCam 1 · Stream 1-1 · showing synthetic vie
       const picture = await syntheticCanvas(app);
       const [x, y] = [picture.x + picture.width / 2, picture.y + picture.height / 2];
       const coversAimPoint = async () => {
-        const box = (await notice.boundingBox())!;
-        return box.x <= x && x <= box.x + box.width && box.y <= y && y <= box.y + box.height;
+        const box = await notice.boundingBox();
+        return box === null || (box.x <= x && x <= box.x + box.width && box.y <= y && y <= box.y + box.height);
       };
       await expect.poll(coversAimPoint, { timeout: 15_000 }).toBe(false);
       await expect(notice).toBeVisible();
