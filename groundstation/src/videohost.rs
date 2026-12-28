@@ -94,7 +94,7 @@ pub fn settings_from(
         pip_shown: false,
         backup: crate::settings::PLAYS_A_BACKUP && flag("backupVideo", true),
         stream_enabled: flag("streamEnabled", true),
-        low_latency: flag("lowLatencyMode", false),
+        low_latency: flag("lowLatencyMode", true),
         save_path_set: false,
         recording_format_valid: false,
         rtsp_timeout_s: u32::try_from(number("rtspTimeout", 8)).unwrap_or(8),

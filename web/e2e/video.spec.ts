@@ -52,7 +52,7 @@ test('a WHEP camera whose WebRTC never connects over the link falls back to the 
   await expect(note, 'this link still cannot carry WebRTC, so one more failed attempt goes straight back to buffered').toBeVisible({ timeout: 90_000 });
 });
 
-test('a browser starts with low latency on, and turning it off buffers the picture for a jumpy link', async ({ app }) => {
+test('video starts with low latency on, and turning it off buffers the picture for a jumpy link', async ({ app }) => {
   await addVideoSource(app, /^WebRTC \(WHEP\)/, WHEP_STREAM);
   const buffer = async () => ((await coreView(app, 'view.video')) as { whepBufferMs?: number } | null)?.whepBufferMs ?? null;
   await expect.poll(buffer).toBe(0);
