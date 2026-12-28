@@ -13,6 +13,7 @@ pub const DEPS: &[&str] = &[
     LENS_CHANGED,
     "vehicle.cameraManager.currentCameraInstance.modelName",
     "vehicle.cameraManager.currentCameraInstance.zoomLevel",
+    "vehicle.cameraManager.currentCameraInstance.lensZoomLevel",
     "settings.gimbalControllerSettings.cameraHFov",
     "settings.gimbalControllerSettings.cameraVFov",
 ];
@@ -218,7 +219,7 @@ struct Lens {
 }
 
 fn lens(backend: &dyn Backend) -> Lens {
-    let camera = backend.value_fields(CAMERA, "modelName,zoomLevel");
+    let camera = backend.value_fields(CAMERA, "modelName,zoomLevel,lensZoomLevel");
     let model = camera
         .get("modelName")
         .and_then(Value::as_str)
@@ -227,7 +228,9 @@ fn lens(backend: &dyn Backend) -> Lens {
         .map(str::to_uppercase);
     Lens {
         model,
-        zoom: number(&camera, "zoomLevel").unwrap_or(0.0),
+        zoom: number(&camera, "lensZoomLevel")
+            .or(number(&camera, "zoomLevel"))
+            .unwrap_or(0.0),
     }
 }
 

@@ -1490,6 +1490,10 @@ fn camera_instance(
         ("hasZoom", json!(flag(CAP_HAS_BASIC_ZOOM))),
         (
             "zoomLevel",
+            json!(camera.zoom_shown().filter(|z| z.is_finite()).unwrap_or(0.0)),
+        ),
+        (
+            "lensZoomLevel",
             json!(camera.zoom_percent.filter(|z| z.is_finite()).unwrap_or(0.0)),
         ),
         ("hasTracking", json!(tracking)),
