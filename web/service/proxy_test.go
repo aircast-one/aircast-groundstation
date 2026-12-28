@@ -2,7 +2,9 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -105,5 +107,44 @@ func TestTheProxyAlwaysSaysItCarriesSomeoneElsesCall(t *testing.T) {
 	}
 	if got := send(t, http.MethodGet, srv.URL+"/fly/proxy", "", ProxyTarget, upstream.URL).body; got == "" {
 		t.Error("a call without a visitor's address passes for a program on the device")
+	}
+}
+
+func TestTheProxyReachesTheDeviceUnderItsOwnName(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, r.Host+r.URL.Path+" for "+r.Header.Get(forwardedFor))
+	}))
+	t.Cleanup(upstream.Close)
+	_, port, err := net.SplitHostPort(upstream.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := proxyServer(t)
+	for _, host := range []string{"falcon.local:" + port, "Falcon.local:" + port} {
+		r := send(t, http.MethodGet, srv.URL+"/fly/proxy", "", ProxyTarget, "http://"+host+"/api/v1/roles", forwardedFor, "192.168.1.7")
+		if want := host + "/api/v1/roles for 192.168.1.7"; r.status != http.StatusOK || r.body != want {
+			t.Errorf("%s answered %d %q, want %q", host, r.status, r.body, want)
+		}
+	}
+}
+
+func TestOnlyTheDevicesOwnNameLeadsBackToIt(t *testing.T) {
+	falcon := func() (string, error) { return "falcon", nil }
+	for address, want := range map[string]string{
+		"falcon.local:80":    "127.0.0.1:80",
+		"falcon.local:8889":  "127.0.0.1:8889",
+		"falcon2.local:80":   "falcon2.local:80",
+		"my.falcon.local:80": "my.falcon.local:80",
+		"falcon.example:80":  "falcon.example:80",
+		"192.168.1.101:80":   "192.168.1.101:80",
+		"[fe80::1]:80":       "[fe80::1]:80",
+	} {
+		if got := ownAddress(falcon, address); got != want {
+			t.Errorf("%s is dialled at %s, want %s", address, got, want)
+		}
+	}
+	nameless := func() (string, error) { return "", errors.New("no name") }
+	if got := ownAddress(nameless, ".local:80"); got != ".local:80" {
+		t.Errorf("a device without a name dialled %s", got)
 	}
 }
