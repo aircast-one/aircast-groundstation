@@ -80,7 +80,7 @@ pub fn offline(
     let stalled = stalled_for(&connecting);
     let on_device = connected.is_some_and(|l| l["device"] == true);
     let answered = connected.is_some_and(|l| l["type"] != "udp");
-    let no_autopilot = stalled && on_device && answered;
+    let no_autopilot = stalled && on_device && answered && !unreachable;
     let watching = !watched.is_empty();
     let watched_links = watched.join(", ");
     let state = |failed: &'static str| match (
@@ -308,6 +308,33 @@ mod tests {
             quiet.footnote,
             "No telemetry from 10.0.0.9:5760 yet. Check the port is the drone's MAVLink port."
         );
+    }
+
+    #[test]
+    fn a_device_page_that_cannot_reach_its_telemetry_does_not_blame_the_flight_controller() {
+        let Value::Object(fields) = link(
+            "Aircast aircast",
+            true,
+            "No MAVLink WebSocket answered at ws://localhost:8801/mavlink",
+            "",
+        ) else {
+            unreachable!()
+        };
+        let unanswered = Value::Object(
+            fields
+                .into_iter()
+                .chain([("device".to_string(), json!(true))])
+                .collect(),
+        );
+        let shown = offline(&[unanswered], &[], |_| true);
+        assert_eq!(
+            (shown.title.as_str(), shown.footnote.as_str()),
+            (
+                "Can't Connect",
+                "Can't reach Aircast aircast. Check its address and that the aircraft is on."
+            )
+        );
+        assert!(!shown.no_autopilot);
     }
 
     #[test]

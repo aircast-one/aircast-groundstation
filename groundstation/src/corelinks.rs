@@ -493,10 +493,7 @@ fn remove(index: usize) -> bool {
     let Some(entry) = listed().into_iter().nth(index) else {
         return false;
     };
-    let hooks = *HOOKS.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((id, (_, close))) = state_of(&entry.config.name, &live()).link.zip(hooks) {
-        close(id);
-    }
+    close_live(&entry.config.name);
     with_saved(|entries| entries.retain(|e| e.config.name != entry.config.name));
     DYNAMIC
         .lock()
@@ -1077,10 +1074,37 @@ fn open_in_background(
 }
 
 fn reopen(entry: &Entry) {
-    let owned = entry.clone();
+    let name = entry.config.name.clone();
     let _ = open_in_background(&entry.config.name, move || {
-        open_entry(&owned, false);
+        open_wanted(
+            &|| known().into_iter().find(|e| e.config.name == name),
+            &|entry| open_entry(entry, false),
+            &|| close_live(&name),
+        );
     });
+}
+
+fn open_wanted(
+    wanted: &impl Fn() -> Option<Entry>,
+    open: &impl Fn(&Entry) -> bool,
+    close: &impl Fn(),
+) -> bool {
+    let Some(entry) = wanted() else {
+        return false;
+    };
+    let opened = open(&entry);
+    if wanted().as_ref() == Some(&entry) {
+        return opened;
+    }
+    close();
+    open_wanted(wanted, open, close)
+}
+
+fn close_live(name: &str) {
+    let hooks = *HOOKS.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((id, (_, close))) = state_of(name, &live()).link.zip(hooks) {
+        close(id);
+    }
 }
 
 fn open_entry(entry: &Entry, asked: bool) -> bool {
@@ -2080,6 +2104,42 @@ mod tests {
             Some(("Sign in to your Aircast account.".into(), "editAddress")),
             "the Connect button otherwise does nothing visible while the link retries"
         );
+    }
+
+    #[test]
+    fn a_link_given_another_address_while_it_opens_ends_up_on_the_new_one() {
+        let old = serial_entry("Moved link test", "/dev/cu.old", 57600);
+        let new = serial_entry("Moved link test", "/dev/cu.new", 57600);
+        let settle = |before: Option<&Entry>, after: Option<&Entry>| {
+            let wanted = std::cell::RefCell::new(before.cloned());
+            let seen = std::cell::RefCell::new(Vec::new());
+            let opened = open_wanted(
+                &|| wanted.borrow().clone(),
+                &|entry| {
+                    seen.borrow_mut().push(Some(entry.clone()));
+                    wanted.replace(after.cloned());
+                    true
+                },
+                &|| seen.borrow_mut().push(None),
+            );
+            (opened, seen.into_inner())
+        };
+        assert_eq!(
+            settle(Some(&old), Some(&new)),
+            (true, vec![Some(old.clone()), None, Some(new.clone())]),
+            "the page corrects the address another page saved while the core still dials it"
+        );
+        assert_eq!(
+            settle(Some(&new), Some(&new)),
+            (true, vec![Some(new.clone())]),
+            "an unchanged link is opened once and left alone"
+        );
+        assert_eq!(
+            settle(Some(&old), None),
+            (false, vec![Some(old), None]),
+            "a link removed while it opens does not stay open"
+        );
+        assert_eq!(settle(None, None), (false, vec![]));
     }
 
     #[test]

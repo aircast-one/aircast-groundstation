@@ -414,3 +414,12 @@ test('settings live on the device, so another address or browser for it opens wi
   await expect(other.getByRole('switch', { name: 'Show nearby aircraft (ADS-B)' })).toBeChecked();
   await elsewhere.close();
 });
+
+const savedElsewhere = (url: string): string => ['[LinkConfigurations]', 'Link0\\auto="true"', 'Link0\\high_latency="false"', 'Link0\\name="Aircast e2e-device"', 'Link0\\type="7"', `Link0\\url="${url}"`, 'count="1"', ''].join('\n');
+
+test('a device page connects to its device when another address for it saved the link last', async ({ device }) => {
+  await device.goto('about:blank');
+  await fetch(`${DEVICE}/fly/settings`, { method: 'PUT', body: JSON.stringify({ text: savedElsewhere('ws://localhost:1/mavlink') }) });
+  await device.goto(`${DEVICE}/fly/`);
+  await expect(device.getByRole('button', { name: /Change flight mode/ }).first()).toBeVisible({ timeout: 20_000 });
+});
