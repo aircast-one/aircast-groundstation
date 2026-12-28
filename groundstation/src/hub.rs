@@ -8620,7 +8620,9 @@ impl Hub {
         let Some(vehicle) = self.vehicles.get_mut(&id) else {
             return Vec::new();
         };
-        if !matches!(message, MavMessage::RADIO_STATUS(_)) {
+        if header.component_id == vehicle.component
+            && !matches!(message, MavMessage::RADIO_STATUS(_))
+        {
             vehicle.note_link(origin.link, now_ms);
         }
         if vehicle.is_standby(origin.link) {
@@ -12572,6 +12574,47 @@ mod tests {
             !hub.active().unwrap().connection_lost,
             "a high-latency link is never counted lost"
         );
+    }
+
+    #[test]
+    fn a_camera_and_gimbal_do_not_keep_a_silent_autopilot_in_contact() {
+        let mut hub = Hub::default();
+        let from = |component_id| MavHeader {
+            system_id: 1,
+            component_id,
+            sequence: 0,
+        };
+        let heartbeat = copter_heartbeat(0, false);
+        hub.on_frame(origin(0), &from(1), &heartbeat, 0, 0);
+        (1..=6).for_each(|second| {
+            [100, 154].iter().for_each(|component| {
+                hub.on_frame(
+                    origin(0),
+                    &from(*component),
+                    &MavMessage::HEARTBEAT(Default::default()),
+                    0,
+                    second * 1_000,
+                );
+            });
+            hub.check_links(second * 1_000, &LinkKinds::default());
+        });
+        assert!(
+            hub.active().unwrap().connection_lost,
+            "only the autopilot proves the vehicle is alive"
+        );
+        hub.on_frame(
+            origin(0),
+            &from(100),
+            &MavMessage::HEARTBEAT(Default::default()),
+            0,
+            6_100,
+        );
+        assert!(
+            hub.active().unwrap().connection_lost,
+            "a camera does not bring the vehicle back"
+        );
+        hub.on_frame(origin(0), &from(1), &heartbeat, 0, 6_200);
+        assert!(!hub.active().unwrap().connection_lost);
     }
 
     #[test]
