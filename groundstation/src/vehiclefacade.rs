@@ -1278,9 +1278,10 @@ fn real_camera_op(name: &str, args: &str) -> Option<Value> {
             None => json!({ "op": "toggleMode" }),
         },
         "resetSettings" => json!({ "op": "reset" }),
-        "stepZoom" => {
-            json!({ "op": "step", "axis": "zoom", "direction": given.get(0).and_then(Value::as_i64).unwrap_or(0) })
+        "startZoom" => {
+            json!({ "op": "slew", "axis": "zoom", "direction": given.get(0).and_then(Value::as_i64).unwrap_or(0).signum() })
         }
+        "stopZoom" => json!({ "op": "slew", "axis": "zoom", "direction": 0 }),
         "formatCard" => {
             json!({ "op": "format", "storage": given.get(0).and_then(Value::as_u64).unwrap_or(1) })
         }
@@ -4150,9 +4151,13 @@ mod tests {
             "anything else is left to the host"
         );
         assert_eq!(
-            real_camera_op("stepZoom", "[-9]"),
-            Some(json!({ "op": "step", "axis": "zoom", "direction": -9 })),
-            "the pinch area's stepZoom goes out as ZOOM_TYPE_STEP"
+            real_camera_op("startZoom", "[-1]"),
+            Some(json!({ "op": "slew", "axis": "zoom", "direction": -1 })),
+            "a pinch zooms for as long as it is held, so it goes out as ZOOM_TYPE_CONTINUOUS"
+        );
+        assert_eq!(
+            real_camera_op("stopZoom", "[]"),
+            Some(json!({ "op": "slew", "axis": "zoom", "direction": 0 }))
         );
     }
 
