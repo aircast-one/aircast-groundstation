@@ -59,6 +59,17 @@ Installers for macOS, Windows, and Android are on the [**Releases**](https://git
 | Android | `android/` | `just android`, `just android-checks` |
 | iOS | `ios/` | `just ios`, `just ios-checks` |
 
+### Run the web app on your own server
+
+You can host the web app at your own address and reach your drones over your own VPN, without Aircast Cloud. Docker is all you need to build it:
+
+```bash
+docker build -f web/selfhost.Dockerfile -t ground-station .
+docker run -d --name ground-station -p 127.0.0.1:8080:80 ground-station
+```
+
+The app is now at `http://localhost:8080`. A drone accepts only fly.aircast.one until you add your address to it, and your address needs HTTPS. [**Run the web ground station on your own server**](https://aircast.one/docs/fly/self-host?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation) has all the steps.
+
 ### Build with your own modules
 
 `modules.txt` lists the modules compiled into the app, one per line. Remove a line to leave that module out, then build any of the apps above.
