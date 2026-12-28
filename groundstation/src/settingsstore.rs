@@ -155,6 +155,10 @@ fn platform_meta(group: &str, fact: &str, meta: MetaData) -> MetaData {
             )))),
             ..meta
         },
+        ("Video", "lowLatencyMode") => MetaData {
+            default: Some(json!(cfg!(target_family = "wasm"))),
+            ..meta
+        },
         ("FlightMap", "mapProvider") => MetaData {
             enums: text_enums(crate::maptypes::map_provider_list()),
             ..meta

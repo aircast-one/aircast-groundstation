@@ -94,6 +94,8 @@ export const whepRestarts = (view: Json | null, channel: number): number => {
   return typeof restarts === 'number' ? restarts : 0;
 };
 
+export const whepBufferMs = (view: Json | null): number => optInt(view, 'whepBufferMs');
+
 export const whepToken = (view: Json | null, channel: number): string | null => {
   const token = optJSONArray(view, 'whepTokens')?.[channel];
   return typeof token === 'string' ? token : null;

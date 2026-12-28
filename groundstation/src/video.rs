@@ -263,6 +263,7 @@ pub fn video_view(backend: &dyn Backend, _args: &[String]) -> Value {
         "whepEndpoints": crate::videohost::whep_endpoints(),
         "hlsEndpoints": crate::videohost::hls_endpoints(),
         "streamUris": crate::videohost::stream_uris(),
+        "whepBufferMs": crate::videohost::whep_buffer(),
         "whepRestarts": crate::videohost::whep_restarts(),
         "whepTokens": crate::videohost::whep_tokens(),
         "deviceCamera": crate::videohost::device_camera(),

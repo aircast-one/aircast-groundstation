@@ -764,6 +764,7 @@ fn object(host: &Host) -> Value {
         "whepEndpoints": (0..VIDEO_CHANNELS).map(|channel| whep_for(host, channel)).collect::<Vec<_>>(),
         "hlsEndpoints": (0..VIDEO_CHANNELS).map(|channel| hls_for(host, channel)).collect::<Vec<_>>(),
         "streamUris": (0..VIDEO_CHANNELS).map(|channel| stream_for(host, channel)).collect::<Vec<_>>(),
+        "whepBufferMs": whep_buffer_ms(state.settings.low_latency, setting("rtpJitterLatencyMs").as_i64()),
         "whepRestarts": host.channels.iter().map(|channel| channel.restarts).collect::<Vec<_>>(),
         "whepTokens": (0..VIDEO_CHANNELS).map(|channel| whep_for(host, channel).and_then(|url| viewer_token(&url))).collect::<Vec<_>>(),
         "deviceCamera": crate::videostate::device_camera(&uri),
@@ -833,6 +834,19 @@ pub fn stream_uris() -> Value {
 
 pub fn whep_tokens() -> Value {
     get("video.whepTokens")
+        .and_then(|value| value.get("value").cloned())
+        .unwrap_or(Value::Null)
+}
+
+pub fn whep_buffer_ms(low_latency: bool, configured_ms: Option<i64>) -> i64 {
+    match low_latency {
+        true => 0,
+        false => configured_ms.unwrap_or(150),
+    }
+}
+
+pub fn whep_buffer() -> Value {
+    get("video.whepBufferMs")
         .and_then(|value| value.get("value").cloned())
         .unwrap_or(Value::Null)
 }
@@ -1684,6 +1698,18 @@ mod tests {
             stream_problem(&back, 0, 0, "the pipeline refused to play"),
             "This device's camera would not open. Allow camera access, and close any other app using it."
         );
+    }
+
+    #[test]
+    fn a_browser_buffers_webrtc_video_only_with_low_latency_off() {
+        let buffer = |low_latency: bool| {
+            let mut host = Host::default();
+            host.state.settings.low_latency = low_latency;
+            object(&host)["whepBufferMs"].clone()
+        };
+        assert_eq!([buffer(true), buffer(false)], [json!(0), json!(150)]);
+        assert_eq!(whep_buffer_ms(false, Some(80)), 80);
+        assert_eq!(whep_buffer_ms(true, Some(80)), 0);
     }
 
     #[test]

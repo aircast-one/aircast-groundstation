@@ -52,6 +52,22 @@ test('a WHEP camera whose WebRTC never connects over the link falls back to the 
   await expect(note, 'this link still cannot carry WebRTC, so one more failed attempt goes straight back to buffered').toBeVisible({ timeout: 90_000 });
 });
 
+test('a browser starts with low latency on, and turning it off buffers the picture for a jumpy link', async ({ app }) => {
+  await addVideoSource(app, /^WebRTC \(WHEP\)/, WHEP_STREAM);
+  const buffer = async () => ((await coreView(app, 'view.video')) as { whepBufferMs?: number } | null)?.whepBufferMs ?? null;
+  await expect.poll(buffer).toBe(0);
+  await openMenu(app, 'Settings');
+  await app.getByPlaceholder('Search settings').fill('low latency');
+  const lowLatency = app.getByRole('switch', { name: 'Low latency mode' });
+  await expect(lowLatency).toBeChecked();
+  await lowLatency.click();
+  await expect(lowLatency).not.toBeChecked();
+  await expect.poll(buffer).toBe(150);
+  await closeSettings(app);
+  const video = app.locator('video').first();
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.getVideoPlaybackQuality().totalVideoFrames), { timeout: 30_000 }).toBeGreaterThan(0);
+});
+
 test('the camera chip on the picture opens Video sources in one tap', async ({ app }) => {
   await addVideoSource(app, /^WebRTC \(WHEP\)/, WHEP_STREAM);
   await app.getByRole('button', { name: /^Cameras, showing/ }).click();
