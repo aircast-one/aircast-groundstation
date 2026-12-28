@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -24,10 +27,26 @@ type Proxy struct {
 	client *http.Client
 }
 
-func NewProxy(log *slog.Logger) *Proxy {
+func NewProxy(hostname func() (string, error), log *slog.Logger) *Proxy {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DisableCompression = true
+	dial := transport.DialContext
+	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		return dial(ctx, network, ownAddress(hostname, address))
+	}
 	return &Proxy{log: log, client: &http.Client{Timeout: proxyTimeout, Transport: transport}}
+}
+
+func ownAddress(hostname func() (string, error), address string) string {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return address
+	}
+	name, err := hostname()
+	if err != nil || !strings.EqualFold(host, name+".local") {
+		return address
+	}
+	return net.JoinHostPort("127.0.0.1", port)
 }
 
 func (p *Proxy) Forward(w http.ResponseWriter, r *http.Request) error {

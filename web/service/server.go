@@ -31,7 +31,7 @@ func Handler(cfg Config) http.Handler {
 	settings := NewSettings(filepath.Join(cfg.State, "settings.json"))
 	mux.Handle("GET /fly/settings", handler(settings.Get))
 	mux.Handle("PUT /fly/settings", handler(settings.Put))
-	proxy := handler(NewProxy(cfg.Log).Forward)
+	proxy := handler(NewProxy(cfg.Hostname, cfg.Log).Forward)
 	mux.Handle("GET /fly/proxy", proxy)
 	mux.Handle("POST /fly/proxy", proxy)
 	mux.Handle("GET /fly/socket", NewRelay(net.JoinHostPort("", port(cfg.Core)), ":443"))
