@@ -48,6 +48,24 @@ test('the zoom slider let go at full zoom leaves a slow lens to zoom all the way
   await expect(zoom, 'the mock lens takes four seconds to zoom in; a reading taken on the way must never go back out as a new zoom').toHaveText('100%', { timeout: 20_000 });
 });
 
+test('the zoom slider stays where it was let go while a slow lens catches up', async ({ app }) => {
+  await connectMock(app, ['Enable camera']);
+  const zoom = app.getByRole('button', { name: /^Zoom \d+%$/ });
+  await expect(zoom).toHaveText('1%');
+  await zoom.click();
+  const slider = app.getByRole('slider', { name: 'Zoom' });
+  await slider.focus();
+  await app.keyboard.press('End');
+  await expect(zoom).toHaveText('100%', { timeout: 1000 });
+  const seen = await app.evaluate(async () => {
+    const text = () => [...document.querySelectorAll('button')].map((it) => it.textContent ?? '').find((it) => /^\d+%$/.test(it));
+    const sample = async (left: number): Promise<(string | undefined)[]> =>
+      left === 0 ? [] : [text(), ...(await new Promise((next) => setTimeout(next, 100)).then(() => sample(left - 1)))];
+    return sample(25);
+  });
+  expect(new Set(seen), 'the mock lens needs four seconds; the readings on its way never pull the slider back').toEqual(new Set(['100%']));
+});
+
 test('the zoom chip above the shutter stays clear of the speed readings beside the picture', async ({ app }) => {
   await connectMock(app, ['Enable camera']);
   const zoom = await app.getByRole('button', { name: /^Zoom \d+%$/ }).boundingBox();

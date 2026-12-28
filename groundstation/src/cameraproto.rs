@@ -136,6 +136,7 @@ pub const REQUEST_TIMEOUT_MS: u64 = 1000;
 pub const STREAM_DISCOVERY_MS: u64 = 2000;
 pub const SETTINGS_REFRESH_DELAY_MS: u64 = 1000;
 pub const SETTINGS_CHASE_MS: u64 = 30_000;
+pub const ZOOM_SETTLES_AFTER_MS: u64 = 2500;
 const SETTLED_WITHIN_PERCENT: f64 = 0.5;
 pub const RESET_SETTINGS_DELAY_MS: u64 = 2500;
 pub const RESET_ACK_TIMEOUT_MS: u64 = 5000;
@@ -636,6 +637,8 @@ pub struct Camera {
     pub info: Info,
     pub mode: Option<u8>,
     pub zoom_percent: Option<f64>,
+    zoom_asked: Option<f64>,
+    zoom_moved_ms: u64,
     pub focus_percent: Option<f64>,
     pub photo_status: Option<u8>,
     pub video_status: Option<u8>,
@@ -678,6 +681,8 @@ impl Camera {
             info,
             mode: None,
             zoom_percent: None,
+            zoom_asked: None,
+            zoom_moved_ms: 0,
             focus_percent: None,
             photo_status: None,
             video_status: None,
@@ -868,6 +873,7 @@ impl Camera {
     }
 
     fn hold_zoom(&mut self, direction: i32, now_ms: u64) -> Command {
+        self.zoom_asked = None;
         self.zoom_hold = Some(ZoomHold {
             direction,
             since_ms: now_ms,
@@ -1094,6 +1100,10 @@ impl Camera {
         }
     }
 
+    pub fn zoom_shown(&self) -> Option<f64> {
+        self.zoom_asked.or(self.zoom_percent)
+    }
+
     fn adopt_mode(&mut self, mode: u8, now_ms: u64) {
         self.commanded.mode = None;
         if self.mode != Some(mode) {
@@ -1121,7 +1131,17 @@ impl Camera {
         let chasing = self
             .settings_chase_until
             .is_some_and(|until| now_ms < until);
-        if chasing && (moved(self.zoom_percent, zoom) || moved(self.focus_percent, focus)) {
+        let zoom_moved = moved(self.zoom_percent, zoom);
+        if zoom_moved {
+            self.zoom_moved_ms = now_ms;
+        }
+        let zoom_settled = now_ms.saturating_sub(self.zoom_moved_ms) >= ZOOM_SETTLES_AFTER_MS;
+        self.zoom_asked = self.zoom_asked.filter(|asked| {
+            chasing && !zoom_settled && moved(Some(*asked), zoom.or(self.zoom_percent))
+        });
+        let travelling =
+            zoom_moved || moved(self.focus_percent, focus) || self.zoom_asked.is_some();
+        if chasing && travelling {
             self.settings_refresh = self
                 .settings_refresh
                 .or(Some(now_ms + SETTINGS_REFRESH_DELAY_MS));
@@ -1297,6 +1317,7 @@ impl Camera {
             (RESULT_ACCEPTED, CMD_SET_CAMERA_MODE) => {
                 self.settings_refresh = Some(now_ms + SETTINGS_REFRESH_DELAY_MS)
             }
+            (_, CMD_SET_CAMERA_ZOOM) => self.zoom_asked = None,
             (_, CMD_SET_CAMERA_MODE) => self.commanded.mode = None,
             (_, CMD_VIDEO_START_CAPTURE | CMD_VIDEO_STOP_CAPTURE) => {
                 self.commanded.video_status = None
@@ -1839,6 +1860,8 @@ impl Cameras {
         let camera = self.act(axis.action())?;
         if axis == Axis::Zoom {
             camera.zoom_hold = None;
+            camera.zoom_asked = (kind == LEVEL_TYPE_RANGE).then_some(value);
+            camera.zoom_moved_ms = now_ms;
         }
         let sent = command(
             camera.compid,
@@ -3155,6 +3178,84 @@ mod tests {
         assert!(
             ticks(&mut cameras, 200, 5, REQUEST_TIMEOUT_MS).is_empty(),
             "the settings that arrived stopped the asking"
+        );
+    }
+
+    fn zoom_reads(cameras: &mut Cameras, percent: f64, at_ms: u64) -> Option<f64> {
+        cameras.on_camera_settings(
+            CAMERA,
+            SettingsReport {
+                mode_id: MODE_VIDEO,
+                zoom_percent: percent,
+                focus_percent: 10.0,
+            },
+            at_ms,
+        );
+        cameras.camera(CAMERA).unwrap().zoom_shown()
+    }
+
+    fn zoom_asked_for(percent: f64) -> Cameras {
+        let mut cameras = quiet(CAP_HAS_MODES | CAP_HAS_BASIC_ZOOM);
+        zoom_reads(&mut cameras, 1.0, 1_000);
+        cameras.set_level(Axis::Zoom, percent, 10_000).unwrap();
+        cameras.on_command_result(
+            CAMERA,
+            CMD_SET_CAMERA_ZOOM,
+            LEVEL_TYPE_RANGE,
+            RESULT_ACCEPTED,
+            10_000,
+        );
+        cameras
+    }
+
+    #[test]
+    fn a_zoom_asked_for_is_shown_until_the_lens_gets_there() {
+        let mut cameras = zoom_asked_for(83.0);
+        let shown: Vec<Option<f64>> =
+            [(1.0, 10_050), (5.0, 11_000), (65.5, 13_000), (65.5, 14_300)]
+                .into_iter()
+                .map(|(percent, at_ms)| zoom_reads(&mut cameras, percent, at_ms))
+                .collect();
+        assert_eq!(
+            shown,
+            vec![Some(83.0); 4],
+            "a slider let go stays put through a lens that starts slowly and rests before its digital zoom"
+        );
+        assert_eq!(
+            commands(&at(&mut cameras, 14_300 + SETTINGS_REFRESH_DELAY_MS)),
+            vec![(CMD_REQUEST_MESSAGE, MSG_CAMERA_SETTINGS as f64)],
+            "a lens resting short of the zoom asked for is still read"
+        );
+        assert_eq!(zoom_reads(&mut cameras, 82.8, 15_500), Some(82.8));
+        assert_eq!(zoom_reads(&mut cameras, 40.0, 16_000), Some(40.0));
+    }
+
+    #[test]
+    fn a_zoom_the_lens_does_not_reach_gives_way_to_the_reading() {
+        let mut short = zoom_asked_for(83.0);
+        zoom_reads(&mut short, 65.5, 12_000);
+        assert_eq!(
+            zoom_reads(&mut short, 65.5, 12_000 + ZOOM_SETTLES_AFTER_MS),
+            Some(65.5),
+            "a lens that stopped short is shown where it is"
+        );
+
+        let mut held = zoom_asked_for(83.0);
+        held.slew(Axis::Zoom, -1, 11_000).unwrap();
+        assert_eq!(zoom_reads(&mut held, 20.0, 11_100), Some(20.0));
+
+        let mut refused = zoom_asked_for(83.0);
+        refused.on_command_result(
+            CAMERA,
+            CMD_SET_CAMERA_ZOOM,
+            LEVEL_TYPE_RANGE,
+            RESULT_FAILED,
+            10_100,
+        );
+        assert_eq!(
+            refused.camera(CAMERA).unwrap().zoom_shown(),
+            Some(1.0),
+            "a refused zoom is not shown as if it had been taken"
         );
     }
 
