@@ -249,6 +249,26 @@ hosted('an app served elsewhere moves to the https address the device names, so 
   await Promise.all([app.waitForEvent('load'), app.getByRole('button', { name: 'Disconnect' }).click()]);
 });
 
+const DEVICE_FEED = /\/api\/v1\/views\/aircraft\/events$/;
+
+const turn = (page: Page, state: DocumentVisibilityState) =>
+  page.evaluate((visibility) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+
+test('a hidden tab lets go of the device feed, which would otherwise use up the connections a new tab needs, and follows it again once shown', async ({ page, device }) => {
+  const feed = page.waitForRequest(DEVICE_FEED);
+  await device.reload();
+  const held = await feed;
+  const released = page.waitForEvent('requestfailed', { predicate: (request) => request === held, timeout: 15_000 });
+  await turn(device, 'hidden');
+  await released;
+  const followed = page.waitForRequest(DEVICE_FEED, { timeout: 15_000 });
+  await turn(device, 'visible');
+  await followed;
+});
+
 const handoffPrompt = (page: Page) => page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Connect to this device?' }) });
 
 const passWelcome = (page: Page) =>

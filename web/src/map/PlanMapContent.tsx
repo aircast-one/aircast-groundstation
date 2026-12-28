@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type Json, has, isNull, jsonStrings, optBoolean, optInt, optJSONArray, optJSONObject, optText } from '@/bridge/Json';
 import { useEscapeHandler, useLaunchedEffect } from '@/kotlin/Compose';
+import { usePageShown } from '@/kotlin/PageShown';
 import { openDocuments } from '@/kotlin/Platform';
 import { delay, format } from '@/kotlin/Std';
 import { useValue } from '@/kotlin/State';
@@ -198,13 +199,6 @@ const useMeasuredHeight = (): readonly [(element: HTMLElement | null) => (() => 
   }, []);
   return [ref, height] as const;
 };
-
-const subscribeVisibility = (listener: () => void) => {
-  document.addEventListener('visibilitychange', listener);
-  return () => document.removeEventListener('visibilitychange', listener);
-};
-
-const useDocumentStarted = (): boolean => useSyncExternalStore(subscribeVisibility, () => document.visibilityState !== 'hidden', () => true);
 
 const FenceHeading = ({ text }: { text: string }) => (
   <Text typography="titleSmall" className="block w-full px-1 pb-1 pt-2">
@@ -567,7 +561,7 @@ export const PlanMapContent = ({
     waitingPick.value = item === undefined ? null : { item, revision: planRevision };
   };
 
-  const started = useDocumentStarted();
+  const started = usePageShown();
   useLaunchedEffect([started], async (scope) => {
     if (!started) return;
     const poll = async (): Promise<void> => {
