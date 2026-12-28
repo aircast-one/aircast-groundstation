@@ -29,6 +29,7 @@ const SECURE_ORIGIN = `https://localhost:${DEVICE_TLS_PORT}`;
 const VITE = Number(process.env.E2E_PORT ?? 8800);
 const HOME = { lat: 47.3977, lon: 8.5456 };
 const TICK_MS = 250;
+const VIEW_MS = 1000;
 const UPLINK_WIFI = 2;
 const UPLINK_LTE = 3;
 const UPLINK_STARLINK = 4;
@@ -177,7 +178,10 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   if (url.pathname === '/api/v1/views/aircraft') return json(response, 200, AIRCRAFT);
   if (url.pathname === '/api/v1/views/aircraft/events') {
     response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-    return void response.write(`data: ${JSON.stringify(AIRCRAFT)}\n\n`);
+    const send = () => response.write(`data: ${JSON.stringify(AIRCRAFT)}\n\n`);
+    const timer = setInterval(send, VIEW_MS);
+    response.on('close', () => clearInterval(timer));
+    return void send();
   }
   if (url.pathname === '/stats') return json(response, 200, { ...seen, store });
   if (url.pathname.startsWith('/fly/files/') || url.pathname === '/fly/files') return void files(request, response, url);

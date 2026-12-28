@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { type Json, opt, optBoolean, optJSONObject, optText, parseJson } from '@/bridge/Json';
 import { Qgc } from '@/bridge/Qgc';
-import { useQgcPath } from '@/bridge/QgcState';
+import { useQgcPathHoldingLast } from '@/bridge/QgcState';
 import { call } from '@/core/client';
+import { usePageShown } from '@/kotlin/PageShown';
 import { openUri } from '@/kotlin/Platform';
 
 export const DEVICE_CONNECT = 'device.connect';
@@ -19,7 +20,7 @@ export const deviceReading = (json: Json | null): DeviceReading => ({
 });
 
 export const useDeviceReading = (): DeviceReading => {
-  const json = useQgcPath(DEVICE_VIEW);
+  const json = useQgcPathHoldingLast(DEVICE_VIEW, usePageShown());
   return useMemo(() => deviceReading(json), [json]);
 };
 

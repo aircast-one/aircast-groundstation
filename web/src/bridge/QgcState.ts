@@ -4,11 +4,12 @@ import { type Json, optArrayText } from './Json';
 
 export const settingControl = (factPath: string): string => `view.control(${factPath})`;
 
-export const useQgcPath = (path: string): Json | null => {
+export const useQgcPath = (path: string, watching = true): Json | null => {
   useEffect(() => {
+    if (!watching) return undefined;
     Qgc.watch([path]);
     return () => Qgc.unwatch([path]);
-  }, [path]);
+  }, [path, watching]);
   return useSyncExternalStore(
     (listener) => Qgc.subscribe(path, listener),
     () => Qgc.path(path),
@@ -20,8 +21,8 @@ export const useQgcDerived = <T,>(path: string, read: (json: Json | null) => T):
   return useMemo(() => read(json), [json, read]);
 };
 
-export const useQgcPathHoldingLast = (path: string): Json | null => {
-  const current = useQgcPath(path);
+export const useQgcPathHoldingLast = (path: string, watching = true): Json | null => {
+  const current = useQgcPath(path, watching);
   const last = useRef<Json | null>(null);
   const held = current ?? last.current;
   last.current = held;
