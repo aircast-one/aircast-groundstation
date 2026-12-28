@@ -22,6 +22,7 @@ const (
 	forwardedFor   = "X-Forwarded-For"
 	forwardedProto = "X-Forwarded-Proto"
 	webrtcPort     = "8889"
+	mavlinkPath    = "/fly/mavlink"
 	coreTimeout    = 5 * time.Second
 	coreLimit      = 4 << 20
 )
@@ -99,10 +100,18 @@ func catchAll(path string) bool {
 }
 
 func cameraURL(r *http.Request, name string) string {
+	return addressUsed(r).cameras + url.PathEscape(name) + "/whep"
+}
+
+type address struct {
+	page, mavlink, cameras string
+}
+
+func addressUsed(r *http.Request) address {
 	if r.Header.Get(forwardedProto) == "https" {
-		return "https://" + r.Host + "/media/" + url.PathEscape(name) + "/whep"
+		return address{page: "https://" + r.Host, mavlink: "wss://" + r.Host + mavlinkPath, cameras: "https://" + r.Host + "/media/"}
 	}
-	return "http://" + net.JoinHostPort(hostOnly(r.Host), webrtcPort) + "/" + url.PathEscape(name) + "/whep"
+	return address{page: "http://" + r.Host, mavlink: "ws://" + r.Host + mavlinkPath, cameras: "http://" + net.JoinHostPort(hostOnly(r.Host), webrtcPort) + "/"}
 }
 
 func hostOnly(hostport string) string {

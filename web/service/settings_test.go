@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -62,5 +63,60 @@ func TestSettingsRefuseMalformedBodiesAndHugeOnes(t *testing.T) {
 	}
 	if got := send(t, http.MethodGet, srv.URL+"/fly/settings", ""); strings.TrimSpace(got.body) != `{"text":""}` {
 		t.Errorf("a refused write landed: %q", got.body)
+	}
+}
+
+func settingsAs(t *testing.T, srv *httptest.Server, method, origin, body string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+"/fly/settings", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	proto, host, _ := strings.Cut(origin, "://")
+	req.Host = host
+	req.Header.Set(forwardedProto, proto)
+	r := do(t, http.DefaultClient, req)
+	if r.status >= http.StatusBadRequest {
+		t.Fatalf("%s from %s = %d %s", method, origin, r.status, r.body)
+	}
+	return r.body
+}
+
+func TestSettingsSavedAtOneAddressOpenAtTheAddressEachVisitorUses(t *testing.T) {
+	saved := func(page, mavlink, cameras string) string {
+		return fmt.Sprintf(`[AircastDevice]
+origin="%s"
+
+[LinkConfigurations]
+Link0\url="%s"
+Link1\url="ws://10.0.0.7/fly/mavlink"
+
+[Video]
+cameras="[{\"name\":\"siyi\",\"url\":\"%ssiyi/whep\"},{\"name\":\"gate\",\"url\":\"rtsp://10.0.0.9/gate\"}]"
+`, page, mavlink, cameras)
+	}
+	visitors := map[string]string{
+		"http://192.168.1.101":       saved("http://192.168.1.101", "ws://192.168.1.101/fly/mavlink", "http://192.168.1.101:8889/"),
+		"http://192.168.1.10":        saved("http://192.168.1.10", "ws://192.168.1.10/fly/mavlink", "http://192.168.1.10:8889/"),
+		"http://127.0.0.1:18080":     saved("http://127.0.0.1:18080", "ws://127.0.0.1:18080/fly/mavlink", "http://127.0.0.1:8889/"),
+		"http://[fe80::1]":           saved("http://[fe80::1]", "ws://[fe80::1]/fly/mavlink", "http://[fe80::1]:8889/"),
+		"https://falcon.tail.ts.net": saved("https://falcon.tail.ts.net", "wss://falcon.tail.ts.net/fly/mavlink", "https://falcon.tail.ts.net/media/"),
+	}
+	srv := settingsServer(t)
+	for writer, text := range visitors {
+		body, err := json.Marshal(settingsText{Text: text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		settingsAs(t, srv, http.MethodPut, writer, string(body))
+		for reader, want := range visitors {
+			var got settingsText
+			if err := json.Unmarshal([]byte(settingsAs(t, srv, http.MethodGet, reader, "")), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Text != want {
+				t.Errorf("saved at %s, opened at %s:\n%s\nwant\n%s", writer, reader, got.Text, want)
+			}
+		}
 	}
 }

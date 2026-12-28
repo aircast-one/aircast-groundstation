@@ -11,6 +11,7 @@ const TAILNET_NO_DEVICE = 'http://localhost:18795';
 const NOBODY_SECURE = 'https://localhost:18796';
 const DETECTING_PORT = 18797;
 const DETECTING = `http://localhost:${DETECTING_PORT}`;
+const SERVICED = 'http://localhost:18798';
 const UPGRADING = 'localhost:18786';
 const SECURE = 'localhost:18785';
 const PLAIN_UPGRADING = 'http://aircast-device.test:18786';
@@ -442,4 +443,44 @@ test('a device page connects to its device when another address for it saved the
   await fetch(`${DEVICE}/fly/settings`, { method: 'PUT', body: JSON.stringify({ text: savedElsewhere('ws://localhost:1/mavlink') }) });
   await device.goto(`${DEVICE}/fly/`);
   await expect(device.getByRole('button', { name: /Change flight mode/ }).first()).toBeVisible({ timeout: 20_000 });
+});
+
+test('a drone opened at a second address connects there at once and lists its camera once, while the first page keeps its own address', async ({ browser }) => {
+  const addresses = [SERVICED, SERVICED.replace('localhost', '127.0.0.1')];
+  await expect.poll(async () => (await fetch(`${SERVICED}/fly/settings`)).status, { timeout: 60_000 }).toBe(200);
+  const open = async (address: string) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const dialled: string[] = [];
+    page.on('websocket', (socket) => {
+      if (socket.url().endsWith('/fly/mavlink')) dialled.push(socket.url());
+    });
+    await page.goto(`${address}/fly/`);
+    await expect(page.getByRole('button', { name: /Change flight mode/ }).first()).toBeVisible({ timeout: 60_000 });
+    return { context, page, dialled, mavlink: `${address.replace('http', 'ws')}/fly/mavlink`, camera: `${address.replace(/:\d+$/, '')}:8889/e2e/whep` };
+  };
+  const cameras = (page: Page) =>
+    page.evaluate(async (module) => {
+      const { Qgc } = (await import(module)) as { Qgc: { get: (path: string) => Promise<{ cameras: { url: string }[] }> } };
+      return (await Qgc.get('view.cameras')).cameras.map(({ url }) => url).filter((url) => url !== '');
+    }, '/src/bridge/Qgc.ts');
+  const setMuted = (page: Page, muted: boolean) =>
+    page.evaluate(async ([module, value]) => {
+      const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
+      await Qgc.set('settings.appSettings.audioMuted', value);
+    }, ['/src/bridge/Qgc.ts', muted] as const);
+  const saved = async () => ((await (await fetch(`${SERVICED}/fly/settings`)).json()) as { text: string }).text;
+
+  const first = await open(addresses[0]);
+  await expect.poll(saved, { timeout: 15_000 }).toContain(first.mavlink);
+  const second = await open(addresses[1]);
+  await setMuted(first.page, true);
+  await expect.poll(saved, { timeout: 15_000 }).toContain('audioMuted="true"');
+  await setMuted(second.page, false);
+  await expect.poll(saved, { timeout: 15_000 }).toContain('audioMuted="false"');
+
+  const visits = [first, second];
+  visits.map(({ dialled, mavlink }) => expect.soft([...new Set(dialled)], 'every address the page dialled').toEqual([mavlink]));
+  await Promise.all(visits.map(async ({ page, camera }) => expect.poll(() => cameras(page), { timeout: 15_000 }).toEqual([camera])));
+  await Promise.all(visits.map(({ context }) => context.close()));
 });
