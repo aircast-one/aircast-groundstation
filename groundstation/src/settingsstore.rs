@@ -1608,7 +1608,7 @@ impl<B: Backend> Backend for Owner<B> {
 
 #[cfg(test)]
 mod tests {
-    const RUNTIME_FIELDS: [(&str, &[&str]); 5] = [
+    const RUNTIME_FIELDS: [(&str, &[&str]); 6] = [
         (
             "appSettings.androidDontSaveToSDCard",
             &["userVisible", "visible"],
@@ -1633,6 +1633,10 @@ mod tests {
         (
             "videoSettings.forceVideoDecoder",
             &["enumStrings", "enumValues"],
+        ),
+        (
+            "videoSettings.lowLatencyMode",
+            &["defaultValue", "defaultValueString", "valueEqualsDefault"],
         ),
     ];
 
@@ -2160,6 +2164,18 @@ mod tests {
             "past the list is not a choice"
         );
         assert_eq!(enum_index_raw(&palette.meta, &json!(-1)), None);
+    }
+
+    #[test]
+    fn video_starts_in_low_latency_mode_until_the_pilot_turns_it_off() {
+        let at = address("settings.videoSettings.lowLatencyMode").unwrap();
+        assert_eq!(held_in(None, at.group, &at.fact, &at.meta), json!(true));
+        let off: BTreeMap<String, Setting> =
+            [(key(at.group, &at.fact), Setting::Text("false".to_string()))].into();
+        assert_eq!(
+            held_in(Some(&off), at.group, &at.fact, &at.meta),
+            json!(false)
+        );
     }
 
     #[test]

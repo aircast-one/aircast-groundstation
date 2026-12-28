@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HIDDEN_GRACE_MS, whepHeaders, whileShown } from './whep';
+import { HIDDEN_GRACE_MS, playWhep, whepHeaders, whileShown } from './whep';
 
 const page = { state: 'visible' as DocumentVisibilityState };
 
@@ -87,4 +87,25 @@ it('a cloud camera is asked for with its viewer token and any other camera witho
   expect(whepHeaders('abc')).toEqual({ Authorization: 'Bearer abc' });
   expect(whepHeaders(null)).toEqual({});
   expect(whepHeaders('')).toEqual({});
+});
+
+it('asks the browser to hold video back only when a buffer is wanted', () => {
+  const receivers: { jitterBufferTarget: number | null }[] = [];
+  class Peer extends EventTarget {
+    iceGatheringState = 'complete';
+    addTransceiver() {
+      const receiver = { jitterBufferTarget: null };
+      receivers.push(receiver);
+      return { receiver };
+    }
+    createOffer = () => new Promise(() => undefined);
+    close = () => undefined;
+  }
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  page.state = 'visible';
+  const video = document.createElement('video');
+  playWhep(video, 'http://drone/whep', () => undefined)();
+  playWhep(video, 'http://drone/whep', () => undefined, () => null, 150)();
+  expect(receivers.map((it) => it.jitterBufferTarget)).toEqual([null, 150]);
+  vi.unstubAllGlobals();
 });

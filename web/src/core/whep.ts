@@ -56,10 +56,11 @@ export const whepStats = (inbound: InboundVideo, oldest: WhepCounters | null): W
 const inboundVideo = (report: RTCStatsReport): InboundVideo | null =>
   ([...report.values()] as (InboundVideo & { type: string; kind?: string })[]).find((stat) => stat.type === 'inbound-rtp' && stat.kind === 'video') ?? null;
 
-const connectWhep = (video: HTMLVideoElement, endpoint: string, report: (reading: PlaybackReport) => void, token: () => string | null): (() => void) => {
+const connectWhep = (video: HTMLVideoElement, endpoint: string, report: (reading: PlaybackReport) => void, token: () => string | null, bufferMs: number): (() => void) => {
   const peer = new RTCPeerConnection();
   const session = { resource: null as string | null, error: '', first: true, stats: null as WhepStats | null, history: [] as readonly WhepCounters[] };
-  peer.addTransceiver('video', { direction: 'recvonly' });
+  const { receiver } = peer.addTransceiver('video', { direction: 'recvonly' });
+  receiver.jitterBufferTarget = bufferMs > 0 ? bufferMs : null;
   peer.ontrack = ({ streams, track }) => {
     video.srcObject = streams[0] ?? new MediaStream([track]);
   };
@@ -117,9 +118,9 @@ export const whileShown = (start: () => () => void, keep: () => boolean, paused:
 
 export const watched = (video: HTMLVideoElement): boolean => document.pictureInPictureElement === video || recordingPicture(video);
 
-export const playWhep = (video: HTMLVideoElement, endpoint: string, report: (reading: PlaybackReport) => void, token: () => string | null = () => null): (() => void) =>
+export const playWhep = (video: HTMLVideoElement, endpoint: string, report: (reading: PlaybackReport) => void, token: () => string | null = () => null, bufferMs = 0): (() => void) =>
   whileShown(
-    () => connectWhep(video, endpoint, report, token),
+    () => connectWhep(video, endpoint, report, token, bufferMs),
     () => watched(video),
     () => report(STOPPED),
   );
