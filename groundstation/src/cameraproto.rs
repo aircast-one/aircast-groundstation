@@ -145,6 +145,10 @@ pub const RECORDING_POLL_MS: u64 = 5000;
 pub const BUSY_POLL_MS: u64 = 1000;
 pub const MODE_CHANGE_POLL_MS: u64 = 1000;
 pub const STALE_MS: u64 = 10_000;
+pub const ZOOM_REPEAT_MS: u64 = 350;
+pub const ZOOM_HELD_AT_MOST_MS: u64 = 30_000;
+pub const ZOOM_STOPS_AT_LEAST: u32 = 3;
+pub const ZOOM_STOPS_AT_MOST: u32 = 30;
 
 pub const MIN_LEVEL_PERCENT: f64 = 0.0;
 pub const MAX_LEVEL_PERCENT: f64 = 100.0;
@@ -618,6 +622,14 @@ impl Pending {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ZoomHold {
+    direction: i32,
+    since_ms: u64,
+    due_ms: u64,
+    stops: u32,
+}
+
 #[derive(Debug)]
 pub struct Camera {
     pub compid: u8,
@@ -638,6 +650,7 @@ pub struct Camera {
     commanded: Commanded,
     outcome: Option<Outcome>,
     unanswered: BTreeMap<u16, u64>,
+    zoom_hold: Option<ZoomHold>,
     last_heartbeat_ms: u64,
     record_since_ms: Option<i64>,
     settings_at_ms: Option<u64>,
@@ -679,6 +692,7 @@ impl Camera {
             commanded: Commanded::default(),
             outcome: None,
             unanswered: BTreeMap::new(),
+            zoom_hold: None,
             last_heartbeat_ms: now_ms,
             record_since_ms: None,
             settings_at_ms: None,
@@ -834,6 +848,58 @@ impl Camera {
             at_ms: now_ms,
         });
         self.unanswered.insert(sent, now_ms);
+    }
+
+    fn send_zoom(&mut self, direction: i32, now_ms: u64) -> Command {
+        self.note_sent(CMD_SET_CAMERA_ZOOM, now_ms);
+        command(
+            self.compid,
+            CMD_SET_CAMERA_ZOOM,
+            [
+                LEVEL_TYPE_CONTINUOUS,
+                f64::from(direction),
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ],
+        )
+    }
+
+    fn hold_zoom(&mut self, direction: i32, now_ms: u64) -> Command {
+        self.zoom_hold = Some(ZoomHold {
+            direction,
+            since_ms: now_ms,
+            due_ms: now_ms + ZOOM_REPEAT_MS,
+            stops: u32::from(direction == 0),
+        });
+        self.send_zoom(direction, now_ms)
+    }
+
+    fn zoom_due(&mut self, now_ms: u64) -> Option<Command> {
+        let hold = self.zoom_hold.filter(|hold| now_ms >= hold.due_ms)?;
+        if hold.direction != 0 {
+            if now_ms.saturating_sub(hold.since_ms) >= ZOOM_HELD_AT_MOST_MS {
+                return Some(self.hold_zoom(0, now_ms));
+            }
+            self.zoom_hold = Some(ZoomHold {
+                due_ms: now_ms + ZOOM_REPEAT_MS,
+                ..hold
+            });
+            return Some(self.send_zoom(hold.direction, now_ms));
+        }
+        let unheard = self.unanswered.contains_key(&CMD_SET_CAMERA_ZOOM);
+        if hold.stops >= ZOOM_STOPS_AT_MOST || (hold.stops >= ZOOM_STOPS_AT_LEAST && !unheard) {
+            self.zoom_hold = None;
+            return None;
+        }
+        self.zoom_hold = Some(ZoomHold {
+            due_ms: now_ms + ZOOM_REPEAT_MS,
+            stops: hold.stops + 1,
+            ..hold
+        });
+        Some(self.send_zoom(0, now_ms))
     }
 
     fn request_settings(&mut self, now_ms: u64) -> Command {
@@ -1008,9 +1074,11 @@ impl Camera {
             .ripe(now_ms)
             .then(|| self.stream_status_due(now_ms))
             .flatten();
+        let zoom = self.zoom_due(now_ms);
         settings
             .into_iter()
             .chain(refresh)
+            .chain(zoom)
             .chain(storage)
             .chain(capture)
             .chain(stream_info)
@@ -1216,7 +1284,10 @@ impl Camera {
             (RESULT_ACCEPTED, CMD_REQUEST_STORAGE_INFORMATION) => self.storage_request.attempts = 0,
             (RESULT_ACCEPTED, CMD_IMAGE_START_CAPTURE) => self.capture.arm(now_ms + BUSY_POLL_MS),
             (RESULT_ACCEPTED, CMD_SET_CAMERA_ZOOM | CMD_SET_CAMERA_FOCUS) => {
-                self.settings_refresh = Some(now_ms + SETTINGS_REFRESH_DELAY_MS);
+                self.settings_refresh = self
+                    .settings_refresh
+                    .filter(|_| self.zoom_hold.is_some())
+                    .or(Some(now_ms + SETTINGS_REFRESH_DELAY_MS));
                 self.settings_chase_until = Some(now_ms + SETTINGS_CHASE_MS);
             }
             (RESULT_ACCEPTED, CMD_STORAGE_FORMAT) => {
@@ -1766,6 +1837,9 @@ impl Cameras {
         now_ms: u64,
     ) -> Result<Vec<Command>, Refusal> {
         let camera = self.act(axis.action())?;
+        if axis == Axis::Zoom {
+            camera.zoom_hold = None;
+        }
         let sent = command(
             camera.compid,
             axis.command(),
@@ -1804,7 +1878,21 @@ impl Cameras {
         direction: i32,
         now_ms: u64,
     ) -> Result<Vec<Command>, Refusal> {
-        self.axis_command(axis, LEVEL_TYPE_CONTINUOUS, f64::from(direction), now_ms)
+        if axis == Axis::Focus {
+            return self.axis_command(axis, LEVEL_TYPE_CONTINUOUS, f64::from(direction), now_ms);
+        }
+        if direction == 0 {
+            let held: Vec<Command> = self
+                .cameras
+                .iter_mut()
+                .filter(|camera| camera.zoom_hold.is_some_and(|hold| hold.direction != 0))
+                .map(|camera| camera.hold_zoom(0, now_ms))
+                .collect();
+            if !held.is_empty() {
+                return Ok(held);
+            }
+        }
+        Ok(vec![self.act(Action::Zoom)?.hold_zoom(direction, now_ms)])
     }
 
     pub fn reset_settings(&mut self, now_ms: u64) -> Result<Vec<Command>, Refusal> {
@@ -2846,6 +2934,134 @@ mod tests {
             cameras.camera(CAMERA).unwrap().photo_status_now(),
             Some(PHOTO_IDLE),
             "the failure past the budget clears the in progress state, which nothing else here would clear"
+        );
+    }
+
+    fn zooms(sent: &[Command]) -> Vec<(f64, f64)> {
+        sent.iter()
+            .filter(|command| command.command == CMD_SET_CAMERA_ZOOM)
+            .map(|command| (command.params[0], command.params[1]))
+            .collect()
+    }
+
+    #[test]
+    fn a_held_zoom_is_repeated_and_its_stop_goes_out_at_once_and_has_the_last_word() {
+        let mut cameras = quiet(CAP_HAS_BASIC_ZOOM);
+        let (zoom_in, stop) = ((LEVEL_TYPE_CONTINUOUS, 1.0), (LEVEL_TYPE_CONTINUOUS, 0.0));
+        assert_eq!(
+            zooms(&cameras.slew(Axis::Zoom, 1, 1000).unwrap()),
+            vec![zoom_in]
+        );
+        assert_eq!(
+            zooms(&ticks(&mut cameras, 1010, 150, 10)),
+            vec![zoom_in; 4],
+            "a lens is kept moving for as long as the pilot holds it"
+        );
+        assert_eq!(
+            zooms(&cameras.slew(Axis::Zoom, 0, 2510).unwrap()),
+            vec![stop]
+        );
+        cameras.on_command_result(
+            CAMERA,
+            CMD_SET_CAMERA_ZOOM,
+            LEVEL_TYPE_CONTINUOUS,
+            RESULT_ACCEPTED,
+            2520,
+        );
+        let after = zooms(&ticks(&mut cameras, 2520, 60, 10));
+        assert_eq!(
+            after,
+            vec![stop],
+            "an answer may belong to a zoom that was overtaken, so the stop is said again"
+        );
+    }
+
+    #[test]
+    fn the_zoom_level_is_still_read_while_a_held_zoom_is_answered() {
+        let mut cameras = quiet(CAP_HAS_BASIC_ZOOM);
+        cameras.slew(Axis::Zoom, 1, 1000).unwrap();
+        let sent: Vec<Command> = (101..300)
+            .flat_map(|tick| {
+                let sent = at(&mut cameras, tick * 10);
+                if !zooms(&sent).is_empty() {
+                    cameras.on_command_result(
+                        CAMERA,
+                        CMD_SET_CAMERA_ZOOM,
+                        LEVEL_TYPE_CONTINUOUS,
+                        RESULT_ACCEPTED,
+                        tick * 10,
+                    );
+                }
+                sent
+            })
+            .collect();
+        assert_eq!(zooms(&sent).len(), 5);
+        assert!(
+            !about(&sent, MSG_CAMERA_SETTINGS, CMD_REQUEST_CAMERA_SETTINGS).is_empty(),
+            "each repeat's answer must not put the reading off again, or the level shown freezes for as long as the pilot zooms"
+        );
+    }
+
+    #[test]
+    fn a_stop_nobody_answers_is_repeated_until_the_link_is_back_then_falls_quiet() {
+        let mut cameras = quiet(CAP_HAS_BASIC_ZOOM);
+        cameras.slew(Axis::Zoom, -1, 1000).unwrap();
+        cameras.slew(Axis::Zoom, 0, 1100).unwrap();
+        assert_eq!(
+            zooms(&ticks(&mut cameras, 1110, 500, 10)).len(),
+            14,
+            "five seconds of silence, one stop every 350 ms"
+        );
+        cameras.on_command_result(
+            CAMERA,
+            CMD_SET_CAMERA_ZOOM,
+            LEVEL_TYPE_CONTINUOUS,
+            RESULT_ACCEPTED,
+            6110,
+        );
+        assert!(zooms(&ticks(&mut cameras, 6110, 500, 10)).is_empty());
+
+        cameras.slew(Axis::Zoom, 0, 20_000).unwrap();
+        assert_eq!(
+            zooms(&ticks(&mut cameras, 20_010, 3000, 10)).len(),
+            (ZOOM_STOPS_AT_MOST - 1) as usize,
+            "a camera that never answers is not told for ever"
+        );
+    }
+
+    #[test]
+    fn a_forgotten_hold_stops_itself_and_a_new_zoom_command_replaces_the_repeats() {
+        let mut forgotten = quiet(CAP_HAS_BASIC_ZOOM);
+        forgotten.slew(Axis::Zoom, 1, 1000).unwrap();
+        let sent = zooms(&ticks(
+            &mut forgotten,
+            1010,
+            (ZOOM_HELD_AT_MOST_MS + ZOOM_REPEAT_MS) / 10,
+            10,
+        ));
+        assert_eq!(sent.last(), Some(&(LEVEL_TYPE_CONTINUOUS, 0.0)));
+
+        let mut slid = quiet(CAP_HAS_BASIC_ZOOM);
+        slid.slew(Axis::Zoom, 0, 1000).unwrap();
+        slid.set_level(Axis::Zoom, 40.0, 1100).unwrap();
+        assert!(
+            zooms(&ticks(&mut slid, 1110, 200, 10)).is_empty(),
+            "a repeated stop would halt the lens on its way to the level just asked for"
+        );
+    }
+
+    #[test]
+    fn a_stop_reaches_the_camera_that_is_zooming_even_after_another_is_chosen() {
+        let mut cameras = quiet(CAP_HAS_BASIC_ZOOM);
+        cameras.on_heartbeat(CAMERA + 1, 0);
+        cameras.on_camera_information(CAMERA + 1, info(CAP_HAS_BASIC_ZOOM), 0);
+        cameras.select(CAMERA).unwrap();
+        cameras.slew(Axis::Zoom, 1, 1000).unwrap();
+        cameras.select(CAMERA + 1).unwrap();
+        let stopped = cameras.slew(Axis::Zoom, 0, 1100).unwrap();
+        assert_eq!(
+            stopped.iter().map(|c| c.compid).collect::<Vec<_>>(),
+            vec![CAMERA]
         );
     }
 

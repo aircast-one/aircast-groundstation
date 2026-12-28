@@ -18,16 +18,24 @@ test('a vehicle camera shows its zoom level', async ({ app }) => {
   await expect(app.getByRole('button', { name: /^Zoom \d+%$/ })).toBeVisible();
 });
 
-test('a trackpad pinch on the picture steps the camera zoom', async ({ app }) => {
+test('a trackpad pinch on the picture zooms the camera for as long as it lasts', async ({ app }) => {
   await connectMock(app, ['Enable camera']);
   const zoom = app.getByRole('button', { name: /^Zoom \d+%$/ });
   await expect(zoom).toHaveText('1%');
   const view = app.viewportSize()!;
   await app.mouse.move(view.width / 2, view.height / 2);
   await app.keyboard.down('Control');
-  await app.mouse.wheel(0, -200);
+  const percent = async () => parseInt((await zoom.textContent()) ?? '', 10);
+  await expect(async () => {
+    await app.mouse.wheel(0, -100);
+    expect(await percent(), 'the lens keeps moving while the pinch does').toBeGreaterThan(20);
+  }).toPass({ intervals: [100], timeout: 20_000 });
   await app.keyboard.up('Control');
-  await expect(zoom, 'pinching out steps the camera in').toHaveText('21%');
+  await app.waitForTimeout(3000);
+  const rested = await percent();
+  expect(rested, 'it stops short of the end').toBeLessThan(100);
+  await app.waitForTimeout(1500);
+  expect(await percent(), 'and stays where it stopped').toBe(rested);
 });
 
 test('the zoom slider let go at full zoom leaves a slow lens to zoom all the way in', async ({ app }) => {

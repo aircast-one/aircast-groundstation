@@ -585,6 +585,13 @@ impl Cameras {
                                 (camera.zoom_target + params[1] * ZOOM_STEP_PERCENT)
                                     .clamp(0.0, 100.0)
                             }
+                            kind if kind == CameraZoomType::ZOOM_TYPE_CONTINUOUS as u32 => {
+                                match params[1] {
+                                    direction if direction > 0.0 => 100.0,
+                                    direction if direction < 0.0 => 0.0,
+                                    _ => camera.zoom,
+                                }
+                            }
                             _ => camera.zoom_target,
                         };
                         vec![ack(MavResult::MAV_RESULT_ACCEPTED)]
@@ -953,6 +960,39 @@ mod tests {
             Some(100.0),
             "and all the way in after four"
         );
+    }
+
+    #[test]
+    fn a_continuous_zoom_runs_the_lens_until_it_is_told_to_stop() {
+        let mut set = cameras(StreamKind::None, None);
+        let at = |set: &mut Cameras, at_ms: u64| {
+            set.tick(at_ms, &HERE);
+            set.find(MOCK_CAMERA).map(|camera| camera.zoom)
+        };
+        let run = |set: &mut Cameras, at_ms: u64, direction: f32| {
+            set.command(
+                at_ms,
+                GCS,
+                MOCK_CAMERA,
+                MavCmd::MAV_CMD_SET_CAMERA_ZOOM,
+                [
+                    CameraZoomType::ZOOM_TYPE_CONTINUOUS as u32 as f32,
+                    direction,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                ],
+            );
+        };
+        at(&mut set, 1000);
+        run(&mut set, 1000, 1.0);
+        assert_eq!(at(&mut set, 2000), Some(26.0), "it runs in");
+        run(&mut set, 2000, 0.0);
+        assert_eq!(at(&mut set, 4000), Some(26.0), "and stays where it stopped");
+        run(&mut set, 4000, -1.0);
+        assert_eq!(at(&mut set, 4400), Some(16.0), "and runs back out");
     }
 
     #[test]

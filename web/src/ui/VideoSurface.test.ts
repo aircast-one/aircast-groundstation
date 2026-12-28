@@ -1,13 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CameraStatus } from '@/ui/Cameras';
 import { SYNTHETIC_SOURCE } from '@/ui/SyntheticView';
-import { VIDEO_FILL, VIDEO_FIT_HEIGHT, VIDEO_FIT_WIDTH, VIDEO_NO_CROP, backupCamera, pinchStep, videoAspect, videoContentSize } from '@/ui/VideoSurface';
+import { VIDEO_FILL, VIDEO_FIT_HEIGHT, VIDEO_FIT_WIDTH, VIDEO_NO_CROP, PinchZoom, backupCamera, videoAspect, videoContentSize } from '@/ui/VideoSurface';
 
 describe('PinchZoomTest', () => {
-  it("a pinch maps to FlightDisplayViewVideo's step values", () => {
-    expect(pinchStep(2.2)).toBe(2);
-    expect(pinchStep(1.1)).toBe(1);
-    expect(pinchStep(0.5)).toBe(-5);
+  const pinched = (...scales: number[]) => {
+    const zoom = vi.fn();
+    const pinch = new PinchZoom(zoom);
+    scales.map((scale) => pinch.scaleTo(scale));
+    pinch.end();
+    return zoom.mock.calls.flat();
+  };
+
+  it('fingers moving apart zoom in once and keep zooming until they lift', () => {
+    expect(pinched(1, 1.02, 1.2, 1.6, 2.4, 3)).toEqual([1, 0]);
+  });
+
+  it('fingers moving together only ever zoom out', () => {
+    expect(pinched(1, 0.98, 0.8, 0.5, 0.3)).toEqual([-1, 0]);
+  });
+
+  it('fingers back where they started stop the lens, and a touch without a pinch sends nothing', () => {
+    expect(pinched(1.5, 1, 0.5)).toEqual([1, 0, -1, 0]);
+    expect(pinched(1, 1.05, 0.95)).toEqual([]);
   });
 });
 

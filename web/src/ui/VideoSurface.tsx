@@ -39,9 +39,34 @@ import { usePointerGestures, wheelScale } from '@/ui/VideoGestures';
 import { VideoStatsPill } from '@/ui/VideoStatsPill';
 import { BUFFERED_RECORDING_REFUSED, BUFFERED_VIDEO_NOTE, BUFFERED_VIDEO_SHORT, TRY_LOW_LATENCY, VIDEO_VIEW, type SourceSize, type VideoReading, hlsEndpoint, nativeRecordingFile, streamUri, videoReading, whepEndpoint, whepRestarts, whepToken } from '@/ui/VideoView';
 
-export const CAMERA_STEP_ZOOM = 'vehicle.cameraManager.currentCameraInstance.stepZoom';
+export const CAMERA_START_ZOOM = 'vehicle.cameraManager.currentCameraInstance.startZoom';
+export const CAMERA_STOP_ZOOM = 'vehicle.cameraManager.currentCameraInstance.stopZoom';
 
-export const pinchStep = (scale: number): number => (scale < 1 ? Math.round(scale * -10) : Math.round(scale));
+const PINCH_DEAD_ZONE = 1.1;
+
+export const pinchDirection = (scale: number): number => (scale >= PINCH_DEAD_ZONE ? 1 : scale <= 1 / PINCH_DEAD_ZONE ? -1 : 0);
+
+export class PinchZoom {
+  private direction = 0;
+
+  constructor(private readonly zoom: (direction: number) => void) {}
+
+  scaleTo(scale: number): void {
+    this.turn(pinchDirection(scale));
+  }
+
+  end(): void {
+    this.turn(0);
+  }
+
+  private turn(direction: number): void {
+    if (direction === this.direction) return;
+    this.direction = direction;
+    this.zoom(direction);
+  }
+}
+
+const zoomCamera = (direction: number): void => void (direction === 0 ? Qgc.invoke(CAMERA_STOP_ZOOM) : Qgc.invoke(CAMERA_START_ZOOM, direction));
 
 const spread = (points: ReadonlyMap<number, { x: number; y: number }>): number => {
   const [first, second] = [...points.values()];
@@ -52,19 +77,23 @@ const WHEEL_PINCH_GAP_MS = 250;
 
 const gestureScale = (event: Event): number => ('scale' in event && typeof event.scale === 'number' ? event.scale : 1);
 
-const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HTMLAttributes<HTMLElement> => {
+export const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HTMLAttributes<HTMLElement> => {
   const live = useUpdatedRef(enabled);
   const pinch = useMemo(() => {
-    const state = { points: new Map<number, { x: number; y: number }>(), scale: 1, sent: 0, gesturing: false, wheelAt: -Infinity };
+    const state = { points: new Map<number, { x: number; y: number }>(), scale: 1, gesturing: false, wheelEnd: undefined as ReturnType<typeof setTimeout> | undefined };
+    const zoom = new PinchZoom(zoomCamera);
     const begin = () => {
       state.scale = 1;
-      state.sent = 0;
+    };
+    const end = () => {
+      clearTimeout(state.wheelEnd);
+      state.wheelEnd = undefined;
+      begin();
+      zoom.end();
     };
     const scaleTo = (scale: number) => {
       state.scale = scale;
-      const step = pinchStep(scale);
-      if (step !== state.sent) void Qgc.invoke(CAMERA_STEP_ZOOM, step);
-      state.sent = step;
+      zoom.scaleTo(scale);
     };
     const press = (event: PointerEvent<HTMLElement>) => {
       if (!live.current) return;
@@ -86,6 +115,7 @@ const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HT
       if (!state.points.has(event.pointerId)) return;
       if (state.points.size >= 2) event.stopPropagation();
       state.points = new Map([...state.points].filter(([pointer]) => pointer !== event.pointerId));
+      if (state.points.size < 2) end();
     };
     const gestureStart = (event: Event) => {
       if (!live.current) return;
@@ -100,13 +130,14 @@ const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HT
     };
     const gestureEnd = () => {
       state.gesturing = false;
+      end();
     };
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey || !live.current) return;
       event.preventDefault();
       if (state.gesturing) return;
-      if (event.timeStamp - state.wheelAt > WHEEL_PINCH_GAP_MS) begin();
-      state.wheelAt = event.timeStamp;
+      clearTimeout(state.wheelEnd);
+      state.wheelEnd = setTimeout(end, WHEEL_PINCH_GAP_MS);
       scaleTo(state.scale * wheelScale(event.deltaY, event.deltaMode));
     };
     const listeners = [
@@ -119,7 +150,12 @@ const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HT
       listeners.map(([type, listener]) => element.addEventListener(type, listener, { passive: false }));
       return () => listeners.map(([type, listener]) => element.removeEventListener(type, listener));
     };
-    return { attach, props: { onPointerDownCapture: press, onPointerMoveCapture: move, onPointerUpCapture: release, onPointerCancelCapture: release } };
+    const cancel = () => {
+      state.points = new Map();
+      state.gesturing = false;
+      end();
+    };
+    return { attach, cancel, props: { onPointerDownCapture: press, onPointerMoveCapture: move, onPointerUpCapture: release, onPointerCancelCapture: release } };
   }, []);
   useEffect(() => {
     const element = node.current;
@@ -127,6 +163,7 @@ const usePinchZoom = (enabled: boolean, node: RefObject<HTMLElement | null>): HT
     const detach = pinch.attach(element);
     return () => void detach();
   }, [pinch, node]);
+  useEffect(() => (enabled ? pinch.cancel : undefined), [enabled, pinch]);
   return pinch.props;
 };
 

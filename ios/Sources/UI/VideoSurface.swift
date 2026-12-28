@@ -3,27 +3,54 @@ import QGCCore
 import SwiftUI
 import UIKit
 
-let CAMERA_STEP_ZOOM = "vehicle.cameraManager.currentCameraInstance.stepZoom"
+let CAMERA_START_ZOOM = "vehicle.cameraManager.currentCameraInstance.startZoom"
+let CAMERA_STOP_ZOOM = "vehicle.cameraManager.currentCameraInstance.stopZoom"
 
-func pinchStep(_ scale: CGFloat) -> Int {
-    Int(((scale < 1 ? scale * -10 : scale) + 0.5).rounded(.down))
+private let PINCH_DEAD_ZONE: CGFloat = 1.1
+
+func pinchDirection(_ scale: CGFloat) -> Int {
+    scale >= PINCH_DEAD_ZONE ? 1 : scale <= 1 / PINCH_DEAD_ZONE ? -1 : 0
 }
 
-private struct PinchZoom: ViewModifier {
+@MainActor
+final class PinchZoom {
+    private let zoom: (Int) -> Void
+    private var direction = 0
+
+    init(_ zoom: @escaping (Int) -> Void) { self.zoom = zoom }
+
+    func scaleTo(_ scale: CGFloat) { turn(pinchDirection(scale)) }
+
+    func end() { turn(0) }
+
+    private func turn(_ to: Int) {
+        guard to != direction else { return }
+        direction = to
+        zoom(to)
+    }
+}
+
+private func zoomCamera(_ direction: Int) {
+    offMainInOrder {
+        if direction == 0 { Qgc.invoke(CAMERA_STOP_ZOOM) } else { Qgc.invoke(CAMERA_START_ZOOM, direction) }
+    }
+}
+
+private struct PinchZoomGesture: ViewModifier {
     let enabled: Bool
-    @State private var sent = 0
+    @State private var pinch = PinchZoom(zoomCamera)
+    @GestureState private var pinching = false
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
             MagnifyGesture()
-                .onChanged { pinch in
-                    let step = pinchStep(pinch.magnification)
-                    if step != sent { offMain { Qgc.invoke(CAMERA_STEP_ZOOM, step) } }
-                    sent = step
-                }
-                .onEnded { _ in sent = 0 },
+                .updating($pinching) { _, pinching, _ in pinching = true }
+                .onChanged { pinch.scaleTo($0.magnification) }
+                .onEnded { _ in pinch.end() },
             including: enabled ? .all : .subviews
         )
+        .onChange(of: pinching) { _, pinching in if !pinching { pinch.end() } }
+        .onDisappear { pinch.end() }
     }
 }
 
@@ -216,7 +243,7 @@ struct VideoSurface: View {
         }
         .clipped()
         .contentShape(Rectangle())
-        .modifier(PinchZoom(enabled: expanded && cameraReading(cameraJson)?.hasZoom == true))
+        .modifier(PinchZoomGesture(enabled: expanded && cameraReading(cameraJson)?.hasZoom == true))
     }
 
     private func pictureHandlers(hasGimbal: Bool) -> PictureHoldHandlers {

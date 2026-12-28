@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import one.aircast.map.AircastSpace
 import androidx.compose.foundation.gestures.detectTapGestures
-import one.aircast.android.bridge.offMainDetached
 import one.aircast.android.bridge.offMainInOrder
 import one.aircast.android.bridge.VideoCommands
 import java.util.concurrent.atomic.AtomicInteger
@@ -65,25 +64,55 @@ import one.aircast.android.bridge.qgcValue
 import one.aircast.android.bridge.settingControl
 import org.mavlink.qgroundcontrol.QGCBridge
 
-internal const val CAMERA_STEP_ZOOM = "vehicle.cameraManager.currentCameraInstance.stepZoom"
+internal const val CAMERA_START_ZOOM = "vehicle.cameraManager.currentCameraInstance.startZoom"
+internal const val CAMERA_STOP_ZOOM = "vehicle.cameraManager.currentCameraInstance.stopZoom"
 
-internal fun pinchStep(scale: Float): Int = if (scale < 1f) Math.round(scale * -10f) else Math.round(scale)
+private const val PINCH_DEAD_ZONE = 1.1f
 
-private fun Modifier.pinchZoom(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(Unit) {
+internal fun pinchDirection(scale: Float): Int = when {
+    scale >= PINCH_DEAD_ZONE -> 1
+    scale <= 1 / PINCH_DEAD_ZONE -> -1
+    else -> 0
+}
+
+internal class PinchZoom(private val zoom: (Int) -> Unit) {
+    private var direction = 0
+
+    fun scaleTo(scale: Float) = turn(pinchDirection(scale))
+
+    fun end() = turn(0)
+
+    private fun turn(to: Int) {
+        if (to == direction) return
+        direction = to
+        zoom(to)
+    }
+}
+
+private fun zoomCamera(direction: Int) = offMainInOrder {
+    if (direction == 0) Qgc.invoke(CAMERA_STOP_ZOOM) else Qgc.invoke(CAMERA_START_ZOOM, direction)
+}
+
+internal fun Modifier.pinchZoom(enabled: Boolean, zoom: (Int) -> Unit = ::zoomCamera): Modifier = if (!enabled) this else pointerInput(Unit) {
+    val pinch = PinchZoom(zoom)
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         var scale = 1f
-        var sent = 0
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.changes.count { it.pressed } >= 2) {
-                event.changes.forEach { it.consume() }
-                scale *= event.calculateZoom()
-                val step = pinchStep(scale)
-                if (step != sent) offMainDetached { Qgc.invoke(CAMERA_STEP_ZOOM, step) }
-                sent = step
-            }
-        } while (event.changes.any { it.pressed })
+        try {
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.count { it.pressed } >= 2) {
+                    event.changes.forEach { it.consume() }
+                    scale *= event.calculateZoom()
+                    pinch.scaleTo(scale)
+                } else {
+                    scale = 1f
+                    pinch.end()
+                }
+            } while (event.changes.any { it.pressed })
+        } finally {
+            pinch.end()
+        }
     }
 }
 
