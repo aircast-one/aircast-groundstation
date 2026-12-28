@@ -12,7 +12,7 @@ its socket, `/run/aircast-groundstation/api.sock`.
 | `PUT /fly/files/{path}` | Stores a file, at most 1 GiB. 512 MiB always stay free. |
 | `PATCH /fly/files/{path}?offset=` | Writes at a position in a file, for logs that grow. |
 | `DELETE /fly/files/{path}` | Deletes a file or a folder. |
-| `GET`, `PUT /fly/settings` | The app's settings, `{"text"}`, at most 4 MiB. |
+| `GET`, `PUT /fly/settings` | The app's settings, `{"text"}`, at most 4 MiB. The drone's own address in them reads as the one the visitor used. |
 | `GET`, `POST /fly/proxy` | Calls the web address in the `Aircast-Target` header, for hosts a browser may not call. |
 | `GET /fly/socket?tcp=`, `?tls=`, `?udp=&to=` | WebSocket to a TCP, TLS or UDP address. It does not lead back to aircastd. |
 

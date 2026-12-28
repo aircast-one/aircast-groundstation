@@ -1,6 +1,6 @@
 import { createSocket, type RemoteInfo } from 'node:dgram';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, openSync, writeSync, closeSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createServer, request as forward, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { connect, createServer as createTcpServer } from 'node:net';
@@ -25,6 +25,7 @@ export const TAILNET_PORT = 18793;
 export const TAILNET_NO_APP_PORT = 18794;
 export const TAILNET_NO_DEVICE_PORT = 18795;
 export const DETECTING_PORT = 18797;
+export const SERVICE_PORT = 18798;
 const SECURE_ORIGIN = `https://localhost:${DEVICE_TLS_PORT}`;
 const VITE = Number(process.env.E2E_PORT ?? 8800);
 const HOME = { lat: 47.3977, lon: 8.5456 };
@@ -149,6 +150,17 @@ const AIRCRAFT = {
   ],
 };
 
+const serviceDir = mkdtempSync(join(tmpdir(), 'aircast-gs-'));
+
+const service = (request: IncomingMessage, response: ServerResponse) => {
+  const upstream = forward({ socketPath: join(serviceDir, 'api.sock'), path: request.url, method: request.method, headers: request.headers }, (answer) => {
+    response.writeHead(answer.statusCode ?? 502, answer.headers);
+    answer.pipe(response);
+  });
+  upstream.on('error', () => response.writeHead(502).end());
+  request.pipe(upstream);
+};
+
 const app = (request: IncomingMessage, response: ServerResponse) => {
   const path = (request.url ?? '/').replace(/^\/fly(?=\/)/, '');
   const upstream = forward({ host: 'localhost', port: VITE, path, method: request.method, headers: { ...request.headers, host: `localhost:${VITE}` } }, (answer) => {
@@ -163,6 +175,8 @@ const device = (named: { origin: string }, secure: boolean, hosted?: string) => 
   const url = new URL(request.url ?? '/', `http://localhost:${DEVICE_PORT}`);
   if (secure) seen.secure = [...seen.secure, url.pathname];
   if (url.pathname === '/api/v1/tls') return json(response, 200, named);
+  if (request.socket.localPort === SERVICE_PORT && ['/fly/device.json', '/fly/settings'].includes(url.pathname)) return service(request, response);
+  if (url.pathname === '/api/v1/settings/media') return json(response, 200, { paths: { e2e: {} } });
   if (url.pathname === '/fly/device.json') return json(response, 200, { name: 'e2e-device', cameras: [{ name: 'e2e', url: 'http://localhost:18889/e2e/whep' }], app: hosted });
   const streamed = /^\/api\/v1\/extensions\/@acme\/kite\/cameras\/(e2e|lens)\/detections\/events$/.exec(url.pathname);
   if (streamed !== null) return detections(response, streamed[1]);
@@ -206,6 +220,7 @@ const silent = createServer(device({ origin: '' }, false));
 const fight = createServer(device({ origin: '' }, false));
 const uplinked = createServer(device({ origin: '' }, false));
 const detecting = createServer(device({ origin: '' }, false));
+const serviced = createServer(device({ origin: '' }, false));
 const tailnet = createServer(device({ origin: SECURE_ORIGIN }, false, `http://localhost:${VITE}`));
 const tailnetNoApp = createServer(device({ origin: SECURE_ORIGIN }, false, 'http://localhost:1'));
 const tailnetNoDevice = createServer(device({ origin: 'https://10.255.255.1' }, false, `http://localhost:${VITE}`));
@@ -273,7 +288,7 @@ const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
   upstream.on('error', () => socket.destroy());
   socket.on('error', () => upstream.destroy());
 };
-[http, upgrading, https, offline, silent, fight, uplinked, detecting, tailnet, tailnetNoApp, tailnetNoDevice].forEach((server) => server.on('upgrade', upgrade));
+[http, upgrading, https, offline, silent, fight, uplinked, detecting, serviced, tailnet, tailnetNoApp, tailnetNoDevice].forEach((server) => server.on('upgrade', upgrade));
 
 const sbs1 = (icao: string, lat: number, lon: number): string =>
   ['MSG', '3', '1', '1', icao, '1', '', '', '', '', '', '4000', '', '', String(lat), String(lon), '', '', '', '', '', '0'].join(',') + '\r\n';
@@ -327,6 +342,12 @@ silent.listen(SILENT_PORT);
 fight.listen(FIGHT_PORT);
 uplinked.listen(UPLINK_PORT);
 detecting.listen(DETECTING_PORT);
+serviced.listen(SERVICE_PORT);
+spawn('go', ['run', '.'], {
+  cwd: join(import.meta.dirname, '../../service'),
+  env: { ...process.env, GOWORK: 'off', GOTOOLCHAIN: 'auto', AIRCASTD_API: `http://localhost:${DEVICE_PORT}`, RUNTIME_DIRECTORY: serviceDir, STATE_DIRECTORY: join(serviceDir, 'state') },
+  stdio: 'inherit',
+});
 tailnet.listen(TAILNET_PORT);
 tailnetNoApp.listen(TAILNET_NO_APP_PORT);
 tailnetNoDevice.listen(TAILNET_NO_DEVICE_PORT);

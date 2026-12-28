@@ -22,7 +22,7 @@ func Handler(cfg Config) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /fly/", http.StripPrefix("/fly", NewApp(cfg.App, cfg.Log)))
 	mux.Handle("GET /fly/device.json", NewDevice(cfg.Hostname, cfg.Core, cfg.Log))
-	mux.Handle("GET /fly/mavlink", mavlink(cfg.Core))
+	mux.Handle("GET "+mavlinkPath, mavlink(cfg.Core))
 	store := NewFileStore(filepath.Join(cfg.State, "data"))
 	mux.Handle("GET /fly/files/{path...}", handler(store.Get))
 	mux.Handle("PUT /fly/files/{path...}", handler(store.Put))
