@@ -107,6 +107,7 @@ impl<B: Backend> Core<B> {
 
     pub fn set(&self, path: &str, value: &str) -> String {
         crate::coreplan::follow_vehicle();
+        crate::coreplan::begin_write(path);
         if let Some(answer) = crate::coreplan::enabled()
             .then(|| crate::coreplan::route_set(&self.backend, path, value))
             .flatten()
@@ -127,6 +128,7 @@ impl<B: Backend> Core<B> {
 
     pub fn invoke(&self, path: &str, args: &str) -> String {
         crate::coreplan::follow_vehicle();
+        crate::coreplan::begin_invoke(path, args);
         if let Some(answer) = crate::coreplan::enabled()
             .then(|| crate::coreplan::route_invoke(&self.backend, path, args))
             .flatten()

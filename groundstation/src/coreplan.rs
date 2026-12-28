@@ -75,7 +75,7 @@ struct Held {
     clean: Option<Document>,
     undo: Vec<Document>,
     redo: Vec<Document>,
-    last_change_ms: u64,
+    last_edit: Option<LastEdit>,
     shown_vehicle: Option<u8>,
     vehicle_prompt: Option<bool>,
     breach_altitude: Option<f64>,
@@ -131,19 +131,109 @@ pub fn vehicle_change_prompt() -> Value {
 const UNDO_DEPTH: usize = 100;
 const UNDO_COALESCE_MS: u64 = 500;
 
-fn remember(state: &mut Held, before: Option<Document>, now: u64) {
-    let burst =
-        now.saturating_sub(state.last_change_ms) < UNDO_COALESCE_MS && !state.undo.is_empty();
-    remember_as(state, before, now, burst);
+const PLAN_ITEMS: &str = "plan.missionController.visualItems.";
+const PLACING: [&str; 6] = [
+    "launchCoordinate",
+    "landingCoordinate",
+    "setLandingHeadingToTakeoffHeading",
+    "surveyAreaPolygon",
+    "structurePolygon",
+    "corridorPolyline",
+];
+const RESHAPING: [&str; 3] = ["clear", "appendVertices", "adjustVertex"];
+
+#[derive(Clone)]
+struct Command {
+    number: u64,
+    value: Option<String>,
+}
+
+struct LastEdit {
+    command: Command,
+    at_ms: u64,
+}
+
+impl Command {
+    fn new(value: Option<String>) -> Self {
+        static ISSUED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        Self {
+            number: ISSUED.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            value,
+        }
+    }
+
+    fn continues(&self, last: &LastEdit, now: u64) -> bool {
+        self.number == last.command.number
+            || (self.value.is_some()
+                && self.value == last.command.value
+                && now.saturating_sub(last.at_ms) < UNDO_COALESCE_MS)
+    }
+}
+
+thread_local! {
+    static COMMAND: std::cell::RefCell<Command> = std::cell::RefCell::new(Command::new(None));
+}
+
+pub fn begin_write(path: &str) {
+    COMMAND.set(Command::new(Some(written_value(path))));
+}
+
+pub fn begin_invoke(path: &str, args: &str) {
+    COMMAND.set(Command::new(invoked_value(path, args)));
+}
+
+fn placing(index: &str) -> String {
+    format!("{PLAN_ITEMS}{index} placing")
+}
+
+fn written_value(path: &str) -> String {
+    match path
+        .strip_prefix(PLAN_ITEMS)
+        .and_then(|rest| rest.split_once('.'))
+    {
+        Some((index, property)) if PLACING.contains(&property) => placing(index),
+        Some((index, property)) if property.starts_with("speedSection.") => {
+            format!("{PLAN_ITEMS}{index}.speedSection")
+        }
+        _ => path.to_string(),
+    }
+}
+
+fn invoked_value(path: &str, args: &str) -> Option<String> {
+    if [CORE_SET_ALTITUDE, SET_WAIT, PLACE_DROP, SET_DROP_RELEASE].contains(&path) {
+        let given = serde_json::from_str::<Vec<Value>>(args).ok()?;
+        let (_, target) = given.split_last()?;
+        return (!target.is_empty()).then(|| format!("{path} {}", json!(target)));
+    }
+    let (owner, member) = path.rsplit_once('.')?;
+    match PLACING.contains(&member) {
+        true => Some(written_value(path)),
+        false => RESHAPING.contains(&member).then(|| written_value(owner)),
+    }
+}
+
+fn remember_command(state: &mut Held, before: Option<Document>) {
+    let command = COMMAND.with_borrow(Command::clone);
+    remember(state, before, command, crate::hub::now_ms());
 }
 
 fn remember_step(state: &mut Held, before: Option<Document>) {
-    remember_as(state, before, 0, false);
+    remember(state, before, Command::new(None), crate::hub::now_ms());
 }
 
-fn remember_as(state: &mut Held, before: Option<Document>, now: u64, burst: bool) {
-    state.last_change_ms = now;
-    if burst || before.is_none() || before == state.document {
+fn remember(state: &mut Held, before: Option<Document>, command: Command, now: u64) {
+    if before.is_none() || before == state.document {
+        return;
+    }
+    let continued = state
+        .last_edit
+        .as_ref()
+        .is_some_and(|last| command.continues(last, now));
+    state.last_edit = Some(LastEdit {
+        command,
+        at_ms: now,
+    });
+    if continued {
         return;
     }
     state.undo = state
@@ -367,7 +457,6 @@ fn edit_selecting(
             selected,
             note: None,
             plain: None,
-            own_step: false,
         })
     })
 }
@@ -377,7 +466,6 @@ struct Edited {
     selected: Option<i64>,
     note: Option<String>,
     plain: Option<usize>,
-    own_step: bool,
 }
 
 fn edit_with(change: impl FnOnce(&Document) -> Result<Edited, String>) -> Value {
@@ -407,10 +495,7 @@ fn edit_with(change: impl FnOnce(&Document) -> Result<Edited, String>) -> Value 
                     raw_edits().remove(&index);
                 }
                 let previous = state.document.replace(tracked(changed, types));
-                match edited.own_step {
-                    true => remember_step(&mut state, previous),
-                    false => remember(&mut state, previous, crate::hub::now_ms()),
-                }
+                remember_command(&mut state, previous);
                 state.dirty = true;
                 state.dirty_for_save = true;
                 state.selected = edited.selected.unwrap_or(state.selected);
@@ -922,7 +1007,6 @@ fn item_edit(backend: &dyn Backend, args: &str, command: bool) -> Value {
             note: added.and_then(|at| added_note(&document, index, at)),
             selected: added.map(|at| at as i64),
             plain: Some(index).filter(|_| command && added.is_none()),
-            own_step: false,
             document,
         })
     })
@@ -1174,7 +1258,6 @@ fn move_item(args: &str) -> Value {
                 selected: Some(moved as i64),
                 note: None,
                 plain: None,
-                own_step: false,
             }
         })
     }) {
@@ -1420,7 +1503,7 @@ fn open(backend: &dyn Backend, file: &str) -> Value {
                 let before = state.document.take();
                 state.document = Some(document);
                 state.wizard = wizard;
-                remember(&mut state, before, crate::hub::now_ms());
+                remember_command(&mut state, before);
                 state.selected = 0;
                 state.file = Some(plan_file_after_load(file));
                 settle_clean(&mut state);
@@ -1697,7 +1780,7 @@ pub fn follow_vehicle() {
                 });
                 state.wizard = None;
                 forget_raw_edits();
-                remember(&mut state, before, crate::hub::now_ms());
+                remember_step(&mut state, before);
                 state.selected = 0;
                 settle_clean(&mut state);
                 state.file = None;
@@ -1945,7 +2028,7 @@ fn adopt(
         },
         ..mission
     });
-    remember(&mut state, before, crate::hub::now_ms());
+    remember_step(&mut state, before);
     state.selected = 0;
     settle_clean(&mut state);
     state.fetching = false;
@@ -2577,7 +2660,7 @@ fn step(undoing: bool) -> Value {
             true => state.redo.extend(current),
             false => state.undo.extend(current),
         }
-        state.last_change_ms = 0;
+        state.last_edit = None;
         state.dirty =
             state.document.as_ref().map(plandoc::save) != state.clean.as_ref().map(plandoc::save);
         state.dirty_for_save = state.dirty;
@@ -2728,7 +2811,7 @@ fn clear_kinds(fresh: Option<Document>, kinds: &[&str]) {
         };
         state.document = Some(tracked(cleared, types));
         state.wizard = None;
-        remember(&mut state, before, crate::hub::now_ms());
+        remember_command(&mut state, before);
         state.selected = 0;
         settle_clean(&mut state);
         state.file = None;
@@ -2945,6 +3028,9 @@ fn insert_kind(backend: &dyn Backend, args: &str) -> Value {
                     count
                 };
                 state.selected = placed;
+                if let Some(last) = state.last_edit.as_mut() {
+                    last.command.value = Some(placing(&placed.to_string()));
+                }
                 placed
             };
             changed();
@@ -5957,7 +6043,7 @@ mod tests {
         };
         let apply = |state: &mut Held, n: usize, at: u64| {
             let previous = state.document.replace(doc(n));
-            remember(state, previous, at);
+            remember(state, previous, Command::new(Some("drag".into())), at);
         };
         apply(&mut state, 1, 10_000);
         apply(&mut state, 2, 10_100);
@@ -6727,7 +6813,6 @@ fn move_action(args: &str) -> Value {
                     selected: None,
                     note: None,
                     plain: None,
-                    own_step: true,
                 }
             })
         }),
