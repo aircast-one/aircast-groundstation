@@ -351,24 +351,13 @@ jobs:
           export VITE_APP_VERSION="${RELEASE_TAG#aircast-v}"
           npm ci && npm run build
 
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: web/service/go.mod
-          cache: false
-
-      - name: Pack the web build for devices
-        env:
-          RELEASE_TAG: ${{ needs.setup.outputs.version }}
-        run: |
-          tar -czf qgc-web.tar.gz -C web/dist .
-          web/scripts/deb.sh "${RELEASE_TAG#aircast-v}" "$PWD"
+      - name: Pack the web build
+        run: tar -czf qgc-web.tar.gz -C web/dist .
 
       - uses: actions/upload-artifact@v7
         with:
           name: qgc-web
-          path: |
-            qgc-web.tar.gz
-            aircast-groundstation_*.deb
+          path: qgc-web.tar.gz
 
       - uses: docker/login-action@v4
         with:
@@ -439,7 +428,7 @@ jobs:
       - name: Checksums
         run: |
           cd assets
-          for f in *.apk *.dmg *.exe *.zip *.tar.gz *.deb; do
+          for f in *.apk *.dmg *.exe *.zip *.tar.gz; do
             [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done || true
           ls -la
@@ -508,7 +497,24 @@ jobs:
           fi
           gh release upload desktop-updates -R "$REPO" --clobber "${MANIFESTS[@]}"
 
-      - name: Hand the web build to aircastd
+      - uses: actions/setup-go@v7
+        if: needs.setup.outputs.is_production == 'true'
+        with:
+          go-version-file: web/service/go.mod
+          cache: false
+
+      - name: Publish the drone extension to the Aircast store
+        if: needs.setup.outputs.is_production == 'true'
+        env:
+          AIRCAST_API_URL: ${{ vars.AIRCAST_API_URL }}
+          AIRCAST_TOKEN: ${{ secrets.AIRCAST_TOKEN }}
+          V: ${{ needs.setup.outputs.version }}
+        run: |
+          mkdir web/dist
+          tar -xzf assets/qgc-web.tar.gz -C web/dist
+          web/package.sh "${V#aircast-v}" publish
+
+      - name: Point aircastd's tests at this web build
         if: needs.setup.outputs.environment == 'production' || needs.setup.outputs.environment == 'beta'
         env:
           PAT_TOKEN: ${{ secrets.PAT_TOKEN }}

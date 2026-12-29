@@ -5,7 +5,7 @@ its socket, `/run/aircast-groundstation/api.sock`.
 
 | Call | What it does |
 | --- | --- |
-| `GET /fly/` | The web app from `/usr/share/aircast-groundstation`. A new build is served without a restart. |
+| `GET /fly/` | The web app from `/usr/lib/aircast-groundstation/app`. A new build is served without a restart. |
 | `GET /fly/device.json` | `{"name", "cameras": [{"name", "url"}], "app"?}`. `app` is set for a visitor who is far away over the tailnet. |
 | `GET /fly/mavlink` | WebSocket with the vehicle's MAVLink, from aircastd's `/api/v1/telemetry/mavlink`. |
 | `GET /fly/files/{path}` | A file, or a folder as `[{"name", "size", "dir", "modified"}]`. |
@@ -26,4 +26,12 @@ go test -race ./...
 go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
 ```
 
-`../scripts/deb.sh` builds the service and packs it with the web app.
+## Release
+
+It is sent to the Aircast store the way any author sends theirs, with [aircast-cli](https://github.com/aircast-one/aircast-cli).
+After `npm run build`, `../package.sh 5.6.5` builds the service for both kinds of boards, packs it with the web app and
+checks it as the store does. `../package.sh 5.6.5 publish` sends it.
+
+The release workflow publishes every release without a suffix, like `aircast-v5.6.5`. It needs the secret
+`AIRCAST_TOKEN`, made with `aircast-cli token github`. The variable `AIRCAST_API_URL` picks another store, like the one
+for development.
