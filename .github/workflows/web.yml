@@ -117,9 +117,7 @@ jobs:
           go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
 
       - name: Device package
-        run: |
-          scripts/deb.sh 0.0.0-dev.1 "$RUNNER_TEMP"
-          dpkg-deb -f "$RUNNER_TEMP"/aircast-groundstation_*.deb Aircast-Manifest | jq -e '.name and .icon'
+        run: ./package.sh 0.0.1
 
       - name: Check without modules
         run: |

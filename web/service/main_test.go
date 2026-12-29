@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -21,20 +20,8 @@ func TestInFightModeNothingIsKeptOnTheCard(t *testing.T) {
 	}
 }
 
-func TestSettingsKeptByAircastdAreTakenOverWhole(t *testing.T) {
-	ini := "[General]\nname=\"Дрон\"\\x\n"
-	var out strings.Builder
-	if err := importSettings(strings.NewReader(ini), &out); err != nil {
-		t.Fatal(err)
-	}
-	var got settingsText
-	if err := json.Unmarshal([]byte(out.String()), &got); err != nil || got.Text != ini {
-		t.Errorf("imported %q, %v; want %q", got.Text, err, ini)
-	}
-}
-
 func TestTheManifestTakesTheGroundStationsPlace(t *testing.T) {
-	raw, err := os.ReadFile("../debian/aircast-groundstation.json")
+	raw, err := os.ReadFile("../extension.json")
 	if err != nil {
 		t.Fatal(err)
 	}

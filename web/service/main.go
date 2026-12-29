@@ -3,9 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -19,7 +17,7 @@ import (
 )
 
 const (
-	appDir          = "/usr/share/aircast-groundstation"
+	appDir          = "app"
 	fightFlag       = "/boot/firmware/aircast-fight-mode"
 	defaultCore     = "http://127.0.0.1:80"
 	headerTimeout   = 10 * time.Second
@@ -28,22 +26,10 @@ const (
 
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("component", "aircast-groundstation")
-	do := run
-	if len(os.Args) > 1 && os.Args[1] == "import-settings" {
-		do = func(*slog.Logger) error { return importSettings(os.Stdin, os.Stdout) }
-	}
-	if err := do(log); err != nil {
+	if err := run(log); err != nil {
 		log.Error("the ground station stopped", "err", err)
 		os.Exit(1)
 	}
-}
-
-func importSettings(ini io.Reader, out io.Writer) error {
-	text, err := io.ReadAll(ini)
-	if err != nil {
-		return err
-	}
-	return json.NewEncoder(out).Encode(settingsText{Text: string(text)})
 }
 
 func run(log *slog.Logger) error {
