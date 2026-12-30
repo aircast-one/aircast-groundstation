@@ -76,8 +76,17 @@ impl Source {
         format!("{}/track", self.detector())
     }
 
-    fn camera_url(&self) -> String {
-        format!("http://{}/api/v1/cameras/{}", self.authority(), self.camera)
+    fn gimbals_url(&self) -> String {
+        format!("{}/gimbal", self.roles_url())
+    }
+
+    fn gimbal_url(&self, id: &str) -> String {
+        format!("http://{}/api/v1/extensions/{id}/gimbal", self.authority())
+    }
+
+    fn aimed_by(&self, gimbal: &[u8]) -> bool {
+        serde_json::from_slice::<Value>(gimbal)
+            .is_ok_and(|state| state["present"] == true && state["camera"] == self.camera.as_str())
     }
 
     pub fn pursue_url(&self) -> Option<String> {
@@ -99,17 +108,12 @@ fn extension_name(id: &str) -> bool {
         })
 }
 
-fn gimbal_on(camera: &[u8]) -> String {
-    serde_json::from_slice::<Value>(camera)
-        .ok()
-        .and_then(|camera| {
-            camera
-                .get("gimbalExtension")?
-                .as_str()
-                .filter(|id| extension_name(id))
-                .map(str::to_string)
-        })
+fn gimbals_in(ids: &[u8]) -> Vec<String> {
+    serde_json::from_slice::<Vec<String>>(ids)
         .unwrap_or_default()
+        .into_iter()
+        .filter(|id| extension_name(id))
+        .collect()
 }
 
 fn detector_in(roles: &[u8]) -> Option<String> {
@@ -509,16 +513,41 @@ fn follow(source: Source, generation: u64) {
 }
 
 #[cfg(target_family = "wasm")]
+async fn gimbal_on(source: &Source) -> String {
+    let ids = crate::http::get_later(&source.gimbals_url(), &[], CONNECT_TIMEOUT).await;
+    for id in ids.map(|ids| gimbals_in(&ids)).unwrap_or_default() {
+        let state = crate::http::get_later(&source.gimbal_url(&id), &[], CONNECT_TIMEOUT).await;
+        if state.is_ok_and(|state| source.aimed_by(&state)) {
+            return id;
+        }
+    }
+    String::new()
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn gimbal_on(source: &Source) -> String {
+    crate::http::get(&source.gimbals_url(), &[], CONNECT_TIMEOUT)
+        .map(|ids| gimbals_in(&ids))
+        .unwrap_or_default()
+        .into_iter()
+        .find(|id| {
+            crate::http::get(&source.gimbal_url(id), &[], CONNECT_TIMEOUT)
+                .is_ok_and(|state| source.aimed_by(&state))
+        })
+        .unwrap_or_default()
+}
+
+#[cfg(target_family = "wasm")]
 fn poll_pursuit(source: Source, generation: u64) {
     wasm_bindgen_futures::spawn_local(async move {
         while lock().generation == generation {
             let steering = lock().steering(generation);
             let url = match steering {
                 Some(url) => Some(url),
-                None => crate::http::get_later(&source.camera_url(), &[], CONNECT_TIMEOUT)
-                    .await
-                    .ok()
-                    .and_then(|camera| lock().steer(generation, gimbal_on(&camera))),
+                None => {
+                    let gimbal = gimbal_on(&source).await;
+                    lock().steer(generation, gimbal)
+                }
             };
             let heard = match url {
                 Some(url) => crate::http::get_later(&url, &[], CONNECT_TIMEOUT)
@@ -542,9 +571,8 @@ fn poll_pursuit(source: Source, generation: u64) {
         let steering = lock().steering(generation);
         let heard = steering
             .or_else(|| {
-                crate::http::get(&source.camera_url(), &[], CONNECT_TIMEOUT)
-                    .ok()
-                    .and_then(|camera| lock().steer(generation, gimbal_on(&camera)))
+                let gimbal = gimbal_on(&source);
+                lock().steer(generation, gimbal)
             })
             .and_then(|url| crate::http::get(&url, &[], CONNECT_TIMEOUT).ok())
             .and_then(|body| serde_json::from_slice::<Value>(&body).ok());
@@ -902,19 +930,19 @@ mod tests {
     #[test]
     fn the_detector_and_the_gimbal_are_the_extensions_the_device_names() {
         let source = parse("rtsp://10.0.0.5:8554/front", None).unwrap();
-        assert_eq!(source.camera_url(), "http://10.0.0.5/api/v1/cameras/front");
+        assert_eq!(source.gimbals_url(), "http://10.0.0.5/api/v1/roles/gimbal");
+        assert_eq!(
+            source.gimbal_url("@acme/gimbal"),
+            "http://10.0.0.5/api/v1/extensions/@acme/gimbal/gimbal"
+        );
         assert_eq!(source.pursue_url(), None);
         let mut feed = Feed::default();
         feed.retarget(Some(source.clone()));
         let generation = feed.generation;
-        let on = |camera: &str| gimbal_on(camera.as_bytes());
         let pursuit = "http://10.0.0.5/api/v1/extensions/@acme/gimbal/pursuit";
         assert_eq!(
-            feed.steer(
-                generation,
-                on(r#"{"gimbal":true,"gimbalExtension":"@acme/gimbal"}"#)
-            )
-            .as_deref(),
+            feed.steer(generation, "@acme/gimbal".to_string())
+                .as_deref(),
             Some(pursuit)
         );
         assert_eq!(
@@ -937,15 +965,26 @@ mod tests {
             )
         );
         assert_eq!(
-            feed.steer(generation, on(r#"{"gimbal":false}"#)),
+            feed.steer(generation, String::new()),
             None,
             "a camera the gimbal left cannot chase"
         );
+    }
+
+    #[test]
+    fn the_gimbal_is_the_one_that_says_it_is_on_this_camera() {
+        let front = parse("rtsp://10.0.0.5:8554/front", None).unwrap();
+        let aims = |state: &str| front.aimed_by(state.as_bytes());
+        assert!(aims(r#"{"present":true,"camera":"front"}"#));
+        assert!(!aims(r#"{"present":false,"camera":"front"}"#));
+        assert!(!aims(r#"{"present":true,"camera":"rear"}"#));
+        assert!(!aims("not json"));
         assert_eq!(
-            on(r#"{"gimbalExtension":"../../cameras"}"#),
-            "",
+            gimbals_in(br#"["../../cameras","@aircast/siyi","@acme/gimbal"]"#),
+            ["@aircast/siyi", "@acme/gimbal"],
             "an id that is not an owner and a name never reaches the address"
         );
+        assert!(gimbals_in(b"404 page not found").is_empty());
     }
 
     #[test]

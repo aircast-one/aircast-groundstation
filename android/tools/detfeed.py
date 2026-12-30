@@ -98,16 +98,20 @@ def frames(sim, period, latency_ms=0):
 
 ANSWERS = {
     "/api/v1/roles": {"detections": "@local/detfeed", "gimbal": "@local/detfeed"},
+    "/api/v1/roles/gimbal": ["@local/detfeed"],
     "/api/v1/extensions/@local/detfeed/pursuit": {"engaged": False, "ready": False, "reason": "no target"},
 }
 
 
 def serving(sim, period, latency_ms):
     class Feed(BaseHTTPRequestHandler):
+        watched = ""
+
         def do_GET(self):
             path = self.path.split("?")[0]
-            if path in ANSWERS or (path.startswith("/api/v1/cameras/") and path.count("/") == 4):
-                body = json.dumps(ANSWERS.get(path, {"gimbal": True, "gimbalExtension": "@local/detfeed"})).encode()
+            answers = ANSWERS | {"/api/v1/extensions/@local/detfeed/gimbal": {"present": True, "camera": Feed.watched}}
+            if path in answers:
+                body = json.dumps(answers[path]).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
@@ -118,6 +122,7 @@ def serving(sim, period, latency_ms):
                 self.send_response(404)
                 self.end_headers()
                 return
+            Feed.watched = path.split("/")[-3]
             print("follower connected: %s" % self.path, flush=True)
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
