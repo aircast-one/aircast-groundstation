@@ -102,16 +102,14 @@ pub fn setup_from_device(host: &str) {
             crate::devicesetup::device_cameras(host, &config, &via),
         );
     }
-    let Some(telemetry) = crate::devicesetup::fetch(host, crate::devicesetup::TELEMETRY_CONFIG)
-    else {
-        return;
-    };
     crate::modules::clouds()
-        .filter_map(|cloud| (cloud.backup_link)(host, &telemetry))
+        .filter_map(|cloud| (cloud.backup_link)(host))
         .for_each(|link| {
             crate::corelinks::replace_and_connect(link);
         });
-    if let Some(link) = crate::devicesetup::telemetry_link(host, &telemetry) {
+    if let Some(link) = crate::devicesetup::fetch(host, crate::devicesetup::TELEMETRY_CONFIG)
+        .and_then(|telemetry| crate::devicesetup::telemetry_link(host, &telemetry))
+    {
         crate::corelinks::replace_and_connect(link);
     }
 }
