@@ -64,7 +64,7 @@ pub struct Cloud {
     pub name: &'static str,
     pub relay: fn(&str, &str, &str) -> Result<(String, String), Failure>,
     pub sign_in: fn(&str) -> bool,
-    pub backup_link: fn(&str, &Value) -> Option<LinkConfig>,
+    pub backup_link: fn(&str) -> Option<LinkConfig>,
     pub reachable_drones: fn() -> Vec<Drone>,
     pub sign_in_progress: fn() -> (String, String),
     pub viewer_token: fn(&str) -> Option<String>,

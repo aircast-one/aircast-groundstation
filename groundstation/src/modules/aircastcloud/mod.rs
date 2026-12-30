@@ -8,6 +8,7 @@ pub mod account;
 pub mod video;
 
 const SERVICE: &str = "aircastcloud";
+const DEVICE_LINK: &str = "/api/v1/extensions/@aircast/cloud/link";
 const CREATE_LINK: &str = "links.createAircastCloudLink";
 
 pub const MODULE: Module = Module {
@@ -21,8 +22,9 @@ pub const MODULE: Module = Module {
             account::sign_in(&account::post_json);
             true
         },
-        backup_link: |host, telemetry| {
-            let (api_base, link) = cloud_link(host, telemetry)?;
+        backup_link: |host| {
+            let (api_base, link) =
+                cloud_link(host, &crate::devicesetup::fetch(host, DEVICE_LINK)?)?;
             account::set_api_base(&api_base);
             Some(link)
         },
@@ -112,8 +114,7 @@ fn relay(name: &str, api_base: &str, device_id: &str) -> Result<(String, String)
     Ok((url, token))
 }
 
-fn cloud_link(host: &str, config: &Value) -> Option<(String, LinkConfig)> {
-    let cloud = config.get("cloud")?;
+fn cloud_link(host: &str, cloud: &Value) -> Option<(String, LinkConfig)> {
     let text = |key: &str| {
         cloud
             .get(key)
@@ -160,7 +161,7 @@ mod tests {
 
     #[test]
     fn a_device_with_a_cloud_account_names_its_backup_link() {
-        let (api, link) = cloud_link("10.0.0.5:8080", &json!({ "cloud": { "api": " https://api.aircast.one ", "deviceId": "d-7", "sfu": "x" } })).unwrap();
+        let (api, link) = cloud_link("10.0.0.5:8080", &json!({ "api": " https://api.aircast.one ", "deviceId": "d-7", "sfu": "x" })).unwrap();
         assert_eq!(
             (api.as_str(), link.name.as_str(), link.auto_connect),
             ("https://api.aircast.one", "Aircast 10.0.0.5 (cloud)", true)
@@ -174,7 +175,7 @@ mod tests {
             }
         );
         assert_eq!(
-            cloud_link("h", &json!({ "cloud": { "api": "https://a" } })),
+            cloud_link("h", &json!({ "api": "https://a" })),
             None,
             "no device id, no cloud link"
         );
