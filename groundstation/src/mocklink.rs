@@ -168,6 +168,7 @@ static NEXT_SYSTEM: AtomicU8 = AtomicU8::new(FIRST_SYSTEM_ID);
 
 pub fn set_available(available: bool) {
     DEBUG_BUILD.store(available, Ordering::Relaxed);
+    crate::corelinks::reload_saved();
 }
 
 pub fn available() -> bool {
