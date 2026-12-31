@@ -101,17 +101,21 @@ const store = (text: string) => {
 
 const device = { keepsSettings: false, base: '' };
 
-const saveOnDevice = latestWins(async (mine: string): Promise<boolean> => {
+const mergeOntoDevice = async (mine: string): Promise<boolean> => {
   const theirs = await readDeviceSettings();
   if (theirs === null) return false;
-  const merged = theirs === device.base || theirs === '' ? mine : await call<string>('settingsMerged', device.base, mine, theirs);
-  if (merged !== theirs && !(await sendDeviceSettings(merged))) return false;
+  const merged = theirs.text === device.base || theirs.text === '' ? mine : await call<string>('settingsMerged', device.base, mine, theirs.text);
+  const sent = merged === theirs.text ? 'saved' : await sendDeviceSettings(merged, theirs.tag);
+  if (sent === 'overtaken') return mergeOntoDevice(mine);
+  if (sent === 'failed') return false;
   device.base = merged;
   if (merged === mine) return true;
   store(merged);
-  await call('settingsAdopt', merged);
+  await call('settingsAdoptSaved', mine, merged);
   return true;
-}, DEVICE_RETRY_MS);
+};
+
+const saveOnDevice = latestWins(mergeOntoDevice, DEVICE_RETRY_MS);
 
 const keep = (text: string) => {
   store(text);
@@ -119,7 +123,7 @@ const keep = (text: string) => {
 };
 
 const openSettings = async (): Promise<void> => {
-  const kept = await readDeviceSettings();
+  const kept = (await readDeviceSettings())?.text ?? null;
   device.keepsSettings = kept !== null;
   device.base = kept ?? '';
   const text = kept || stored();

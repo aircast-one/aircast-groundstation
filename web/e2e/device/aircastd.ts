@@ -1,6 +1,7 @@
 import { createSocket, type RemoteInfo } from 'node:dgram';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, openSync, writeSync, closeSync, existsSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer, request as forward, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
 import { connect, createServer as createTcpServer } from 'node:net';
@@ -62,9 +63,11 @@ const stored = (path: string): string | null => {
 
 const deviceSettings = async (request: IncomingMessage, response: ServerResponse) => {
   const device = request.socket.localPort ?? 0;
-  if (request.method !== 'PUT') return json(response, 200, { text: settings.get(device) ?? '' });
+  const tag = () => `"${createHash('sha256').update(settings.get(device) ?? '').digest('hex')}"`;
+  if (request.method !== 'PUT') return json(response.setHeader('ETag', tag()), 200, { text: settings.get(device) ?? '' });
   const sent = JSON.parse((await body(request)).toString()) as { text?: unknown };
   if (typeof sent.text !== 'string') return json(response, 400, { error: 'settings are sent as {"text": "<ini>"}' });
+  if ((request.headers['if-match'] ?? tag()) !== tag()) return json(response, 412, { error: 'someone else saved the settings since they were read' });
   settings.set(device, sent.text);
   return response.writeHead(204).end();
 };
