@@ -71,7 +71,7 @@ test('a WebSocket link is saved and reconnects by itself after the page reloads'
   await expect(app.getByText('ws://localhost:18760', { exact: false }).first()).toBeVisible();
 });
 
-test('a saved link comes back even when the app asks for its links before the settings are read', async ({ app }) => {
+test('a saved link comes back however early the app asks for its links while it starts', async ({ app }) => {
   await app.getByRole('button', { name: /How to connect/ }).click();
   await app.getByRole('button', { name: 'Add a link' }).click();
   await app.getByRole('button', { name: /^Network \(WebSocket\)/ }).click();
@@ -79,19 +79,22 @@ test('a saved link comes back even when the app asks for its links before the se
   await app.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(app.getByRole('button', { name: /Change flight mode/ }).first()).toBeVisible({ timeout: 60_000 });
 
-  const asked = Promise.withResolvers<void>();
-  await app.route(/\/settings$/, async (route) => {
-    await asked.promise;
-    await route.continue();
+  await app.addInitScript(() => {
+    const askedBefore: string[] = [];
+    Object.assign(window, { askedBefore });
+    window.Worker = class extends Worker {
+      override postMessage(message: { call?: string }, transfer: Transferable[] | StructuredSerializeOptions = []) {
+        if (['settingsOpen', 'setMockLinksAvailable', 'linksStart'].includes(message.call ?? '')) {
+          super.postMessage({ id: 'early', call: 'get', args: ['view.links'] });
+          askedBefore.push(message.call ?? '');
+        }
+        super.postMessage(message, transfer as Transferable[]);
+      }
+    };
   });
   await app.reload();
-  const early = await app.evaluate(async (module) => {
-    const { Qgc } = (await import(module)) as { Qgc: { get: (path: string) => Promise<{ configured: unknown[] }> } };
-    return (await Qgc.get('view.links')).configured;
-  }, '/src/bridge/Qgc.ts');
-  expect(early, 'nothing is read yet').toEqual([]);
-  asked.resolve();
   await expect(app.getByRole('button', { name: /Change flight mode/ }).first(), 'on a slow phone the saved links were gone after a reload').toBeVisible({ timeout: 20_000 });
+  expect(await app.evaluate(() => (window as unknown as { askedBefore: string[] }).askedBefore)).toEqual(['settingsOpen', 'setMockLinksAvailable', 'linksStart']);
 });
 
 test('a WebSocket address that is not ws:// is refused, and one that does not answer says so', async ({ app }) => {
