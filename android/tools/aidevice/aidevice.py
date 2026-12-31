@@ -255,12 +255,14 @@ def serving(device):
             path = self.path.split("?")[0]
             if path == "/api/v1/roles":
                 return self.reply(200, {"detections": "@local/aidevice", "gimbal": "@local/aidevice"})
-            if path == "/api/v1/roles/gimbal":
+            if path in ("/api/v1/roles/gimbal", "/api/v1/roles/@aircast/pursue"):
                 return self.reply(200, ["@local/aidevice"])
             if path == "/api/v1/extensions/@local/aidevice/gimbal":
                 return self.reply(200, {"present": True, "camera": Api.watched})
-            if path.endswith("/pursuit"):
-                return self.reply(200, {"engaged": False, "ready": False, "reason": "no target"})
+            if path.endswith("/flight"):
+                return self.reply(
+                    200, {"engaged": False, "ready": False, "reason": "no target", "camera": Api.watched}
+                )
             if not path.endswith("/detections/events"):
                 return self.reply(404, {"error": "not found"})
             Api.watched = path.split("/")[-3]

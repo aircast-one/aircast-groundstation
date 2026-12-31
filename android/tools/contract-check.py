@@ -346,7 +346,7 @@ ONLY_IN = {
 }
 
 ACCEPTED = {
-    "engaged": "inside view.camera pursuit, which the core polls from GET /pursuit of the gimbal extension on the camera in detections.rs poll_pursuit",
+    "engaged": "inside view.camera pursuit, which the core polls from GET /flight of the extension with the @aircast/pursue role in detections.rs poll_pursuit",
     "values": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "colours": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",
     "opacities": "InstrumentDisplay.kt reads back the value display style JSON its own displayJson writes to settings, not a view",

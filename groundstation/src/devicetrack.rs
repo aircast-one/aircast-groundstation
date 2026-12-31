@@ -11,7 +11,7 @@ use crate::router::Backend;
 pub const TRACK_CHANGED: &str = "core.deviceTrack@changed";
 const CAMERA: &str = "vehicle.cameraManager.currentCameraInstance";
 const TRACK_TIMEOUT: Duration = Duration::from_secs(3);
-const NO_GIMBAL: &str = "No running gimbal extension is on this camera.";
+const NO_PURSUER: &str = "Chasing needs the Pursue extension running, on this camera.";
 const TAP_REACH: f64 = 0.15;
 const JSON: [(&str, &str); 2] = [
     ("Content-Type", "application/json"),
@@ -196,7 +196,7 @@ pub fn stop(source: &Source) -> Value {
 fn steer(source: &Source, method: &str) -> Value {
     match source.pursue_url() {
         None => {
-            json!({ "ok": false, "result": Value::Null, "refusal": Value::Null, "reason": NO_GIMBAL })
+            json!({ "ok": false, "result": Value::Null, "refusal": Value::Null, "reason": NO_PURSUER })
         }
         Some(url) => answer(
             crate::http::send(method, &url, &JSON, None, TRACK_TIMEOUT),
@@ -238,7 +238,7 @@ mod tests {
             camera: "gimbal".into(),
             port: None,
             detector: "@acme/detector".into(),
-            gimbal: "acme-gimbal".into(),
+            pursuer: "@acme/chase".into(),
         }
     }
 

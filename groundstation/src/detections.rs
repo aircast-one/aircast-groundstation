@@ -22,6 +22,7 @@ const PURSUIT_EVERY: Duration = Duration::from_millis(500);
 const PURSUIT_STALE_MS: u64 = 3000;
 const PURSUIT_ABSENT: Duration = Duration::from_secs(5);
 const DETECTIONS_ROLE: &str = "detections";
+const PURSUE_ROLE: &str = "@aircast/pursue";
 const NO_DETECTOR: &str = "nothing on this device finds objects";
 const DETECTOR_LOST: &str = "the drone's detector stopped answering";
 
@@ -35,7 +36,7 @@ pub struct Source {
     pub camera: String,
     pub port: Option<u16>,
     pub detector: String,
-    pub gimbal: String,
+    pub pursuer: String,
 }
 
 impl Source {
@@ -76,27 +77,22 @@ impl Source {
         format!("{}/track", self.detector())
     }
 
-    fn gimbals_url(&self) -> String {
-        format!("{}/gimbal", self.roles_url())
+    fn pursuers_url(&self) -> String {
+        format!("{}/{PURSUE_ROLE}", self.roles_url())
     }
 
-    fn gimbal_url(&self, id: &str) -> String {
-        format!("http://{}/api/v1/extensions/{id}/gimbal", self.authority())
+    fn flight_url(&self, id: &str) -> String {
+        format!("http://{}/api/v1/extensions/{id}/flight", self.authority())
     }
 
-    fn aimed_by(&self, gimbal: &[u8]) -> bool {
-        serde_json::from_slice::<Value>(gimbal)
-            .is_ok_and(|state| state["present"] == true && state["camera"] == self.camera.as_str())
+    fn pursuit_in(&self, flight: &[u8]) -> Option<Value> {
+        serde_json::from_slice::<Value>(flight)
+            .ok()
+            .filter(|state| state["camera"] == self.camera.as_str())
     }
 
     pub fn pursue_url(&self) -> Option<String> {
-        (!self.gimbal.is_empty()).then(|| {
-            format!(
-                "http://{}/api/v1/extensions/{}/pursuit",
-                self.authority(),
-                self.gimbal
-            )
-        })
+        (!self.pursuer.is_empty()).then(|| self.flight_url(&self.pursuer))
     }
 }
 
@@ -108,7 +104,7 @@ fn extension_name(id: &str) -> bool {
         })
 }
 
-fn gimbals_in(ids: &[u8]) -> Vec<String> {
+fn extensions_in(ids: &[u8]) -> Vec<String> {
     serde_json::from_slice::<Vec<String>>(ids)
         .unwrap_or_default()
         .into_iter()
@@ -226,7 +222,7 @@ pub fn parse(url: &str, port: Option<u16>) -> Option<Source> {
         camera: camera.to_string(),
         port,
         detector: String::new(),
-        gimbal: String::new(),
+        pursuer: String::new(),
     })
 }
 
@@ -324,12 +320,12 @@ impl Feed {
             .pursue_url()
     }
 
-    fn steer(&mut self, generation: u64, gimbal: String) -> Option<String> {
+    fn steer(&mut self, generation: u64, pursuer: String) -> Option<String> {
         let held = self
             .source
             .as_mut()
             .filter(|_| generation == self.generation)?;
-        held.gimbal = gimbal;
+        held.pursuer = pursuer;
         held.pursue_url()
     }
 
@@ -513,11 +509,11 @@ fn follow(source: Source, generation: u64) {
 }
 
 #[cfg(target_family = "wasm")]
-async fn gimbal_on(source: &Source) -> String {
-    let ids = crate::http::get_later(&source.gimbals_url(), &[], CONNECT_TIMEOUT).await;
-    for id in ids.map(|ids| gimbals_in(&ids)).unwrap_or_default() {
-        let state = crate::http::get_later(&source.gimbal_url(&id), &[], CONNECT_TIMEOUT).await;
-        if state.is_ok_and(|state| source.aimed_by(&state)) {
+async fn pursuer_on(source: &Source) -> String {
+    let ids = crate::http::get_later(&source.pursuers_url(), &[], CONNECT_TIMEOUT).await;
+    for id in ids.map(|ids| extensions_in(&ids)).unwrap_or_default() {
+        let state = crate::http::get_later(&source.flight_url(&id), &[], CONNECT_TIMEOUT).await;
+        if state.is_ok_and(|state| source.pursuit_in(&state).is_some()) {
             return id;
         }
     }
@@ -525,14 +521,14 @@ async fn gimbal_on(source: &Source) -> String {
 }
 
 #[cfg(not(target_family = "wasm"))]
-fn gimbal_on(source: &Source) -> String {
-    crate::http::get(&source.gimbals_url(), &[], CONNECT_TIMEOUT)
-        .map(|ids| gimbals_in(&ids))
+fn pursuer_on(source: &Source) -> String {
+    crate::http::get(&source.pursuers_url(), &[], CONNECT_TIMEOUT)
+        .map(|ids| extensions_in(&ids))
         .unwrap_or_default()
         .into_iter()
         .find(|id| {
-            crate::http::get(&source.gimbal_url(id), &[], CONNECT_TIMEOUT)
-                .is_ok_and(|state| source.aimed_by(&state))
+            crate::http::get(&source.flight_url(id), &[], CONNECT_TIMEOUT)
+                .is_ok_and(|state| source.pursuit_in(&state).is_some())
         })
         .unwrap_or_default()
 }
@@ -545,15 +541,15 @@ fn poll_pursuit(source: Source, generation: u64) {
             let url = match steering {
                 Some(url) => Some(url),
                 None => {
-                    let gimbal = gimbal_on(&source).await;
-                    lock().steer(generation, gimbal)
+                    let pursuer = pursuer_on(&source).await;
+                    lock().steer(generation, pursuer)
                 }
             };
             let heard = match url {
                 Some(url) => crate::http::get_later(&url, &[], CONNECT_TIMEOUT)
                     .await
                     .ok()
-                    .and_then(|body| serde_json::from_slice::<Value>(&body).ok()),
+                    .and_then(|body| source.pursuit_in(&body)),
                 None => None,
             };
             let (moved, next) = lock().heard_pursuit(generation, heard, crate::hub::now_ms());
@@ -571,11 +567,11 @@ fn poll_pursuit(source: Source, generation: u64) {
         let steering = lock().steering(generation);
         let heard = steering
             .or_else(|| {
-                let gimbal = gimbal_on(&source);
-                lock().steer(generation, gimbal)
+                let pursuer = pursuer_on(&source);
+                lock().steer(generation, pursuer)
             })
             .and_then(|url| crate::http::get(&url, &[], CONNECT_TIMEOUT).ok())
-            .and_then(|body| serde_json::from_slice::<Value>(&body).ok());
+            .and_then(|body| source.pursuit_in(&body));
         let (moved, next) = lock().heard_pursuit(generation, heard, crate::hub::now_ms());
         if moved {
             changed();
@@ -733,7 +729,7 @@ mod tests {
                 camera: "cam1".to_string(),
                 port: Some(8099),
                 detector: String::new(),
-                gimbal: String::new(),
+                pursuer: String::new(),
             })
         );
         assert_eq!(
@@ -799,7 +795,7 @@ mod tests {
                 camera: camera.into(),
                 port: None,
                 detector: String::new(),
-                gimbal: String::new(),
+                pursuer: String::new(),
             })
         };
         assert_eq!(
@@ -928,27 +924,29 @@ mod tests {
     }
 
     #[test]
-    fn the_detector_and_the_gimbal_are_the_extensions_the_device_names() {
+    fn the_detector_and_the_pursuer_are_the_extensions_the_device_names() {
         let source = parse("rtsp://10.0.0.5:8554/front", None).unwrap();
-        assert_eq!(source.gimbals_url(), "http://10.0.0.5/api/v1/roles/gimbal");
         assert_eq!(
-            source.gimbal_url("@acme/gimbal"),
-            "http://10.0.0.5/api/v1/extensions/@acme/gimbal/gimbal"
+            source.pursuers_url(),
+            "http://10.0.0.5/api/v1/roles/@aircast/pursue"
+        );
+        assert_eq!(
+            source.flight_url("@acme/chase"),
+            "http://10.0.0.5/api/v1/extensions/@acme/chase/flight"
         );
         assert_eq!(source.pursue_url(), None);
         let mut feed = Feed::default();
         feed.retarget(Some(source.clone()));
         let generation = feed.generation;
-        let pursuit = "http://10.0.0.5/api/v1/extensions/@acme/gimbal/pursuit";
+        let pursuit = "http://10.0.0.5/api/v1/extensions/@acme/chase/flight";
         assert_eq!(
-            feed.steer(generation, "@acme/gimbal".to_string())
-                .as_deref(),
+            feed.steer(generation, "@acme/chase".to_string()).as_deref(),
             Some(pursuit)
         );
         assert_eq!(
             feed.steering(generation),
             None,
-            "the camera is asked again until its gimbal answers"
+            "the camera is asked again until its pursuer answers"
         );
         feed.hear_pursuit(generation, json!({ "ready": true }), 1_000);
         assert_eq!(feed.steering(generation).as_deref(), Some(pursuit));
@@ -967,24 +965,65 @@ mod tests {
         assert_eq!(
             feed.steer(generation, String::new()),
             None,
-            "a camera the gimbal left cannot chase"
+            "a camera the pursuer left cannot chase"
         );
     }
 
     #[test]
-    fn the_gimbal_is_the_one_that_says_it_is_on_this_camera() {
+    fn chase_is_asked_of_the_extension_that_pursues_on_this_camera() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = server.local_addr().unwrap().port();
+        let served = std::thread::spawn(move || {
+            (0..3)
+                .map(|_| {
+                    let (mut client, _) = server.accept().unwrap();
+                    let asked = BufReader::new(client.try_clone().unwrap())
+                        .lines()
+                        .map_while(Result::ok)
+                        .take_while(|line| !line.is_empty())
+                        .collect::<Vec<_>>()
+                        .swap_remove(0);
+                    let path = asked.split(' ').nth(1).unwrap_or_default().to_string();
+                    let body = match path.as_str() {
+                        "/api/v1/roles/@aircast/pursue" => r#"["@acme/rear","@aircast/pursue"]"#,
+                        "/api/v1/extensions/@acme/rear/flight" => r#"{"camera":"rear"}"#,
+                        "/api/v1/extensions/@aircast/pursue/flight" => {
+                            r#"{"ready":true,"camera":"front"}"#
+                        }
+                        _ => "null",
+                    };
+                    std::io::Write::write_all(
+                        &mut client,
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .unwrap();
+                    path
+                })
+                .collect::<Vec<_>>()
+        });
+        let source = parse("rtsp://127.0.0.1:8554/front", Some(port)).unwrap();
+        assert_eq!(pursuer_on(&source), "@aircast/pursue");
+        assert_eq!(served.join().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn a_pursuit_counts_only_when_it_flies_after_this_camera_s_target() {
         let front = parse("rtsp://10.0.0.5:8554/front", None).unwrap();
-        let aims = |state: &str| front.aimed_by(state.as_bytes());
-        assert!(aims(r#"{"present":true,"camera":"front"}"#));
-        assert!(!aims(r#"{"present":false,"camera":"front"}"#));
-        assert!(!aims(r#"{"present":true,"camera":"rear"}"#));
-        assert!(!aims("not json"));
+        let chases = |state: &str| front.pursuit_in(state.as_bytes()).is_some();
+        assert!(chases(r#"{"ready":true,"camera":"front"}"#));
+        assert!(!chases(r#"{"ready":true,"camera":"rear"}"#));
+        assert!(!chases(r#"{"ready":false}"#));
+        assert!(!chases("not json"));
         assert_eq!(
-            gimbals_in(br#"["../../cameras","@aircast/siyi","@acme/gimbal"]"#),
-            ["@aircast/siyi", "@acme/gimbal"],
+            extensions_in(br#"["../../cameras","@aircast/pursue","@acme/chase"]"#),
+            ["@aircast/pursue", "@acme/chase"],
             "an id that is not an owner and a name never reaches the address"
         );
-        assert!(gimbals_in(b"404 page not found").is_empty());
+        assert!(extensions_in(b"404 page not found").is_empty());
     }
 
     #[test]

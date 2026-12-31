@@ -99,7 +99,7 @@ def frames(sim, period, latency_ms=0):
 ANSWERS = {
     "/api/v1/roles": {"detections": "@local/detfeed", "gimbal": "@local/detfeed"},
     "/api/v1/roles/gimbal": ["@local/detfeed"],
-    "/api/v1/extensions/@local/detfeed/pursuit": {"engaged": False, "ready": False, "reason": "no target"},
+    "/api/v1/roles/@aircast/pursue": ["@local/detfeed"],
 }
 
 
@@ -109,7 +109,15 @@ def serving(sim, period, latency_ms):
 
         def do_GET(self):
             path = self.path.split("?")[0]
-            answers = ANSWERS | {"/api/v1/extensions/@local/detfeed/gimbal": {"present": True, "camera": Feed.watched}}
+            answers = ANSWERS | {
+                "/api/v1/extensions/@local/detfeed/gimbal": {"present": True, "camera": Feed.watched},
+                "/api/v1/extensions/@local/detfeed/flight": {
+                    "engaged": False,
+                    "ready": False,
+                    "reason": "no target",
+                    "camera": Feed.watched,
+                },
+            }
             if path in answers:
                 body = json.dumps(answers[path]).encode()
                 self.send_response(200)
