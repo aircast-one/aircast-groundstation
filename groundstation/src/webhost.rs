@@ -108,6 +108,7 @@ unsafe extern "C" fn event(path: *const c_char, json: *const c_char) {
 #[wasm_bindgen(js_name = settingsOpen)]
 pub fn settings_open(text: &str) {
     crate::settingsstore::open_text(text);
+    crate::corelinks::reload_saved();
     crate::applog::load_categories();
     crate::diaglog::start();
 }
