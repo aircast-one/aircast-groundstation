@@ -161,7 +161,11 @@ mod tests {
 
     #[test]
     fn a_device_with_a_cloud_account_names_its_backup_link() {
-        let (api, link) = cloud_link("10.0.0.5:8080", &json!({ "api": " https://api.aircast.one ", "deviceId": "d-7", "sfu": "x" })).unwrap();
+        let (api, link) = cloud_link(
+            "10.0.0.5:8080",
+            &json!({ "api": " https://api.aircast.one ", "deviceId": "d-7", "sfu": "x" }),
+        )
+        .unwrap();
         assert_eq!(
             (api.as_str(), link.name.as_str(), link.auto_connect),
             ("https://api.aircast.one", "Aircast 10.0.0.5 (cloud)", true)
