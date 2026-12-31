@@ -224,7 +224,7 @@ test('the pilot drags the actions into his order: aim, photo, hold 10 s, drop at
   const picker = vehicle.getByRole('dialog').filter({ hasText: 'Select mission command' });
   await picker.getByText('Advanced', { exact: true }).click();
   await picker.getByText('Set servo', { exact: true }).click();
-  const plain = vehicle.getByRole('button', { name: 'Set servo 1 to 1500', exact: true }).last();
+  const plain = vehicle.getByRole('button', { name: 'Set servo 1 to 1500', exact: true, disabled: false });
   await expect(plain, 'a servo picked from the command list is a plain servo, named by its output and PWM').toBeVisible({ timeout: 15_000 });
   await plain.click();
   await setServo(vehicle, 'Servo', '4');
