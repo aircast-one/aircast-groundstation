@@ -503,16 +503,22 @@ jobs:
           go-version-file: web/service/go.mod
           cache: false
 
-      - name: Publish the drone extension to the Aircast store
+      - name: Build the drone extension
         if: needs.setup.outputs.is_production == 'true'
         env:
-          AIRCAST_API_URL: ${{ vars.AIRCAST_API_URL }}
-          AIRCAST_TOKEN: ${{ secrets.AIRCAST_TOKEN }}
           V: ${{ needs.setup.outputs.version }}
         run: |
           mkdir web/dist
           tar -xzf assets/qgc-web.tar.gz -C web/dist
-          web/package.sh "${V#aircast-v}" publish
+          web/package.sh "${V#aircast-v}"
+
+      - name: Publish the drone extension to the Aircast store
+        if: needs.setup.outputs.is_production == 'true'
+        uses: aircast-one/aircast-cli@master
+        with:
+          package: web/package
+          token: ${{ secrets.AIRCAST_TOKEN }}
+          api: ${{ vars.AIRCAST_API_URL }}
 
       - name: Point aircastd's tests at this web build
         if: needs.setup.outputs.environment == 'production' || needs.setup.outputs.environment == 'beta'
