@@ -78,6 +78,11 @@ const adoptSettings = (text: string) => {
   return adopted;
 };
 
+const adoptSaved = (mine: string, saved: string) => {
+  const now = core.settingsText();
+  return now === mine ? adoptSettings(saved) : core.settingsAdopt(core.settingsMerged(mine, now, saved));
+};
+
 const keepSettings = () => {
   if (settings.revision === null) return;
   const revision = core.settingsRevision();
@@ -108,6 +113,7 @@ const calls = {
   linksStart: core.linksStart,
   settingsOpen: openSettings,
   settingsAdopt: adoptSettings,
+  settingsAdoptSaved: adoptSaved,
   settingsMerged: core.settingsMerged,
   setMockLinksAvailable: core.setMockLinksAvailable,
   setSerialPorts: core.setSerialPorts,

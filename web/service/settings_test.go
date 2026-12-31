@@ -66,6 +66,55 @@ func TestSettingsRefuseMalformedBodiesAndHugeOnes(t *testing.T) {
 	}
 }
 
+func TestASaveOverSettingsSomeoneElseChangedIsRefused(t *testing.T) {
+	address := settingsServer(t).URL + "/fly/settings"
+	blank := send(t, http.MethodGet, address, "").header.Get("ETag")
+	if r := send(t, http.MethodPut, address, `{"text":"a=1"}`, "If-Match", blank); r.status != http.StatusNoContent {
+		t.Fatalf("PUT over what was read = %d %s", r.status, r.body)
+	}
+	if r := send(t, http.MethodPut, address, `{"text":"b=1"}`, "If-Match", blank); r.status != http.StatusPreconditionFailed {
+		t.Errorf("PUT over an outdated copy = %d, want 412", r.status)
+	}
+	got := send(t, http.MethodGet, address, "")
+	if strings.TrimSpace(got.body) != `{"text":"a=1"}` {
+		t.Errorf("after the refused save = %q", got.body)
+	}
+	if r := send(t, http.MethodPut, address, `{"text":"a=1\nb=1"}`, "If-Match", "W/"+got.header.Get("ETag")); r.status != http.StatusNoContent {
+		t.Errorf("PUT with a tag a proxy marked weak = %d", r.status)
+	}
+}
+
+func TestOfSavesMadeAtOnceOverOneCopyOnlyOneLands(t *testing.T) {
+	address := settingsServer(t).URL + "/fly/settings"
+	blank := send(t, http.MethodGet, address, "").header.Get("ETag")
+	const pages = 16
+	statuses := make(chan int, pages)
+	for page := range pages {
+		go func() {
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, address, strings.NewReader(fmt.Sprintf(`{"text":"page=%d"}`, page)))
+			if err != nil {
+				statuses <- 0
+				return
+			}
+			req.Header.Set("If-Match", blank)
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				statuses <- 0
+				return
+			}
+			_ = resp.Body.Close()
+			statuses <- resp.StatusCode
+		}()
+	}
+	count := map[int]int{}
+	for range pages {
+		count[<-statuses]++
+	}
+	if count[http.StatusNoContent] != 1 || count[http.StatusPreconditionFailed] != pages-1 {
+		t.Errorf("answers = %v, want one 204 and the rest 412", count)
+	}
+}
+
 func settingsAs(t *testing.T, srv *httptest.Server, method, origin, body string) string {
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+"/fly/settings", strings.NewReader(body))

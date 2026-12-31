@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Browser, type Page } from '@playwright/test';
 import { closeSettings, flyNow, mapOrMapButton, openMenu, test as hosted } from './fixtures';
 
 const DEVICE = 'http://localhost:18780';
@@ -418,6 +418,74 @@ test('two apps open on one device keep each other’s settings: a save carries o
   await other.getByRole('textbox', { name: 'Search settings' }).fill('ADS-B');
   await expect(other.getByRole('switch', { name: 'Show nearby aircraft (ADS-B)' }), 'and the second app took the first one’s switch on board').toBeChecked();
   await elsewhere.close();
+});
+
+const deviceSettings = async () => ((await (await fetch(`${DEVICE}/fly/settings`)).json()) as { text: string }).text;
+
+const setFact = (page: Page, path: string, value: boolean) =>
+  page.evaluate(async ([module, fact, wanted]) => {
+    const { Qgc } = (await import(module)) as { Qgc: { set: (path: string, value: unknown) => Promise<unknown> } };
+    await Qgc.set(fact, wanted);
+  }, ['/src/bridge/Qgc.ts', path, value] as const);
+
+const factOn = (page: Page, path: string) =>
+  page.evaluate(async ([module, fact]) => {
+    const { Qgc } = (await import(module)) as { Qgc: { get: (path: string) => Promise<{ value: unknown }> } };
+    return (await Qgc.get(fact)).value;
+  }, ['/src/bridge/Qgc.ts', path] as const);
+
+const MUTED = 'settings.appSettings.audioMuted';
+const STICKS = 'settings.appSettings.virtualJoystick';
+const TRAFFIC = 'settings.adsbVehicleManagerSettings.adsbServerConnectEnabled';
+
+const holdMuteSave = async (page: Page) => {
+  const [reached, released] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+  await page.route('**/fly/settings', async (route) => {
+    if (route.request().method() === 'PUT' && route.request().postData()?.includes('audioMuted')) {
+      reached.resolve();
+      await released.promise;
+    }
+    await route.continue();
+  });
+  return { reached: reached.promise, release: () => released.resolve() };
+};
+
+const secondApp = async (browser: Browser) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${DEVICE.replace('localhost', '127.0.0.1')}/fly/`);
+  await expect(mapOrMapButton(page)).toBeVisible({ timeout: 60_000 });
+  return page;
+};
+
+test('two apps saving at the same moment both keep their change', async ({ device, browser }) => {
+  const other = await secondApp(browser);
+  const save = await holdMuteSave(other);
+  await setFact(other, MUTED, true);
+  await save.reached;
+  await setFact(device, STICKS, true);
+  await expect.poll(deviceSettings).toContain('virtualJoystick="true"');
+  save.release();
+  await expect.poll(deviceSettings).toContain('audioMuted="true"');
+  expect(await deviceSettings(), 'the held save was built before the sticks were turned on').toContain('virtualJoystick="true"');
+  await expect.poll(() => factOn(other, STICKS)).toBe(true);
+  await other.context().close();
+});
+
+test('a setting changed while an earlier save is still on its way stays changed, and so does what another app saved', async ({ device, browser }) => {
+  const other = await secondApp(browser);
+  await setFact(device, STICKS, true);
+  await expect.poll(deviceSettings).toContain('virtualJoystick="true"');
+  const save = await holdMuteSave(other);
+  await setFact(other, MUTED, true);
+  await save.reached;
+  await setFact(other, TRAFFIC, true);
+  save.release();
+  await expect.poll(deviceSettings).toContain('adsbServerConnectEnabled="true"');
+  expect(await deviceSettings()).toContain('virtualJoystick="true"');
+  expect(await deviceSettings()).toContain('audioMuted="true"');
+  await expect.poll(() => Promise.all([MUTED, STICKS, TRAFFIC].map((path) => factOn(other, path)))).toEqual([true, true, true]);
+  await other.context().close();
 });
 
 test('settings live on the device, so another address or browser for it opens with them', async ({ device, browser }) => {

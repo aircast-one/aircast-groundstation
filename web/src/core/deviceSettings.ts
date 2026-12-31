@@ -3,21 +3,24 @@ const KEEPALIVE_BYTES = 60_000;
 export const DEVICE_RETRY_MS = 5_000;
 
 type Send = (text: string) => Promise<boolean>;
+type Saved = { text: string; tag: string | null };
 
 const isSettings = (body: unknown): body is { text: string } => typeof body === 'object' && body !== null && typeof (body as { text?: unknown }).text === 'string';
 
-export const readDeviceSettings = async (): Promise<string | null> => {
+export const readDeviceSettings = async (): Promise<Saved | null> => {
   const response = await fetch(DEVICE_SETTINGS, { cache: 'no-store' }).catch(() => null);
   if (!response?.ok || !response.headers.get('content-type')?.startsWith('application/json')) return null;
   const body: unknown = await response.json().catch(() => null);
-  return isSettings(body) ? body.text : null;
+  return isSettings(body) ? { text: body.text, tag: response.headers.get('etag') } : null;
 };
 
-export const sendDeviceSettings: Send = (text) => {
+const CHANGED_MEANWHILE = 412;
+
+export const sendDeviceSettings = (text: string, over: string | null): Promise<'saved' | 'overtaken' | 'failed'> => {
   const body = JSON.stringify({ text });
-  return fetch(DEVICE_SETTINGS, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < KEEPALIVE_BYTES }).then(
-    (response) => response.ok,
-    () => false,
+  return fetch(DEVICE_SETTINGS, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(over !== null && { 'If-Match': over }) }, body, keepalive: body.length < KEEPALIVE_BYTES }).then(
+    ({ ok, status }) => (ok ? 'saved' : status === CHANGED_MEANWHILE ? 'overtaken' : 'failed'),
+    () => 'failed',
   );
 };
 
