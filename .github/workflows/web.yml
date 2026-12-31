@@ -119,6 +119,11 @@ jobs:
       - name: Device package
         run: ./package.sh 0.0.1
 
+      - name: Check it as the store does
+        uses: aircast-one/aircast-cli@master
+        with:
+          package: web/package
+
       - name: Check without modules
         run: |
           : > ../modules.txt
