@@ -348,7 +348,11 @@ fn follow(origin: String, generation: u64, page: String) {
 }
 
 fn adopt(origin: &str) {
-    lock().retarget(origin);
+    let mut feed = lock();
+    if feed.origin() != origin {
+        feed.retarget(origin);
+    }
+    drop(feed);
     crate::settingsstore::written(ORIGIN_KEY, origin);
 }
 
@@ -899,6 +903,25 @@ mod tests {
         lock().receive(generation, "cameras", json!({ "cameras": [] }));
         assert_eq!(page_view("cameras")["problem"], Value::Null);
         lock().retarget("");
+    }
+
+    #[test]
+    fn connecting_again_to_the_same_device_keeps_its_pages_and_another_device_drops_them() {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+        let generation = {
+            let mut feed = lock();
+            feed.retarget("http://192.0.2.1");
+            feed.pages.insert("aircraft".into(), Page::default());
+            feed.generation
+        };
+        adopt("http://192.0.2.1");
+        assert_eq!(lock().generation, generation);
+        assert!(lock().pages.contains_key("aircraft"));
+        adopt("https://192.0.2.1");
+        assert_eq!(lock().generation, generation + 1);
+        assert!(lock().pages.is_empty());
+        lock().retarget("");
+        crate::settingsstore::forgotten(ORIGIN_KEY);
     }
 
     #[test]
