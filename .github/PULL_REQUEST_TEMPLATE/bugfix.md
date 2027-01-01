@@ -37,4 +37,4 @@ Fixes #
 - [ ] New and existing unit tests pass locally
 
 ---
-By submitting this pull request, I confirm that my contribution is made under the terms of the project's dual license (Apache 2.0 and GPL v3).
+By submitting this pull request, I confirm that my contribution is made under the terms of the project's licence ([LICENSE](../blob/master/LICENSE)), and that Aircast may also license it under other terms.

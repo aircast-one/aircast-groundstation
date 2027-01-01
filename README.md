@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/aircast-one/aircast-groundstation/releases"><img src="https://img.shields.io/github/v/release/aircast-one/aircast-groundstation?include_prereleases&filter=aircast-v*&label=latest%20beta" alt="Latest beta"></a>
-  <img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache 2.0 license">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%2B%20branding%20terms-blue" alt="Apache 2.0 with branding terms"></a>
   <img src="https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-brightgreen" alt="ArduPilot and PX4">
   <img src="https://img.shields.io/badge/core-Rust-b7410e" alt="Rust flight core">
 </p>
@@ -254,6 +254,6 @@ Aircast QGC is built on *QGroundControl* (QGC), a powerful Ground Control Statio
 - [User Manual](https://docs.qgroundcontrol.com/en/)
 - [Developer Guide](https://dev.qgroundcontrol.com/en/)
 - [Contributing to upstream](https://dev.qgroundcontrol.com/en/contribute/)
-- [License](https://github.com/mavlink/qgroundcontrol/blob/master/.github/COPYING.md)
+- [QGroundControl license](https://github.com/mavlink/qgroundcontrol/blob/master/.github/COPYING.md)
 
-QGroundControl is open-source under a dual Apache 2.0 / GPLv3 license. Aircast QGC inherits that license; upstream contributions are welcome at [mavlink/QGroundControl](https://github.com/mavlink/qgroundcontrol).
+QGroundControl is open source under a dual Apache 2.0 / GPLv3 license, and the parts of this app that come from it are used under Apache 2.0. Aircast Ground Station itself is under the Apache License 2.0 with additional branding terms: see [LICENSE](LICENSE) and the [summary](.github/COPYING.md).

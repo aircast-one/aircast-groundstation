@@ -27,4 +27,4 @@ This app grew out of [QGroundControl](https://github.com/mavlink/qgroundcontrol)
 
 ## License
 
-Aircast Ground Station is dual-licensed under the Apache License 2.0 and the GNU General Public License v3. See [COPYING.md](COPYING.md) for details.
+Aircast Ground Station is under the Apache License 2.0 with additional branding terms. See [COPYING.md](COPYING.md) for a summary.

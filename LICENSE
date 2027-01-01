@@ -1,0 +1,71 @@
+Aircast Ground Station License
+
+Copyright (c) 2026-2027 Pavlo Kostiuk ("Aircast")
+
+Aircast Ground Station (the "Software") is licensed under the Apache License,
+Version 2.0, with the additional terms below. The full text of the Apache
+License is in the file LICENSE-APACHE. Where the additional terms and the
+Apache License disagree, the additional terms win.
+
+ADDITIONAL TERMS
+
+1. Aircast branding stays
+
+   "Aircast branding" means the name "Aircast", the Aircast logo and app icon,
+   and the "Aircast" attribution, as the unmodified Software shows them: in the
+   app name and icon, on the welcome and loading screens, and on the About
+   screen.
+
+   If you give the Software, or a version you changed, to anyone outside your
+   own organization, or let anyone outside your own organization use it as a
+   hosted service, you must keep the Aircast branding visible in those places,
+   no smaller and no harder to see than in the unmodified Software. You may add
+   your own name and logo next to it.
+
+2. What you may do without asking
+
+   You may use, copy, change and share the Software at no cost under the Apache
+   License, as long as you follow term 1.
+
+   Term 1 does not apply to copies that you change and use only inside your own
+   organization.
+
+   Modules that you write yourself and keep outside this repository are yours.
+   Term 1 does not apply to them, and you may license them as you choose.
+
+3. Removing the branding
+
+   To ship the Software without the Aircast branding, or under your own brand
+   only, you need a separate written licence from Aircast.
+   See https://aircast.one/drone-makers or write through
+   https://aircast.one/contact.
+
+4. Trademarks
+
+   This licence lets you show the Aircast branding only as term 1 requires.
+   It gives you no other right to the Aircast name or logo. You may not suggest
+   that Aircast endorses or supports your version.
+
+5. Contributions
+
+   If you send a change to this repository, you license it to Aircast and to
+   everyone else under this licence, and you also allow Aircast to license it
+   under other terms, including the separate licence in term 3.
+
+6. Earlier versions and other people's code
+
+   Versions of the Software published before this licence was added stay under
+   the licences they were published with.
+
+   Parts of the Software come from QGroundControl, copyright its contributors,
+   and are used under the Apache License, Version 2.0. Code under libs/ keeps
+   the licence stated in its own folder. The additional terms do not take away
+   any right those licences give you in that code on its own.
+
+7. If you break these terms
+
+   Your rights under this licence end if you break term 1 or term 4 and do not
+   fix it within 30 days of being told.
+
+The Software is provided "as is", without warranty of any kind, as the Apache
+License, Version 2.0, sections 7 and 8, describes.
