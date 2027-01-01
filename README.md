@@ -140,7 +140,7 @@ Delete a line to leave a module out, or add the path of your own. [`examples/hel
 
 | | |
 | --- | --- |
-| **Free to change** | Fork the app and fit it to your aircraft at no cost, or host the web app on your own server. The Aircast name and logo stay in the app. To ship it under your own brand, [ask about a licence](https://aircast.one/drone-makers?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=features-brand). |
+| **Free to change and ship** | The license is Apache 2.0, so you can fork the app, change anything in it and ship your version with your drone. You can also host the web app on your own server. |
 | **Scriptable** | A local API and an MCP server let tests, CI and AI assistants drive the app. Both are off until you turn them on, and neither can send flight commands. |
 
 ## Get it
