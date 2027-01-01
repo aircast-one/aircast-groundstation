@@ -36,32 +36,112 @@
 
 > **No drone yet?** Open the app, go to Fly → **Add a link** → **Simulated vehicle**, and you can fly a built-in aircraft without any hardware.
 
-## What you get
+## What it does
 
 It is a complete ground station as it ships. When your aircraft needs something it does not have, you change the app yourself.
 
+### Fly
+
+Slide to take off and watch the climb on the map. Nearby aircraft from ADS-B are drawn with their distance, and the app warns you when one gets close. This clip is the simulated vehicle, recorded in a browser.
+
+<p align="center">
+  <img src=".github/readme/clip-takeoff.webp" alt="Clip: the pilot slides to take off, the copter climbs to 50 m on the satellite map and three nearby aircraft move across it" width="720">
+</p>
+
+### Plan, see and set up
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-plan.jpg" alt="Mission plan: six waypoints on a satellite map with altitude, speed and the item list">
+<br>
+<b>Plan a mission</b><br>
+Click the map to add waypoints, then set altitude, speed and actions for each. Takeoff, return, patterns and payload drops are one button each.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-rally.jpg" alt="Plan view in Rally mode with a rally point and its coordinates">
+<br>
+<b>Geofence and rally points</b><br>
+Draw a polygon or circle fence and place rally points on the same map as the mission.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-map3d.jpg" alt="3D map with buildings, the aircraft at 50 m and a line down to its ground position">
+<br>
+<b>3D map</b><br>
+Terrain and buildings around the aircraft, with its height drawn as a line to the ground.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-synthetic.jpg" alt="Synthetic view: the city ahead drawn in 3D behind pitch and altitude ladders">
+<br>
+<b>Synthetic view</b><br>
+When a camera has no picture, the app draws the view ahead from terrain and buildings, so you still see where the nose points.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-setup.jpg" alt="Setup: frame type picker for an ArduPilot quadcopter, with sensors, radio, flight modes and failsafes in the list">
+<br>
+<b>Set up the aircraft</b><br>
+Frame, sensors, radio, flight modes, power and failsafes for ArduPilot and PX4, without opening another program.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-inspector.jpg" alt="MAVLink inspector listing messages by system and component with their rates">
+<br>
+<b>MAVLink inspector</b><br>
+Every message the aircraft sends, with its rate and field values, filtered by system and component. Console, vibration and flight logs sit next to it.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-cameras.jpg" alt="Camera settings: video fit, a backup camera, recording format and the list of video sources">
+<br>
+<b>Every camera at once</b><br>
+Add any number of cameras over RTSP, WebRTC (WHEP), UDP or TCP and watch several side by side. When you switch the main camera the other streams keep playing, so nothing reconnects.
+</td>
+<td width="50%" valign="top">
+<img src=".github/readme/feature-links.jpg" alt="Add a link: network, USB telemetry radio, Aircast Cloud, RC transmitter, flight log replay and simulated vehicle">
+<br>
+<b>Any link</b><br>
+USB telemetry radio, UDP, TCP or a network bridge. You can also replay a flight log or fly a simulated vehicle. 4G and Starlink work too if you want the range.
+</td>
+</tr>
+</table>
+
+### The same app everywhere
+
+It runs on Android, macOS, Windows, iPhone, iPad and in a browser. All of them share one Rust flight core, so they behave the same.
+
+<p align="center">
+  <img src=".github/readme/tablet-synthetic.jpg" alt="iPad: synthetic 3D view of terrain and buildings ahead of the aircraft, with a small map in the corner" width="400">
+  <img src=".github/readme/beta-android-fly.jpg" alt="Android phone: synthetic 3D view above the map with heading and speed readouts and a Take off button" width="126">
+  <img src=".github/readme/beta-android-plan.jpg" alt="Android phone, Plan view: mission, fence and rally tabs over the map with altitude and speed in a bottom sheet" width="126">
+</p>
+
+### Make it yours
+
+Each feature is a module, and `modules.txt` lists the ones compiled into the app:
+
+```text
+aircastcloud
+gcsbattery
+geotag
+gpsresilience
+inspector
+map3d
+packetradio
+routerecorder
+traffic
+viewer3d
+```
+
+Delete a line to leave a module out, or add the path of your own. [`examples/hello`](examples/hello) is a module to copy, and [Build with your own modules](#build-with-your-own-modules) has the details.
+
 | | |
 | --- | --- |
-| **A full ground station** | Fly and plan missions with a geofence and rally points. There is a 3D map with terrain and buildings, ADS-B traffic warnings, marks for GPS jamming and spoofing, and a MAVLink inspector. |
-| **Built to be modified** | Each feature is a module. Delete a line in `modules.txt` to leave one out, or add your own from a folder outside this repository. [`examples/hello`](examples/hello) is a module to copy. |
-| **Free to change and ship** | The license is Apache 2.0, so you can fork the app and ship your version with your drone. You can also host the web app on your own server. |
-| **The same app everywhere** | It runs on Android, macOS, Windows, iPhone, iPad and in a browser. All of them share one Rust flight core, so they behave the same. |
-| **Every camera at once** | Add any number of cameras over RTSP, WebRTC (WHEP), UDP or TCP and watch several side by side. When you switch the main camera the other streams keep playing, so nothing reconnects. |
-| **Any link** | Connect over a USB telemetry radio, UDP, TCP or a network bridge. 4G and Starlink work too if you want the range. |
+| **Free to change** | Fork the app and fit it to your aircraft at no cost, or host the web app on your own server. The Aircast name and logo stay in the app. To ship it under your own brand, [ask about a licence](https://aircast.one/drone-makers?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=features-brand). |
 | **Scriptable** | A local API and an MCP server let tests, CI and AI assistants drive the app. Both are off until you turn them on, and neither can send flight commands. |
-
-## See it
-
-<p align="center">
-  <img src=".github/readme/tablet-synthetic.jpg" alt="Synthetic 3D view: terrain and buildings ahead of the aircraft, with a small map in the corner" width="410">
-  <img src=".github/readme/tablet-plan.jpg" alt="Plan view: an eight-waypoint mission on a satellite map with a terrain elevation profile, altitude and speed" width="410">
-</p>
-
-<p align="center">
-  <img src=".github/readme/desktop-fly.jpg" alt="Desktop app flying a simulated vehicle at 50 m over a satellite map, with nearby air traffic and the camera controls on the right" width="560">
-  <img src=".github/readme/beta-android-fly.jpg" alt="Android phone: synthetic 3D view above the map with heading and speed readouts and a Take off button" width="128">
-  <img src=".github/readme/beta-android-plan.jpg" alt="Android phone, Plan view: mission, fence and rally tabs over the map with altitude and speed in a bottom sheet" width="128">
-</p>
 
 ## Get it
 
