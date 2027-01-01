@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { connectMock, expect, flightMode, mapMenuAt, openMenu, showMapFull, slideAcross, takeOff, telemetry, test, vehicleStatus } from './fixtures';
+import { connectMock, expect, flightMode, mapMenuAt, openMenu, openTakeOff, showMapFull, slideAcross, takeOff, telemetry, test, vehicleStatus } from './fixtures';
 import { type Sitl, connectSitl, startSitl } from './sitl';
 
 test.describe.configure({ timeout: 120_000 });
@@ -358,7 +358,7 @@ test.describe('against ArduPilot', () => {
         { timeout: 60_000 },
       )
       .toBe(30);
-    await app.getByRole('button', { name: 'Take off', exact: true }).click();
+    await openTakeOff(app);
     await app.getByRole('button', { name: '5 m', exact: true }).click();
     await slideAcross(app, app.getByRole('button', { name: /^Slide to take off( anyway)? · / }));
     await expect(app.getByText("Can't arm: battery 1 below minimum arming voltage.")).toBeVisible({ timeout: 30_000 });

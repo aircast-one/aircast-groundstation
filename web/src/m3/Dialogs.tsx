@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useState } from 'react';
 import { Dialog } from '@base-ui/react';
+import { useUpdatedRef } from '@/kotlin/Compose';
 
 type DialogProps = { onDismissRequest: () => void; dismissOnClickOutside?: boolean };
 
@@ -19,20 +20,46 @@ export const anchorPlacement = (anchor: SheetAnchor, viewport: { width: number; 
   ...(anchor.y < viewport.height * ANCHOR_FLIP_FRACTION ? { '--anchor-top': `${anchor.y}px` } : { '--anchor-bottom': `${viewport.height - anchor.y}px` }),
 });
 
-const Shell = ({ onDismissRequest, dismissOnClickOutside = true, children, sheet = false, label, anchor }: DialogProps & { children: ReactNode; sheet?: boolean; label?: string; anchor?: SheetAnchor }) => (
-  <Dialog.Root open onOpenChange={(open, details) => !open && (dismissOnClickOutside || details.reason !== 'outside-press') && onDismissRequest()}>
-    <Dialog.Portal>
-      <Dialog.Backdrop className={`fixed inset-0 z-50 bg-black/40 ${anchor === undefined ? '' : 'desktop:bg-transparent'}`} />
-      <Dialog.Popup
-        aria-label={label}
-        className={sheet ? `${SHEET} ${anchor === undefined ? SHEET_DESKTOP : SHEET_ANCHORED}` : DIALOG}
-        style={anchor === undefined ? undefined : (anchorPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }) as CSSProperties)}
-      >
-        {children}
-      </Dialog.Popup>
-    </Dialog.Portal>
-  </Dialog.Root>
-);
+type OpenShell = { readonly order: number; readonly dismiss: { readonly current: () => void } };
+
+const shells: { open: readonly OpenShell[]; next: number } = { open: [], next: 0 };
+
+const useDismissTop = (onDismissRequest: () => void): (() => void) => {
+  const dismiss = useUpdatedRef(onDismissRequest);
+  const [order] = useState(() => shells.next++);
+  useLayoutEffect(() => {
+    shells.open = [...shells.open, { order, dismiss }].toSorted((a, b) => a.order - b.order);
+    return () => {
+      shells.open = shells.open.filter((entry) => entry.order !== order);
+    };
+  }, [order]);
+  return () => shells.open.at(-1)?.dismiss.current();
+};
+
+const Shell = ({ onDismissRequest, dismissOnClickOutside = true, children, sheet = false, label, anchor }: DialogProps & { children: ReactNode; sheet?: boolean; label?: string; anchor?: SheetAnchor }) => {
+  const dismissTop = useDismissTop(onDismissRequest);
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open, details) => {
+        if (open || (!dismissOnClickOutside && details.reason === 'outside-press')) return;
+        if (details.reason === 'escape-key') dismissTop();
+        else onDismissRequest();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop className={`fixed inset-0 z-50 bg-black/40 ${anchor === undefined ? '' : 'desktop:bg-transparent'}`} />
+        <Dialog.Popup
+          aria-label={label}
+          className={sheet ? `${SHEET} ${anchor === undefined ? SHEET_DESKTOP : SHEET_ANCHORED}` : DIALOG}
+          style={anchor === undefined ? undefined : (anchorPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }) as CSSProperties)}
+        >
+          {children}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};
 
 export type AlertDialogProps = DialogProps & {
   title?: ReactNode;

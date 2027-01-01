@@ -287,6 +287,7 @@ base('a page opened over the tailnet hands off to the hosted app, which asks onc
   await handoffPrompt(page).getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(handoffPrompt(page)).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => new URL(page.url()).hash).toBe('');
+  await expect(page.getByRole('button', { name: /Change flight mode/ }).first(), 'the aircraft arrives first, as its arrival closes the Transmission settings').toBeVisible({ timeout: 30_000 });
   await transmissionTab(page);
   await expect(page.getByText(SECURE, { exact: true })).toBeVisible({ timeout: 30_000 });
 
