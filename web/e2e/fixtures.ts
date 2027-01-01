@@ -127,6 +127,14 @@ export const slideAcross = async (page: Page, target: Locator): Promise<void> =>
   return !caught || warnedMidSlide(pressed, released) ? slideAcross(page, target) : undefined;
 };
 
+export const openTakeOff = async (page: Page) => {
+  const button = page.getByRole('button', { name: /^(Slide to take off|Take off)$/ });
+  await expect(async () => {
+    if (await button.isVisible()) await button.click({ timeout: 2_000 });
+    await expect(page.getByRole('button', { name: /^Slide to take off( anyway)? · / })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+};
+
 export const flyNow = async (page: Page) => {
   const later = page.getByRole('button', { name: 'Fly now, finish loading in background' });
   await expect(async () => {
@@ -177,7 +185,7 @@ export const dropFromStrip = async (page: Page, bay: number | null = null) => {
 };
 
 export const takeOff = async (page: Page, height: string) => {
-  await page.getByRole('button', { name: 'Take off' }).click();
+  await openTakeOff(page);
   await page.getByRole('button', { name: height, exact: true }).click();
   await slideAcross(page, page.getByRole('button', { name: /^Slide to take off( anyway)? · / }));
 };

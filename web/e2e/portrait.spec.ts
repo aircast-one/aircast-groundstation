@@ -1,5 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
-import { chooseCameraJoystick, connectMock, expect, flightMode, openApp, slideAcross, takeOff, test } from './fixtures';
+import { chooseCameraJoystick, connectMock, expect, flightMode, openApp, openTakeOff, slideAcross, takeOff, test } from './fixtures';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test.describe.configure({ timeout: 120_000 });
@@ -16,8 +16,7 @@ test('on a phone the take off panel replaces the deck instead of pushing it up o
   await openApp(page);
   await connectMock(page, ['Enable camera']);
   await expect(page.getByRole('button', { name: 'Start recording' })).toBeVisible();
-  await page.getByRole('button', { name: /^(Slide to take off|Take off)$/ }).click();
-  await expect(page.getByRole('button', { name: /^Slide to take off( anyway)? · / })).toBeVisible();
+  await openTakeOff(page);
   await expect(page.getByRole('button', { name: /^(Slide to take off|Take off)$/ }), 'no second Take off stands above the panel').toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start recording' }), 'the camera buttons leave with the deck rather than landing on the map buttons').toHaveCount(0);
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -27,8 +26,7 @@ test('on a phone the take off panel replaces the deck instead of pushing it up o
 test('on a phone the map credits stay under the map buttons while a guided panel is open', async ({ page }) => {
   await openApp(page);
   await connectMock(page, ['Enable camera']);
-  await page.getByRole('button', { name: /^(Slide to take off|Take off)$/ }).click();
-  await expect(page.getByRole('button', { name: /^Slide to take off( anyway)? · / })).toBeVisible();
+  await openTakeOff(page);
   const layers = page.getByRole('button', { name: 'Map layers' });
   const box = (await layers.boundingBox())!;
   await expect
@@ -46,8 +44,7 @@ test('on a phone a guided panel or a confirm slide clears the compass and camera
   const zoom = page.getByRole('button', { name: /^Zoom \d+%$/ });
   await expect(compass).toBeVisible();
   await expect(zoom).toBeVisible();
-  await page.getByRole('button', { name: /^(Slide to take off|Take off)$/ }).click();
-  await expect(page.getByRole('button', { name: /^Slide to take off( anyway)? · / })).toBeVisible();
+  await openTakeOff(page);
   await expect(compass, 'the compass stood on the mission card').toBeHidden();
   await expect(zoom, 'the zoom chip sat under the map credits').toBeHidden();
   await page.getByRole('button', { name: 'Cancel' }).click();

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { connectMock, dropFromStrip, expect, flightMode, showMapFull, slideAcross, takeOff, telemetry, test } from './fixtures';
+import { connectMock, dropFromStrip, expect, flightMode, openTakeOff, showMapFull, slideAcross, takeOff, telemetry, test } from './fixtures';
 
 test('on a desktop the Fly menu leads with Plan, keeps the aircraft and its setup together, and the app and its settings together', async ({ vehicle }) => {
   await expect(vehicle.getByRole('navigation')).toHaveCount(0);
@@ -92,7 +92,7 @@ test('Force arm stays in the menu in plain ink and still asks for a slide', asyn
 });
 
 test('a take-off height being chosen survives the window narrowing to a phone and widening back', async ({ vehicle }) => {
-  await vehicle.getByRole('button', { name: 'Take off' }).click();
+  await openTakeOff(vehicle);
   await vehicle.getByRole('button', { name: '50 m', exact: true }).click();
   const slide = vehicle.getByRole('button', { name: /^Slide to take off( anyway)? · 50(\.0)? m$/ });
   await expect(slide).toBeVisible();
