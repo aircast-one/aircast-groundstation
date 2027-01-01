@@ -1,68 +1,30 @@
-# Support for QGroundControl
+# Support for Aircast Ground Station
 
-Welcome to the QGroundControl support guide. This document provides information on how to get help, report issues, and engage with the community.
+## Read the guide
 
----
+The [ground station guide](https://aircast.one/docs/fly/aircast-ground-station?utm_source=github&utm_medium=repo&utm_campaign=aircast-groundstation&utm_content=support-guide) on aircast.one walks through each screen. If you are setting up a drone as well, start with [what you need](https://aircast.one/docs/start/what-you-need?utm_source=github&utm_medium=repo&utm_campaign=aircast-groundstation&utm_content=support-start).
 
-## 1. Getting Started
+## Ask a question or report a bug
 
-- **Documentation**: Comprehensive user and developer guides are available on the official website:
-  - User Guide: <https://docs.qgroundcontrol.com/>
-  - Developer Guide: <https://dev.qgroundcontrol.com/>
+[Message Pavlo](https://aircast.one/contact?utm_source=github&utm_medium=repo&utm_campaign=aircast-groundstation&utm_content=support-contact) on Telegram, WhatsApp or by email. A bug report is quickest to fix when it has:
 
----
+- the app version and your device
+- the autopilot and its firmware version
+- the steps that lead to the problem
+- a screenshot or a screen recording
 
-## 2. Reporting Issues
+## Change the app
 
-When you encounter a bug or unexpected behavior, please help us by reporting it:
+The README explains how to [build the app](../README.md#build-it-yourself) and how to [add your own modules](../README.md#build-with-your-own-modules).
 
-1. Search existing issues to avoid duplicates: <https://github.com/mavlink/qgroundcontrol/issues>  
-2. Open a new issue with the following information:
-   - QGroundControl version (e.g., v5.0.0)
-   - Operating system and version
-   - Detailed steps to reproduce the problem
-   - Log files and console output (attach via GitHub issue)
-   - Screenshots or screen recordings (optional)
+## Report a security problem
 
-**Issue Tracking**: <https://github.com/mavlink/qgroundcontrol/issues>
+Please report it privately, as [SECURITY.md](SECURITY.md) describes.
 
----
+## QGroundControl
 
-## 3. Community & Chat
+This app grew out of [QGroundControl](https://github.com/mavlink/qgroundcontrol). For QGroundControl itself, use its [user guide](https://docs.qgroundcontrol.com/) and its [issue tracker](https://github.com/mavlink/qgroundcontrol/issues).
 
-Join the community to ask questions, share experiences, and stay informed:
+## License
 
-- **Discourse Forum**: <https://discuss.px4.io/c/qgroundcontrol>
-- **Discord**: <https://discord.gg/dronecode>
-
----
-
-## 4. Commercial & Professional Support
-
-For enterprise-grade support, consulting, and custom development, please contact our commercial partners:
-
-- **Dronecode Foundation**: <https://www.dronecode.org>  
-
----
-
-## 5. Contributing & Development Support
-
-We welcome contributions of all kinds:
-
-- **Source Repository**: <https://github.com/mavlink/qgroundcontrol>
-
----
-
-## 6. Security and Privacy
-
-To report security vulnerabilities, please use GitHub's Security tab to privately report the issue. See [SECURITY.md](SECURITY.md) for details.
-
----
-
-## 7. License
-
-QGroundControl is dual-licensed under the Apache License 2.0 and the GNU General Public License v3. See [COPYING.md](COPYING.md) for details.
-
----
-
-Thank you for using QGroundControl! Your feedback and contributions help us improve.
+Aircast Ground Station is dual-licensed under the Apache License 2.0 and the GNU General Public License v3. See [COPYING.md](COPYING.md) for details.

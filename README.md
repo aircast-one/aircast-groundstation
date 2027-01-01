@@ -1,55 +1,117 @@
-# Aircast Ground Station
-
 <p align="center">
-  <a href="https://github.com/aircast-one/aircast-groundstation/releases/latest">
-    <img src="https://img.shields.io/github/v/release/aircast-one/aircast-groundstation?filter=aircast-v*&label=release" alt="Latest Release">
-  </a>
+  <img src="web/public/icon-192.png" alt="Aircast app icon" width="96">
 </p>
 
-**Aircast Ground Station** is [Aircast](https://aircast.one)'s ground control station for drones over cellular links: an Android app and a desktop app for macOS and Windows on one Rust flight core. It grew out of [Aircast QGC](https://github.com/aircast-one/qgroundcontrol), Aircast's [QGroundControl](https://github.com/mavlink/qgroundcontrol) fork, which ships the stable 5.5 line.
-
----
-
-## What Aircast adds
+<h1 align="center">Aircast Ground Station</h1>
 
 <p align="center">
-  <img src=".github/readme/desktop-fly.jpg" alt="Aircast desktop app flying a simulated vehicle at 50 m over a satellite map, with nearby air traffic and the camera controls on the right" width="720">
+  <b>The ground station you can make your own.</b><br>
+  Fly and plan ArduPilot and PX4 aircraft from a phone, a laptop or a browser tab. It is free, open source, and built from modules you can remove or replace.
 </p>
-
-- **Multiple cameras** — configure any number of video cameras in a unified camera list, mixing RTSP, WHEP/WebRTC, UDP, and TCP sources. Switch the active camera from an in-view button, or view several at once.
-- **Multi-camera video UX** — draggable, resizable, collapsible picture-in-picture and per-camera video tiles; drag the instrument and telemetry panels anywhere. Layout persists across restarts.
-- **Zero-restart camera switching** — switching the active camera keeps every stream playing, with no RTSP/WHEP renegotiation and no black-frame wait.
-- **WHEP / WebRTC video** — low-latency WebRTC (WHEP) video source alongside the standard RTSP/UDP/TCP inputs, for cellular streaming.
-- **Per-camera connection status** — live status plus decoded-frame and bitrate counters, on tiles and in camera settings.
-- **Android hardware video decode** — MediaCodec hardware-accelerated decoding on Android for smoother, lower-CPU video.
-- **One-tap device setup** — open `aircast-qgc://setup?host=<device>` and the app configures itself from an aircastd device: every camera (primary RTSP + extra WHEP sources) and a connected MAVLink telemetry link.
-- **Debug API + MCP automation** *(opt-in, localhost only)* — a header-authenticated 127.0.0.1 API and a Model Context Protocol server for driving the app from tests, CI, and tooling. Off by default; no flight commands exposed.
-
-See the [release notes](https://github.com/aircast-one/aircast-groundstation/releases) for what shipped in each version.
-
-## Beta apps: Android and desktop
-
-The 5.6 line, published as pre-releases tagged `aircast-v5.6.*`, adds two ground stations on the shared Rust flight core: **Aircast Android** (Kotlin + Compose) and the **Aircast desktop app** for macOS and Windows (a Tauri shell around the web app). Stable installers stay on the 5.5 line in [Aircast QGC](https://github.com/aircast-one/qgroundcontrol/releases/latest).
 
 <p align="center">
-  <img src=".github/readme/beta-android-fly.jpg" alt="Aircast Android: synthetic 3D view above the map with heading and speed readouts and a Take off button" width="166">
-  <img src=".github/readme/beta-android-plan.jpg" alt="Aircast Android Plan view: mission, fence and rally tabs over the map with altitude and speed in a bottom sheet" width="166">
+  <a href="https://github.com/aircast-one/aircast-groundstation/releases"><img src="https://img.shields.io/badge/Download-Android%20%C2%B7%20macOS%20%C2%B7%20Windows-2563eb?style=for-the-badge" alt="Download for Android, macOS and Windows"></a>
+  <a href="https://fly.aircast.one/?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=button-browser"><img src="https://img.shields.io/badge/Open%20in%20your%20browser-no%20install-f97316?style=for-the-badge" alt="Open in your browser, no install"></a>
+  <a href="#build-with-your-own-modules"><img src="https://img.shields.io/badge/Make%20it%20yours-modules-111827?style=for-the-badge" alt="Make it yours with modules"></a>
 </p>
 
-| Platform | Asset on the newest [pre-release](https://github.com/aircast-one/aircast-groundstation/releases) | Notes |
+<p align="center">
+  <a href="https://github.com/aircast-one/aircast-groundstation/releases"><img src="https://img.shields.io/github/v/release/aircast-one/aircast-groundstation?include_prereleases&filter=aircast-v*&label=latest%20beta" alt="Latest beta"></a>
+  <img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache 2.0 license">
+  <img src="https://img.shields.io/badge/autopilots-ArduPilot%20%7C%20PX4-brightgreen" alt="ArduPilot and PX4">
+  <img src="https://img.shields.io/badge/core-Rust-b7410e" alt="Rust flight core">
+</p>
+
+<p align="center">
+  <a href="https://aircast.one/?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=nav-site"><b>aircast.one</b></a> ·
+  <a href="https://aircast.one/docs/fly/aircast-ground-station?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=nav-docs">Docs</a> ·
+  <a href="https://aircast.one/extensions?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=nav-extensions">Extension store</a> ·
+  <a href="https://aircast.one/drone-makers?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=nav-makers">For drone makers</a> ·
+  <a href="https://aircast.one/contact?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=nav-contact">Ask a question</a>
+</p>
+
+<p align="center">
+  <img src=".github/readme/tablet-mission.jpg" alt="Aircast Ground Station flying a mission over a satellite map: the route, the aircraft near waypoint 7 of 8, nearby air traffic, and Pause, Return and Land buttons" width="820">
+</p>
+
+> **No drone yet?** Open the app, go to Fly → **Add a link** → **Simulated vehicle**, and you can fly a built-in aircraft without any hardware.
+
+## What you get
+
+It is a complete ground station as it ships. When your aircraft needs something it does not have, you change the app yourself.
+
+| | |
+| --- | --- |
+| **A full ground station** | Fly and plan missions with a geofence and rally points. There is a 3D map with terrain and buildings, ADS-B traffic warnings, marks for GPS jamming and spoofing, and a MAVLink inspector. |
+| **Built to be modified** | Each feature is a module. Delete a line in `modules.txt` to leave one out, or add your own from a folder outside this repository. [`examples/hello`](examples/hello) is a module to copy. |
+| **Free to change and ship** | The license is Apache 2.0, so you can fork the app and ship your version with your drone. You can also host the web app on your own server. |
+| **The same app everywhere** | It runs on Android, macOS, Windows, iPhone, iPad and in a browser. All of them share one Rust flight core, so they behave the same. |
+| **Every camera at once** | Add any number of cameras over RTSP, WebRTC (WHEP), UDP or TCP and watch several side by side. When you switch the main camera the other streams keep playing, so nothing reconnects. |
+| **Any link** | Connect over a USB telemetry radio, UDP, TCP or a network bridge. 4G and Starlink work too if you want the range. |
+| **Scriptable** | A local API and an MCP server let tests, CI and AI assistants drive the app. Both are off until you turn them on, and neither can send flight commands. |
+
+## See it
+
+<p align="center">
+  <img src=".github/readme/tablet-synthetic.jpg" alt="Synthetic 3D view: terrain and buildings ahead of the aircraft, with a small map in the corner" width="410">
+  <img src=".github/readme/tablet-plan.jpg" alt="Plan view: an eight-waypoint mission on a satellite map with a terrain elevation profile, altitude and speed" width="410">
+</p>
+
+<p align="center">
+  <img src=".github/readme/desktop-fly.jpg" alt="Desktop app flying a simulated vehicle at 50 m over a satellite map, with nearby air traffic and the camera controls on the right" width="560">
+  <img src=".github/readme/beta-android-fly.jpg" alt="Android phone: synthetic 3D view above the map with heading and speed readouts and a Take off button" width="128">
+  <img src=".github/readme/beta-android-plan.jpg" alt="Android phone, Plan view: mission, fence and rally tabs over the map with altitude and speed in a bottom sheet" width="128">
+</p>
+
+## Get it
+
+The app is in beta.
+
+| Device | How to get it | Notes |
 | --- | --- | --- |
-| Android 9 or newer | `AircastAndroidCore-<version>.apk` | Sideload; arm64; the same app as Google Play |
-| macOS on Apple silicon | `AircastQGCNative-<version>.dmg` | Signed and notarized |
-| Windows 10/11 x64 | `AircastQGCNative-<version>-windows-x64-setup.exe` | Per-user install, no admin rights |
-| Windows 11 ARM64 | `AircastQGCNative-<version>-windows-arm64-setup.exe` | Snapdragon and other ARM laptops |
+| **Any browser** | [fly.aircast.one](https://fly.aircast.one/?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=get-browser) | Runs without installing anything |
+| **Android 9 or newer** | [Google Play beta](https://aircast.one/android-beta?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=get-android) or `AircastAndroidCore-<version>.apk` from [Releases](https://github.com/aircast-one/aircast-groundstation/releases) | arm64; the APK is the same app as Google Play |
+| **iPhone and iPad** | [TestFlight beta](https://aircast.one/ios-beta?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=get-ios) | |
+| **macOS on Apple silicon** | `AircastQGCNative-<version>.dmg` from [Releases](https://github.com/aircast-one/aircast-groundstation/releases) | Signed and notarized by Apple |
+| **Windows 10/11 x64** | `AircastQGCNative-<version>-windows-x64-setup.exe` from [Releases](https://github.com/aircast-one/aircast-groundstation/releases) | Installs for one user without admin rights |
+| **Windows 11 ARM64** | `AircastQGCNative-<version>-windows-arm64-setup.exe` from [Releases](https://github.com/aircast-one/aircast-groundstation/releases) | Snapdragon and other ARM laptops |
 
-No drone yet? Fly → **Add a link** → **Simulated vehicle** runs the whole app against a built-in vehicle.
+The [ground station guide](https://aircast.one/docs/fly/aircast-ground-station?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=get-guide) on aircast.one walks through each screen. Every file ships with a `.sha256` checksum. See the [release notes](https://github.com/aircast-one/aircast-groundstation/releases) for what changed in each version.
 
-## Download
+## Ground Station or QGroundControl?
 
-Installers for macOS, Windows, and Android are on the [**Releases**](https://github.com/aircast-one/aircast-groundstation/releases/latest) page. Every asset ships with a `.sha256` checksum.
+This app grew out of [QGroundControl](https://github.com/mavlink/qgroundcontrol), and QGroundControl is still the right choice for many pilots.
 
-## Build
+| | Aircast Ground Station | QGroundControl |
+| --- | --- | --- |
+| Made with | Rust core, native and web apps | C++ and Qt |
+| Cameras on screen | Any number, side by side | One |
+| WebRTC (WHEP) video | Yes | No |
+| Runs in a browser | Yes, and you can host it yourself | No |
+| Leave a feature out of your build | Delete a line in `modules.txt` | A custom C++ build |
+| Maturity | Beta | Stable, years in the field |
+
+If you need a stable app today, [Aircast QGC 5.5](https://github.com/aircast-one/qgroundcontrol/releases/latest) is our QGroundControl build with multi-camera and WHEP video, and it sets itself up from an Aircast drone the same way.
+
+## Optional: fly beyond radio range with Aircast
+
+You do not need any of this to use the app. It is here for when a radio link stops being enough.
+
+[**Aircast**](https://aircast.one/?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-home) is free software for a small computer on your drone, such as a Raspberry Pi. It sends live video and telemetry over 4G or Starlink, and you pay only for your own hardware and SIM card. Open one link from the drone and this app adds every camera and the telemetry link, so you never type an IP address.
+
+| If you want to | Start here |
+| --- | --- |
+| Build it this weekend | [Build your own 4G drone camera for free with a Raspberry Pi](https://aircast.one/blog/build-your-own-4g-drone-for-free?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-guide) |
+| See the parts list first | [What you need](https://aircast.one/docs/start/what-you-need?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-parts) |
+| Add a gimbal, detection or a VPN | [Extension store](https://aircast.one/extensions?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-extensions) |
+| Put it on drones you sell | [Aircast for drone makers](https://aircast.one/drone-makers?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-makers) |
+| Ask before you start | [Message Pavlo](https://aircast.one/contact?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=aircast-contact) directly; the author of this app answers |
+
+## Star it
+
+If the app is useful to you, star this repository. Stars are how other pilots find it. Flight news and new guides are on the [Aircast blog](https://aircast.one/blog?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=star-blog).
+
+## Build it yourself
 
 | Part | Where | Run it |
 | --- | --- | --- |
@@ -68,7 +130,7 @@ docker build -f web/selfhost.Dockerfile -t ground-station .
 docker run -d --name ground-station -p 127.0.0.1:8080:80 ground-station
 ```
 
-The app is now at `http://localhost:8080`. A drone accepts only fly.aircast.one until you add your address to it, and your address needs HTTPS. [**Run the web ground station on your own server**](https://aircast.one/docs/fly/self-host?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation) has all the steps.
+The app is now at `http://localhost:8080`. A drone accepts only fly.aircast.one until you add your address to it, and your address needs HTTPS. [**Run the web ground station on your own server**](https://aircast.one/docs/fly/self-host?utm_source=github&utm_medium=readme&utm_campaign=aircast-groundstation&utm_content=selfhost-docs) has all the steps.
 
 ### Build with your own modules
 

@@ -13,7 +13,7 @@ The following is a list of versions the development team is currently supporting
 
 We currently only receive security vulnerability reports through GitHub.
 
-To begin a report, please go to the top-level repository, for example, mavlink/qgroundcontrol,
+To begin a report, please go to the top-level repository, aircast-one/aircast-groundstation,
 and click on the Security tab. If you are on mobile, click the ... dropdown menu, and then click Security.
 
 Click Report a Vulnerability to open the advisory form. Fill in the advisory details form.

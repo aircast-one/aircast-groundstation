@@ -1,20 +1,14 @@
 blank_issues_enabled: true
 contact_links:
   - name: "❓ Questions & Help"
-    url: https://github.com/mavlink/qgroundcontrol/discussions/categories/q-a
-    about: "Ask questions in GitHub Discussions - please don't open issues for support questions."
-  - name: "💬 Developer Chat"
-    url: https://discord.gg/dronecode
-    about: "Chat with developers on the #QGroundControl channel on Dronecode Discord."
+    url: https://aircast.one/contact?utm_source=github&utm_medium=repo&utm_campaign=aircast-groundstation&utm_content=issues-contact
+    about: "Message the author on Telegram, WhatsApp or by email."
   - name: "📖 User Guide"
-    url: https://docs.qgroundcontrol.com/
-    about: "Check the QGC User Guide for usage questions and troubleshooting."
-  - name: "🛠️ Developer Guide"
-    url: https://dev.qgroundcontrol.com/
-    about: "Developer documentation for building and contributing to QGC."
-  - name: "💬 PX4 Forum"
-    url: https://discuss.px4.io/c/qgroundcontrol/15
-    about: "Community discussion forum for QGC topics."
+    url: https://aircast.one/docs/fly/aircast-ground-station?utm_source=github&utm_medium=repo&utm_campaign=aircast-groundstation&utm_content=issues-guide
+    about: "The ground station guide walks through each screen."
+  - name: "🛠️ Build and modify"
+    url: https://github.com/aircast-one/aircast-groundstation#build-it-yourself
+    about: "How to build the app and add your own modules."
   - name: "🔍 Search Existing Issues"
-    url: https://github.com/mavlink/qgroundcontrol/issues?q=is%3Aissue
+    url: https://github.com/aircast-one/aircast-groundstation/issues?q=is%3Aissue
     about: "Search for existing issues before creating a new one."
