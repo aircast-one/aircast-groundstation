@@ -13,7 +13,7 @@ use super::fetch::{Fetcher, Network};
 const WAITING: &str = "waiting for the network";
 const ANSWER_TIMEOUT_MS: u32 = 20_000;
 const WORK_PER_TICK: Duration = Duration::from_millis(8);
-const IN_FLIGHT: usize = 6;
+const IN_FLIGHT_PER_HOST: usize = 6;
 
 enum Fetched {
     InFlight,
@@ -70,16 +70,24 @@ struct Download {
 
 #[derive(Default)]
 struct Line {
-    busy: usize,
+    busy: HashMap<String, usize>,
     queued: VecDeque<Download>,
+}
+
+fn host(url: &str) -> String {
+    Url::parse(url)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_string))
+        .unwrap_or_default()
 }
 
 fn queue(download: Download) {
     let start = LINE.with(|line| {
         let mut line = line.borrow_mut();
-        match line.busy < IN_FLIGHT {
+        let busy = line.busy.entry(host(&download.url)).or_default();
+        match *busy < IN_FLIGHT_PER_HOST {
             true => {
-                line.busy += 1;
+                *busy += 1;
                 Some(download)
             }
             false => {
@@ -93,13 +101,20 @@ fn queue(download: Download) {
     }
 }
 
-fn next() -> Option<Download> {
+fn next(served: &str) -> Option<Download> {
     LINE.with(|line| {
         let mut line = line.borrow_mut();
-        let next = std::iter::from_fn(|| line.queued.pop_front())
-            .find(|download| download.store.strong_count() > 0);
-        if next.is_none() {
-            line.busy = line.busy.saturating_sub(1);
+        line.queued
+            .retain(|download| download.store.strong_count() > 0);
+        let next = line
+            .queued
+            .iter()
+            .position(|download| host(&download.url) == served)
+            .and_then(|at| line.queued.remove(at));
+        if next.is_none()
+            && let Some(busy) = line.busy.get_mut(served)
+        {
+            *busy = busy.saturating_sub(1);
         }
         next
     })
@@ -107,13 +122,14 @@ fn next() -> Option<Download> {
 
 fn run(download: Download) {
     wasm_bindgen_futures::spawn_local(async move {
+        let served = host(&download.url);
         let result = self::download(&download.url, &download.headers).await;
         if let Some(store) = download.store.upgrade() {
             store
                 .borrow_mut()
                 .insert(download.url, Fetched::Done(result));
         }
-        if let Some(next) = next() {
+        if let Some(next) = next(&served) {
             run(next);
         }
     });

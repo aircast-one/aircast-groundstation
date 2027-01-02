@@ -17,6 +17,7 @@ use super::tileset::{RETRY_AFTER, cutoff, frustum, kept};
 pub const TERRAIN: &str = "Terrarium";
 pub const BUILDINGS: &str = "Buildings";
 const TERRAIN_ZOOM: u32 = 15;
+const SHARED_HEIGHT_LEVELS: u32 = 3;
 const MAX_ZOOM: u32 = 20;
 const BORROWED_LEVELS: u32 = 3;
 const GRID: usize = 16;
@@ -633,6 +634,10 @@ impl<T> Store<T> {
                 .retain(|_, (slot, used)| matches!(slot, Slot::Asked) || kept(*used, at, now))
         });
     }
+}
+
+fn mesh_heights_zoom(key: TileKey) -> u32 {
+    key.z.saturating_sub(SHARED_HEIGHT_LEVELS).min(TERRAIN_ZOOM)
 }
 
 fn awaited(asked: Option<Instant>, now: Instant) -> bool {
@@ -2335,8 +2340,13 @@ impl OpenScene {
         chosen
     }
 
-    fn patch(&mut self, key: TileKey, wanted: &mut Vec<Want>, now: Instant) -> Option<Patch> {
-        let finest = key.z.min(TERRAIN_ZOOM);
+    fn patch(
+        &mut self,
+        key: TileKey,
+        finest: u32,
+        wanted: &mut Vec<Want>,
+        now: Instant,
+    ) -> Option<Patch> {
         (0..=finest)
             .rev()
             .fold(
@@ -2378,7 +2388,7 @@ impl OpenScene {
         let (key, u, v) = TileKey::containing(latitude, longitude, TERRAIN_ZOOM);
         let mut candidates = Vec::new();
         let terrain = self
-            .patch(key, &mut candidates, now)
+            .patch(key, TERRAIN_ZOOM, &mut candidates, now)
             .map(|patch| patch.at(u, v));
         let houses: Vec<Arc<Mesh>> = self
             .houses
@@ -2394,7 +2404,7 @@ impl OpenScene {
     }
 
     fn terrain(&mut self, key: TileKey, wanted: &mut Vec<Want>, now: Instant) -> Option<Arc<Mesh>> {
-        let patch = self.patch(key, wanted, now);
+        let patch = self.patch(key, mesh_heights_zoom(key), wanted, now);
         let entry = self.terrain.entry(key).or_insert(TerrainEntry {
             mesh: None,
             zoom: 0,
@@ -2427,7 +2437,7 @@ impl OpenScene {
         ground: f64,
         now: Instant,
     ) -> Option<f64> {
-        let (source, du, dv, span) = key.ancestor(key.z.min(TERRAIN_ZOOM));
+        let (source, du, dv, span) = key.ancestor(mesh_heights_zoom(key));
         let (low, high) = match self.heights.lookup(source, now) {
             Lookup::Ready(heights) => {
                 let (low, high) = heights.range(du, dv, span);
@@ -2501,7 +2511,7 @@ impl OpenScene {
         if !loaded
             && idle
             && let Some(patch) = self
-                .patch(key, wanted, now)
+                .patch(key, key.z.min(TERRAIN_ZOOM), wanted, now)
                 .filter(|patch| patch.zoom == key.z.min(TERRAIN_ZOOM))
         {
             wanted.push(want(patch));
@@ -3297,6 +3307,27 @@ mod tests {
     }
 
     #[test]
+    fn the_sixty_four_ground_tiles_under_one_height_tile_share_its_download() {
+        let mut scene = OpenScene::default();
+        let now = Instant::now();
+        let mut wanted = Vec::new();
+        (0..64).for_each(|index| {
+            let key = TileKey {
+                z: 13,
+                x: (936 << 3) + index % 8,
+                y: (619 << 3) + index / 8,
+            };
+            assert!(scene.terrain(key, &mut wanted, now).is_none());
+        });
+        let asked: Vec<String> = scene
+            .issue(wanted, usize::MAX, now)
+            .iter()
+            .map(Want::describe)
+            .collect();
+        assert_eq!(asked, vec!["Terrarium 10/936/619"]);
+    }
+
+    #[test]
     fn a_missing_fine_height_tile_falls_back_to_a_coarser_one_instead_of_sea_level() {
         let mut scene = OpenScene::default();
         let now = Instant::now();
@@ -3334,6 +3365,7 @@ mod tests {
                     x: 936 << 7,
                     y: 619 << 7,
                 },
+                TERRAIN_ZOOM,
                 &mut Vec::new(),
                 now,
             )
