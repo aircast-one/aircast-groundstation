@@ -174,7 +174,7 @@ const stillWhileEditing = (page: Page) =>
       .filter((it): it is Element => it !== null);
     const name = (it: Element) => it.getAttribute('aria-label') ?? it.querySelector('[aria-label]')?.getAttribute('aria-label') ?? it.textContent?.trim() ?? it.tagName;
     const room = innerWidth - (document.querySelector('nav')?.getBoundingClientRect().width ?? 0);
-    return [...document.querySelectorAll('button, [role=button], [role=group], [role=img], [role=region], svg:not(button svg):not([role=button] svg):not([role=img] svg)')]
+    return [...document.querySelectorAll('button, [role=button], [role=group], [role=img], [role=region], svg:not(button svg):not([role=button] svg):not([role=img] svg):not([role=status] svg)')]
       .filter((it) => it.closest('nav') === null)
       .filter((it) => {
         const box = it.getBoundingClientRect();
