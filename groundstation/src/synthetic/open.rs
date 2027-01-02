@@ -262,6 +262,15 @@ impl TileKey {
         2.0 * PI * 6_378_137.0 * self.latitude(0.5).to_radians().cos() / f64::from(1u32 << self.z)
     }
 
+    fn reach_m(self, height: f64) -> f64 {
+        let widest = if self.latitude(0.5) > 0.0 { 1.0 } else { 0.0 };
+        let centre = ecef(self.latitude(0.5), self.longitude(0.5), height);
+        [widest, 0.5]
+            .map(|v| (ecef(self.latitude(v), self.longitude(0.0), height) - centre).length())
+            .into_iter()
+            .fold(0.0, f64::max)
+    }
+
     pub fn containing(latitude: f64, longitude: f64, z: u32) -> (TileKey, f64, f64) {
         let n = f64::from(1u32 << z);
         let x = (longitude + 180.0) / 360.0 * n;
@@ -2446,7 +2455,7 @@ impl OpenScene {
             _ => (ground - UNKNOWN_RELIEF_M, ground + UNKNOWN_RELIEF_M),
         };
         let center = ecef(key.latitude(0.5), key.longitude(0.5), (low + high) / 2.0);
-        let radius = key.width_m() * FRAC_1_SQRT_2 + (high - low) / 2.0;
+        let radius = key.reach_m((low + high) / 2.0) + (high - low) / 2.0;
         let distance = (center - camera.eye).length();
         let inside = distance - radius < REACH_M
             && !planes
@@ -3275,6 +3284,70 @@ mod tests {
             Some(TERRAIN_ZOOM),
             "a tile that borrowed its picture never asks for children"
         );
+    }
+
+    #[test]
+    fn a_tile_reaches_every_point_of_its_own_ground() {
+        let fractions = [0.0, 0.25, 0.5, 0.75, 1.0];
+        let missed: Vec<TileKey> = (0..=6u32)
+            .flat_map(|z| (0..1 << z).map(move |y| TileKey { z, x: 0, y }))
+            .filter(|key| {
+                let centre = ecef(key.latitude(0.5), key.longitude(0.5), 0.0);
+                let farthest = fractions
+                    .iter()
+                    .flat_map(|u| fractions.iter().map(move |v| (*u, *v)))
+                    .map(|(u, v)| (ecef(key.latitude(v), key.longitude(u), 0.0) - centre).length())
+                    .fold(0.0, f64::max);
+                farthest > key.reach_m(0.0) + 1.0
+            })
+            .collect();
+        assert_eq!(missed, Vec::new());
+    }
+
+    #[test]
+    fn ground_is_drawn_under_the_drone_near_the_wide_corner_of_a_coarse_tile() {
+        let ground = 130.0 * 256.0 + 92.0 - 32_768.0;
+        let bare: Vec<(f64, f64)> = [
+            (41.6941, 44.8015),
+            (1.35, 103.8),
+            (-1.29, 36.82),
+            (47.3977, 8.5456),
+            (-35.36213, 149.16514),
+        ]
+        .into_iter()
+        .filter(|&(latitude, longitude)| {
+            let mut scene = OpenScene::default();
+            let start = Instant::now();
+            let camera = Camera::new(
+                &Pose {
+                    latitude,
+                    longitude,
+                    height: ground + 120.0,
+                    heading: 0.0,
+                    pitch: -90.0,
+                    roll: 0.0,
+                    fov: 70.0,
+                },
+                640,
+                360,
+            );
+            let drawn = (0..40u64)
+                .map(|frame| {
+                    let now = start + Duration::from_millis(frame * 100);
+                    let (meshes, wanted) =
+                        scene.select_terrain(&camera, "Bing Satellite", ground, 1.0, 24, now);
+                    wanted
+                        .into_iter()
+                        .map(|want| want.build(&Served))
+                        .for_each(|built| scene.deliver(built, now));
+                    meshes
+                })
+                .last()
+                .unwrap_or_default();
+            ground::height_at(&drawn, latitude, longitude).is_none()
+        })
+        .collect();
+        assert_eq!(bare, Vec::new());
     }
 
     #[test]
