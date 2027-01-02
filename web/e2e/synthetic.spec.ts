@@ -12,6 +12,17 @@ test('with a vehicle connected the Fly screen draws the 3D view instead of faili
   }, { timeout: 30_000 }).toBeGreaterThan(400 * 300);
 });
 
+test('the 3D view appears while finer elevation files are still downloading', async ({ app }) => {
+  const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR42mNoYGAAIgYIBQAQDgIBy2NirQAAAABJRU5ErkJggg==', 'base64');
+  const answer = { body: tile, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } };
+  await app.context().route(/\/terrarium\//, (route) => (/\/terrarium\/[0-3]\//.test(route.request().url()) ? route.fulfill(answer) : undefined));
+  await app.context().route(/virtualearth\.net/, (route) => route.fulfill(answer));
+  await connectMock(app);
+  await syntheticCanvas(app);
+  await expect.poll(async () => ((await read(app, 'view.syntheticView')) as { draw?: string } | null)?.draw, { timeout: 10_000 }).toBe('drawn');
+  await expect(app.getByText('Loading 3D view')).toHaveCount(0);
+});
+
 test('the synthetic view stays on screen in flight with no camera, and comes back from the map', async ({ vehicle }) => {
   const map = vehicle.getByRole('button', { name: 'Map', exact: true });
   await expect(map).toBeVisible({ timeout: 30_000 });
